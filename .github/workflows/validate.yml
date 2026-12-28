@@ -36,9 +36,18 @@ jobs:
           grep -q "^## $VERSION " CHANGELOG.md || { echo "::error file=CHANGELOG.md::no '## $VERSION' entry in CHANGELOG.md"; exit 1; }
           echo "Version $VERSION everywhere"
 
-  chromium:
-    name: Build, unit and Chromium tests
+  # Chromium, and the engine of Safari at the same time
+  tests:
+    name: Tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+      # The runner's own Chrome: nothing to install
+      CHROMIUM_PATH: /usr/bin/google-chrome
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,62 +61,31 @@ jobs:
         run: npm ci
 
       - name: Build and check the card
-        run: npm run check
-
-      - name: Check hacs.json points to the built file
         run: |
+          npm run check
           file=$(node -p "require('./hacs.json').filename")
-          test -f "dist/$file" || { echo "dist/$file not built"; exit 1; }
-
-      # The runner's own Chrome: the tests of the scroll position and of the redraws need a browser
-      - name: Unit tests
-        env:
-          CHROMIUM_PATH: /usr/bin/google-chrome
-        run: find test -name "*.test.mjs" ! -name live.test.mjs -exec node --test {} +
-
-      - name: Live tests in Chromium
-        env:
-          CHROMIUM_PATH: /usr/bin/google-chrome
-        run: .github/scripts/live-tests.sh
-
-  # The card and its editor in the engine of Safari, at the same time as the tests in Chromium
-  webkit:
-    name: WebKit tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build the card
-        run: npm run build
+          test -f "dist/$file" || { echo "::error::dist/$file, named in hacs.json, is not built"; exit 1; }
 
       - name: Install WebKit
+        if: matrix.browser == 'webkit'
         timeout-minutes: 10
         run: npx playwright install --with-deps webkit
 
-      - name: Live tests in WebKit
-        env:
-          BROWSER: webkit
+      - name: Unit tests
+        if: matrix.browser == 'chromium'
+        run: find test -name "*.test.mjs" ! -name live.test.mjs -exec node --test {} +
+
+      - name: Live tests
         run: .github/scripts/live-tests.sh
 
-  # The check the ruleset of main requires, under its name: green only when both jobs above are.
+  # The check the ruleset of main requires, under its name: green only when the tests are in both browsers.
   build:
     name: Build & check
-    needs: [chromium, webkit]
+    needs: tests
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Both jobs passed
+      - name: Every browser passed
         env:
-          RESULTS: ${{ needs.chromium.result }} ${{ needs.webkit.result }}
-        run: |
-          echo "$RESULTS"
-          test "$RESULTS" = "success success"
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success
