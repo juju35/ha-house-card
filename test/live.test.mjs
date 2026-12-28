@@ -771,21 +771,21 @@ live("every card but the mower's draws the room it is told, a neutral one, or no
   assert.deepEqual([r.scene.dress, r.neutral.dress, r.none.dress], [["living,"], ["none,"], [",false"]]);
 });
 
-for (let turn = 0; turn < 24; turn++)
+for (let turn = 0; turn < 36; turn++)
   live(`DIAG ${turn}`, { width: 1000 }, async (page) => {
     const r = await page.evaluate(async (kind) => {
-      const log = [];
-      const el = card(), sized = el._sized, render = el._render;
-      el._sized = function (w) { log.push(`s${w}`); return sized.call(this, w); };
-      el._render = function () { log.push(`r${this._wide}`); return render.call(this); };
-      if (kind === 1) await new Promise((q) => setTimeout(q, 1000));
-      if (kind === 2) { const o = new ResizeObserver(() => {}); o.observe(el); window.held = o; }
+      const out = [];
+      const proto = customElements.get("house-card").prototype;
+      if (kind === 1) window.held = card()._sizes;
+      if (kind === 2) for (const k of ["_sized", "_render"]) { const was = proto[k]; proto[k] = function (...a) { out.push(`${k}${a}/${this._wide}`); return was.apply(this, a); }; }
       for (const w of [905, 895, 880, 865, 880, 895, 905]) {
         document.body.style.width = `${w}px`;
         await new Promise((q) => setTimeout(q, 300));
-        log.push(`=${el.offsetWidth}${$("ha-card").classList.contains("wide") ? "W" : "n"}`);
+        await frame();
+        out.push(`${card().offsetWidth}${$("ha-card").classList.contains("wide") ? "W" : "n"}`);
       }
-      return log;
+      out.push(`wide=${card()._wide}`, `${card().isConnected}`);
+      return out;
     }, turn % 3);
     console.log(`DIAG ${turn} k${turn % 3} ${r.join(" ")}`);
   });
