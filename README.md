@@ -233,7 +233,7 @@ rooms:
     covers: lines         # the short form of card: lines
 ```
 
-`card` takes `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower` or `smart-appliance`. A card without the style asked for keeps its own picture: the editor says so.
+`card` takes `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower` or `smart-appliance`. A card without the style asked for keeps its own picture: the editor says so. Only the Mower card has no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
 The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself in a room where no other card has anything to show.
 
@@ -328,6 +328,10 @@ The cars are drawn by [juju35/vehicle-images](https://github.com/juju35/vehicle-
 ### A room, open, with the mini cards
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards.png" alt="The openings of the living room, each with its card" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards-dark.png" alt="The openings of the living room, each with its card, dark theme" width="420">
+
+And with the scene of the room behind each card (`card_style: scene`):
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-scenes.png" alt="The openings of the living room, each with its card and the scene of the room (card_style: scene)" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-scenes-dark.png" alt="The openings of the living room, each with its card and the scene of the room (card_style: scene), dark theme" width="420">
 
 ### Openings, shutters, fans, air conditioners and humidifiers
 

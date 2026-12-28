@@ -526,7 +526,7 @@ live("an open room without any card: tabs, simple lines, the lights in one line 
 live("the installed mini cards: one for the lights, without those hidden, with the names given, and only those of the tab", { setup: ROOM_CARD + minis("light", "cover", "opening", "media", "room-lights"), config: { entities: { "light.living_strip": "hidden", "light.living": { name: "Big one" } } } }, async (page) => {
   const r = await page.evaluate(async () => ({ lights: await shown("lights"), openings: await shown("openings"), room: !!$("room-card"), devices: await shown("devices"), lines: [...card().shadowRoot.querySelectorAll(".lines .name")].map((el) => el.textContent) }));
   assert.deepEqual(r.lights, [{ type: "custom:room-lights-mini-card", area: "living", title: "Lights", entities: [{ entity: "light.living", name: "Big one" }, { entity: "light.living_floor_lamp", name: "Floor Lamp" }], illustration: false }]);
-  assert.deepEqual(r.openings, [{ type: "custom:opening-mini-card", entity: "binary_sensor.living_window", name: "Window", opening_type: "window" }, { type: "custom:cover-mini-card", entity: "cover.living_shutter", title: "Shutter", device_class: "shutter", illustration: false }]);
+  assert.deepEqual(r.openings, [{ type: "custom:opening-mini-card", entity: "binary_sensor.living_window", name: "Window", opening_type: "window", illustration: false }, { type: "custom:cover-mini-card", entity: "cover.living_shutter", title: "Shutter", device_class: "shutter", illustration: false }]);
   assert.equal(r.room, false, "the mini cards take the place of the Room card");
   assert.deepEqual(r.devices.map((c) => c.type), ["custom:media-mini-card"]);
   assert.deepEqual(r.lines, ["Robot vacuum"], "what no card shows stays on a line");
@@ -752,4 +752,21 @@ live("the car chosen is parked in the garage, in its paint, asked once; nothing 
 
 live("without internet the green car stays in the garage", { config: PARKED, setup: `${CARS} window.down = true;` }, async (page) => {
   assert.match(await page.evaluate(() => garage()), /gr-car-cut/);
+});
+
+live("every card but the mower's draws the room it is told, a neutral one, or no picture", { setup: minis("opening", "cover", "smartlock", "heating", "vacuum", "climate-air-fan"), hass: makeHass({ rich: true, trouble: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = {};
+    for (const card_style of ["scene", "neutral", "none"]) {
+      card().setConfig({ type: "custom:house-card", card_style });
+      card().hass = { ...card().hass };
+      await frame();
+      const seen = [];
+      for (const tab of ["openings", "air"]) seen.push(...(await shown(tab)));
+      out[card_style] = { types: [...new Set(seen.map((c) => c.type.slice(7, -10)))].sort(), dress: [...new Set(seen.map((c) => [c.room_type, c.illustration].join()))] };
+    }
+    return out;
+  });
+  assert.deepEqual(r.scene.types, ["climate-air-fan", "cover", "heating", "opening", "smartlock"]);
+  assert.deepEqual([r.scene.dress, r.neutral.dress, r.none.dress], [["living,"], ["none,"], [",false"]]);
 });
