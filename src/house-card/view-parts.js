@@ -7,7 +7,7 @@ const hcCount = (n) => (n ? `<i class="count">${n > 99 ? "99+" : n}</i>` : "");
 
 /** The bar: the house, then each project installed. Nothing without any. */
 export const hcViewBar = (views, view, { counts, t }) => {
-  const list = views.filter((v) => !HC_VIEWS[v].bell);
+  const list = views.filter((v) => !HC_VIEWS[v].bell && !HC_VIEWS[v].foot);
   if (!list.length) return "";
   return ["home", ...list].map((v) => `<button class="view" data-id="${v}" data-act="view" aria-pressed="${v === view}"><span>${hcSvgIcon(HC_VIEWS[v]?.icon ?? "mdi:home-variant")}${hcCount(counts[v])}</span><b>${hcEsc(t(v === "home" ? "title" : `view_${v}`))}</b></button>`).join("");
 };

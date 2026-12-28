@@ -36,6 +36,8 @@ const shots = [
   ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
   ...pair("house-snow", { width: 390, mock: { weather: "snowy" } }),
   ...pair("view-comfort", { width: 390, mock: { projects: true }, view: "comfort" }),
+  ...pair("view-security", { width: 390, mock: { projects: true }, view: "security" }),
+  ...pair("view-family", { width: 390, mock: { projects: true }, view: "family" }),
   ...pair("view-energy", { width: 1240, mock: { projects: true }, view: "energy" }),
   ...pair("view-rules", { width: 390, mock: { projects: true }, view: "rules" }),
   ...pair("view-upkeep", { width: 390, mock: { projects: true }, view: "upkeep" }),

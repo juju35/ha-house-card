@@ -30,12 +30,13 @@ const hcBattery = (plan, soc) => {
   const full = Math.round((soc / 100) * 38);
   return `<g transform="translate(${plan.x1 + 10} ${(plan.grass - 58).toFixed(1)}) scale(.84)"><rect x="1" y="1" width="44" height="66" rx="5" fill="#f3f6f8" stroke="#9aa6b2" stroke-width="1.500"/><rect x="10" y="10" width="26" height="42" rx="3" fill="#1c242e"/><rect x="12" y="${50 - full}" width="22" height="${full}" rx="1.500" fill="${soc <= 20 ? "#ffa726" : "#35d07f"}" class="pulse"/><path d="M24 14l-7 13h6l-2 11 9-14h-6z" fill="#fff"/><path d="M8 67h30v3H8z" fill="#5a6673"/></g>`;
 };
-// Around the house while the alarm rings
-const hcDome = ({ look, x0, x1, top, grass }) => {
+// Around the house while the alarm rings, or is set in the view of the security
+const hcDome = ({ look, x0, x1, top, grass }, rings) => {
+  const c = rings ? HC_SIRENS.red : HC_SIRENS.green;
   const [a, b, mid] = [Math.max(4, x0 - 26), x1 + Math.min(x0 - 4, 26), Math.max(top - 10, 60)];
   // Over the roof; around the flat alone in a building
   const up = (look === "apartment" ? 90 : mid - 8) / 0.75;
-  return `<path class="blink" d="M${a} ${grass}V${mid}C${a} ${(mid - up).toFixed(1)} ${b} ${(mid - up).toFixed(1)} ${b} ${mid}V${grass}" fill="#ff3b30" fill-opacity=".07" stroke="#ff3b30" stroke-opacity=".75" stroke-width="3"/>`;
+  return `<path${rings ? ' class="blink"' : ""} d="M${a} ${grass}V${mid}C${a} ${(mid - up).toFixed(1)} ${b} ${(mid - up).toFixed(1)} ${b} ${mid}V${grass}" fill="${c}" fill-opacity=".07" stroke="${c}" stroke-opacity=".75" stroke-width="3"/>`;
 };
 
 /** Over the house: `signs` the alarm and the bins, `view` the one shown, `yard`: the bins go there. */
@@ -48,7 +49,7 @@ export const hcHouseOver = (plan, { signs, view, solar, yard }) => {
     const k = (x1 - x0 + 76) / 1208;
     const size = w > 500 ? 0.6 : 0.56;
     const [x, y] = plan.look ? [x1 - 13, top + 16] : [x0 - 38 + 822 * k - 20 * size, top - 226 * k];
-    if (signs.alarm.state === "triggered") art.push(hcDome(plan));
+    if (signs.alarm.state === "triggered" || view?.guarded) art.push(hcDome(plan, signs.alarm.state === "triggered"));
     art.push(hcSiren(x, y, size, signs.alarm.level));
   }
   if (signs.bins.length && !yard) art.push(w > 500 ? hcBins(x0 - 74, grass + 3, 0.86) : hcBins(2, grass + 3, 0.6));
@@ -62,3 +63,6 @@ export const hcCable = (type, w, h, openings) => {
   const v = haView(type, w, h, openings);
   return `<svg class="over" aria-hidden="true" viewBox="${v.x.toFixed(1)} ${v.top.toFixed(1)} ${v.w.toFixed(1)} ${(h / v.s).toFixed(1)}" preserveAspectRatio="none"><path class="charge" d="M1035 208q6 58 -20 58q-16 0 -20 -18q-2 -9 -8 -9"/><rect x="1015" y="135" width="38" height="24" rx="4" fill="#0f2a1c"/><rect x="1019" y="140" width="30" height="14" rx="3" fill="none" stroke="#3ddc84" stroke-width="2"/><rect x="1021" y="142" width="17" height="10" fill="#3ddc84" class="pulse"/></svg>`;
 };
+
+/** Over a place outside: a camera at its left, and what it sees. */
+export const hcCamera = (w, h, on) => `<svg class="over" aria-hidden="true" viewBox="0 0 ${w} ${h}">${on ? `<defs><linearGradient id="hc-beam"><stop stop-color="#ff5a4f" stop-opacity=".5"/><stop offset="1" stop-color="#ff5a4f" stop-opacity=".06"/></linearGradient></defs><path class="pulse" d="M24 20L${w} ${(h * 0.42).toFixed(0)}V${h - 4}H${(w * 0.42).toFixed(0)}z" fill="url(#hc-beam)"/>` : ""}<path d="M4 6h5v14H4z" fill="#5a6673"/><path d="M9 10l17 3-2 9-16-5z" fill="#f3f6f8" stroke="#8b97a3"/><circle cx="24" cy="17.500" r="3" fill="#1c242e"/><circle${on ? ' class="blink"' : ""} cx="12" cy="13.500" r="1.500" fill="${on ? "#ff3b30" : "#8b97a3"}"/></svg>`;

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hcViewRead } from "../src/house-card/views.js";
+import { hcEvents, hcFamilyIds } from "../src/house-card/views-home.js";
 import { hcChanged } from "../src/house-card/model.js";
 import { HC_I18N } from "../src/house-card/i18n/hc-i18n.js";
 import { hcPluralKey, hcT } from "../src/house-card/helpers.js";
@@ -61,12 +62,12 @@ test("the house gathers what the projects have to say, each thing once", () => {
   const { see, today, counts } = read(makeHass({ projects: true }));
   assert.deepEqual(see.map((s) => s.title), ["Bedroom Window", "Clean the hood filter"], "due in the week, not in twelve days");
   assert.deepEqual(today.map((s) => s.title), ["Recycling", "Shutters at sunset"]);
-  assert.deepEqual(counts, { upkeep: 2, rules: 0, notify: 1 });
+  assert.deepEqual(counts, { upkeep: 2, rules: 0, family: 0, security: 1, notify: 1 });
 });
 
 test("the views: those of the projects there, or of the config", () => {
   const views = (config, options = { projects: true }) => Object.keys(read(makeHass(options), config).inventory.views.found || {});
-  assert.deepEqual(views({}), ["comfort", "energy", "rules", "upkeep", "notify"]);
+  assert.deepEqual(views({}), ["comfort", "security", "energy", "family", "rules", "upkeep", "notify", "starter"]);
   assert.deepEqual(views({}, {}), []);
   assert.deepEqual(views({ views: false }), []);
   assert.deepEqual(views({ views: ["energy", "rules"] }), ["energy", "rules"]);
@@ -128,4 +129,54 @@ test("a project back from unavailable is read again; its sensors wake the card i
   const power = update(hass, { "sensor.tv_power": { state: "5" } });
   assert.equal(hcChanged(inventory, hass.states, power.states), null);
   assert.equal(hcChanged(inventory, hass.states, power.states, "energy"), "states");
+});
+
+test("security: what is open, unlocked, watched, and the grave first", () => {
+  const calm = view("security", makeHass({ projects: true, quiet: true }));
+  assert.deepEqual([calm.pill.text, calm.pill.level, calm.guarded], ["All closed", "green", true]);
+  const hass = makeHass({ projects: true });
+  const v = view("security", hass);
+  assert.deepEqual([v.pill.text, v.says.bedroom.alert, v.says.garage.chip.level, v.says.terrace.chip.level], ["Open: 1", "Open for 38 min", "grey", "red"]);
+  assert.equal(v.rows.filter((r) => r.act).length, 0);
+  const leak = view("security", update(hass, { "binary_sensor.laundry_leak": { state: "on" }, "lock.front_door": { state: "unlocked" } }));
+  assert.deepEqual([leak.pill.level, leak.says.laundry.level, leak.says.living.level], ["red", "red", "amber"]);
+  assert.deepEqual(leak.rows.map((r) => r.id).slice(0, 4), ["alarm_control_panel.home", "binary_sensor.laundry_leak", "binary_sensor.bedroom_window", "lock.front_door"]);
+  assert.equal(view("security", makeHass({ projects: true, alarm: "disarmed" })).guarded, false);
+});
+
+test("the family: a child whatever the integration of the school", () => {
+  const day = (h) => new Date(new Date(now + 864e5).setHours(h, 0, 0, 0));
+  const words = [{ child_id: "7", signed: false }, { child_id: "7", signed: true }, { child_id: "8", signed: false }];
+  const child = (states, school, link) => {
+    const hass = makeHass({ projects: true });
+    for (const [id, st] of Object.entries(states)) hass.states[id] = { entity_id: id, attributes: {}, ...st };
+    const inventory = { children: [{ id: "a", name: "Noa", school, family_link: link ?? null }] };
+    return view("family", hass, { feed: { inventory } }).rows.find((r) => r.id === "c-a");
+  };
+  const one = child({ "sensor.w": { state: "3", attributes: { words } }, "sensor.h": { state: "4" } }, { child_id: "7", entities: { to_sign: "sensor.w", homework: "sensor.h" } });
+  assert.deepEqual([one.state, one.sub], ["To sign: 1", "Homework: 4"], "the words of this child alone");
+  const local = `${day(8).getFullYear()}-${String(day(8).getMonth() + 1).padStart(2, "0")}-${String(day(8).getDate()).padStart(2, "0")} 08:00`;
+  const ed = child({ "sensor.l": { state: "2", attributes: { "Emploi du temps": [{ start_at: local.replace("08", "07"), is_annule: true }, { start_at: local }] } }, "sensor.h": { state: "9", attributes: { "A faire": 2 } } }, { entities: { lessons_next_day: "sensor.l", homework: "sensor.h" } });
+  assert.match(`${ed.state} · ${ed.sub}`, /^Homework: 2 · School tomorrow at 8:00/, "a canceled lesson, the homework done: left out");
+  const link = child({ "sensor.r": { state: "1.5", attributes: { unit_of_measurement: "h" } } }, null, { entities: { remaining_time: "sensor.r" } });
+  assert.equal(link.state, "Screen time left: 1 hr");
+  assert.equal(child({}, { entities: { homework: "sensor.gone" } }), undefined);
+  assert.deepEqual(hcFamilyIds({ children: [{ school: { entities: { a: "sensor.a" } }, family_link: null }], chores: ["todo.b"] }), ["sensor.a", "todo.b"]);
+  assert.deepEqual(hcFamilyIds(undefined), []);
+});
+
+test("the events of the day: the timed ones first, a meal known by its calendar, nothing that is over", () => {
+  const at = (h) => new Date(now + h * 36e5).toISOString();
+  const events = hcEvents({ "calendar.a": { events: [{ start: "2026-06-15", end: "2026-06-16", summary: "Holiday" }, { start: at(2), end: at(3), summary: "Judo" }, { start: at(-3), end: at(-2), summary: "Over" }] }, "calendar.m": { events: [{ start: at(1), end: at(2), summary: "Soup" }] } }, { meals: ["calendar.m"] });
+  const v = view("family", makeHass({ projects: true }), { feed: { inventory: { children: [] }, events } });
+  assert.deepEqual(v.rows.slice(0, 3).map((r) => r.title), ["Soup", "Judo", "Holiday"]);
+  assert.ok(v.says.kitchen.chip.text);
+  assert.deepEqual(hcEvents(undefined), []);
+});
+
+test("on the way home: only when away, with a number", () => {
+  const people = [{ entity: "person.robin", eta: "sensor.robin_way_home" }, { entity: "person.alex", eta: "sensor.robin_way_home" }];
+  assert.deepEqual(read(makeHass({ projects: true }), { people }).people.map((p) => [p.place, p.eta]), [["Back in 18 min", true], ["home", false]]);
+  const lost = update(makeHass({ projects: true }), { "sensor.robin_way_home": { state: "unknown" } });
+  assert.equal(read(lost, { people }).people[0].eta, false);
 });

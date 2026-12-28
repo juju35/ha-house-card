@@ -784,7 +784,7 @@ window.rows = () => [...card().shadowRoot.querySelectorAll(".lists .row .name")]
 live("a view for each project installed, none without", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = { bar: [...card().shadowRoot.querySelectorAll(".view")].map((el) => el.dataset.id), bell: !!$(".bell") };
-    for (const id of ["comfort", "energy", "rules", "upkeep", "notify"]) {
+    for (const id of ["comfort", "security", "energy", "family", "rules", "upkeep", "notify"]) {
       await view(id);
       out[id] = [$(".head .title").textContent, $(".goto").getAttribute("href"), rows().length > 1, getComputedStyle($(".people")).display];
     }
@@ -792,10 +792,11 @@ live("a view for each project installed, none without", { ...PROJECTS, setup: FE
     out.back = $(".head .title").textContent;
     return out;
   });
-  assert.deepEqual(r.bar, ["home", "comfort", "energy", "rules", "upkeep"]);
+  assert.deepEqual(r.bar, ["home", "comfort", "security", "energy", "family", "rules", "upkeep"]);
   assert.equal(r.bell, true);
   assert.deepEqual(r.comfort, ["Comfort", "/smart-comfort", true, "none"]);
   assert.deepEqual([r.energy[1], r.rules[1], r.upkeep[1], r.notify[1]], ["/energy-hub", "/house-rules", "/home-maintenance", "/notify-hub"]);
+  assert.deepEqual([r.security[1], r.family[1]], ["/security-panel", "/family"]);
   assert.equal(r.back, "House", "the bell closes what it opened");
 });
 live("without any project the card has no bar and no bell", {}, async (page) => {
@@ -905,7 +906,54 @@ live("the editor keeps the signs set in YAML, and the views as they are picked",
     el.remove();
     return [data.views.length, sent];
   });
-  assert.equal(r[0], 5);
+  assert.equal(r[0], 8);
   const signs = { car: { tracker: "device_tracker.car" }, bins: false, alarm: false };
   assert.deepEqual(r[1], [{ type: "custom:house-card", title: "Home", ...signs }, { type: "custom:house-card", views: ["energy"], ...signs }, { type: "custom:house-card", views: false, ...signs }]);
+});
+live("the family: its inventory once, its calendars and its vote only in its view", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const asked = (type) => window.asked.filter((t) => t === type).length;
+    for (let i = 0; i < 10; i++) set({ "light.kitchen": { state: i % 2 ? "on" : "off" } });
+    await frame();
+    const out = { start: [asked("family_panel/inventory"), asked("call_service"), window.voting || 0], see: rows().includes("School note to sign") };
+    await view("family");
+    out.open = [asked("call_service"), window.voting, rows()];
+    out.coming = $(".coming:not([hidden])")?.textContent;
+    await view("home");
+    out.left = [window.voting, !!$(".coming:not([hidden])")];
+    set({ "sensor.charlie_to_sign": { state: "0" } });
+    await frame();
+    out.signed = rows().includes("School note to sign");
+    return out;
+  });
+  assert.deepEqual(r.start, [1, 0, 0]);
+  assert.equal(r.see, true);
+  assert.deepEqual(r.open, [1, 1, ["Swimming lesson", "Vegetable lasagne", "Recycling", "Charlie", "Film tonight or board game?"]]);
+  assert.equal(r.coming, "RobinBack in 18 min");
+  assert.deepEqual([r.left, r.signed], [[0, false], false]);
+});
+live("a user kept from Family Panel or Security Panel has neither view, and nothing is asked", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const el = document.createElement("house-card");
+    el.setConfig({ type: "custom:house-card" });
+    window.asked.length = 0;
+    el.hass = { ...card().hass, panels: { "energy-hub": {} } };
+    document.getElementById("root").appendChild(el);
+    await frame();
+    return [[...card().shadowRoot.querySelectorAll(".view")].map((v) => v.dataset.id), window.asked.length, !!card().shadowRoot.querySelector('[data-id="starter"]')];
+  });
+  assert.deepEqual(r, [["home", "comfort", "energy", "rules", "upkeep"], 0, false]);
+});
+live("a door is locked from the view of the security, never unlocked", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    set({}, { callService: async (...a) => calls.push(a) });
+    await view("security");
+    const locked = !!$('.lists [data-act="lock"]');
+    set({ "lock.front_door": { state: "unlocked" } });
+    await frame();
+    $('.lists [data-act="lock"]').click();
+    return [locked, calls, !!$(".over .pulse")];
+  });
+  assert.deepEqual(r, [false, [["lock", "lock", { entity_id: "lock.front_door" }]], true]);
 });

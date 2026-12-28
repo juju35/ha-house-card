@@ -1,7 +1,9 @@
 // ── What a view asks Home Assistant for, only while it is open ──
 // The energy: the flow of Energy Hub (its power is in no sensor), followed while the view is shown. The comfort: the hourly
-// means of the day, read once and again after ten minutes.
+// means of the day, read once and again after ten minutes. The family: its inventory once, for the house too, then the calendars
+// and the vote while its view is open.
 import { hcClock, hcNumber } from "./helpers.js";
+import { hcEvents, hcFamilyIds } from "./views-home.js";
 
 const HC_AGAIN = 600000;
 const HC_DAY = 86400000;
@@ -31,7 +33,19 @@ export class HcFeeds {
 
   /** What the view has received: `{ data, chart }`, or null. */
   read(view) {
-    return this._own[view] ?? null;
+    return view === "family" ? { ...this._own.family, inventory: this.family } : (this._own[view] ?? null);
+  }
+
+  /** The inventory of Family Panel, asked for again when the registry of Home Assistant changes. */
+  know(hass) {
+    if (this._registry === hass.entities || !hass.callWS) return;
+    this._registry = hass.entities;
+    Promise.resolve(hass.callWS({ type: "family_panel/inventory" })).then((found) => {
+      this.family = found;
+      this.familyIds = new Set(hcFamilyIds(found));
+      this._planned = null;
+      this._redraw();
+    }, () => {});
   }
 
   /** The view shown now, null when the card has left the page: the others are let go. */
@@ -43,20 +57,50 @@ export class HcFeeds {
       this._leave = null;
       this._view = view;
       if (view === "energy") this._energy();
+      if (view === "family") this._vote();
     }
+    if (view === "family" && this.family && !(this._ctx.now - (this._planned ?? 0) < HC_AGAIN)) this._plans();
     if (view === "comfort" && !(this._ctx.now - (this._read ?? 0) < HC_AGAIN)) this._comfort();
   }
 
-  _energy() {
+  // Told by Home Assistant as long as `heard` listens
+  _hear(type, heard, forget) {
     let left = false;
     let stop = null;
     this._leave = () => {
       left = true;
       stop?.();
-      delete this._own.energy;
+      forget();
     };
+    // Refused, or not known of this version: the view goes on without
+    Promise.resolve(this._hass.connection?.subscribeMessage?.((data) => !left && data && heard(data), { type })).then((off) => {
+      if (left) off?.();
+      else stop = off ?? null;
+    }, () => {});
+  }
+
+  _vote() {
+    this._hear("family_panel/vote/subscribe", ({ vote }) => {
+      this._own.family = { ...this._own.family, vote };
+      this._redraw();
+    }, () => {});
+  }
+
+  // The rest of the day in the calendars and the meal plans
+  _plans() {
+    const { now } = this._ctx;
+    this._planned = now;
+    const ids = [...(this.family.calendars || []), ...(this.family.meals || [])];
+    if (!ids.length || !this._hass.callWS) return;
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    Promise.resolve(this._hass.callWS({ type: "call_service", domain: "calendar", service: "get_events", service_data: { start_date_time: new Date(now).toISOString(), end_date_time: new Date(midnight).toISOString() }, target: { entity_id: ids }, return_response: true })).then((answer) => {
+      this._own.family = { ...this._own.family, events: hcEvents(answer?.response, this.family) };
+      this._redraw();
+    }, () => {});
+  }
+
+  _energy() {
     const told = (data) => {
-      if (left || !data) return;
       const { t, lang } = this._ctx;
       const now = Date.now();
       const start = new Date(now).setHours(0, 0, 0, 0);
@@ -64,11 +108,9 @@ export class HcFeeds {
       this._own.energy = { data, chart: hcCurves([line("pv", "amber", t("solar"), data.today?.pv_kwh), line("load", "blue", t("title"), data.today?.load_kwh)], now, this._hass, lang, 0) };
       this._redraw();
     };
-    // Refused (a user kept from an entity) or too old: the view goes on with the power of the rooms
-    Promise.resolve(this._hass.connection?.subscribeMessage?.(told, { type: "energy_hub/subscribe" })).then((off) => {
-      if (left) off?.();
-      else stop = off ?? null;
-    }, () => {});
+    this._hear("energy_hub/subscribe", told, () => {
+      delete this._own.energy;
+    });
   }
 
   _comfort() {

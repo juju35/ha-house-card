@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 - 2026-12-28
+
+### Features
+- **Security**: a view for Security Panel. What is open or unlocked in each room, the motion, the cameras at work with what they see outside, and the house under a dome when the alarm is set. The list has the alarm, the openings, the locks with a button to lock, the cameras, the detectors and the last hours.
+- **Family**: a view for Family Panel. Who is where, who is away, the calendars and the meals of the day, the bins, what each child has to do and the vote. A school note to sign also shows on the house itself.
+- **On the way home** (`eta` of a person): a travel time sensor says when they are back.
+- **Starter** names the projects that would suit your home, under the lists.
+
 ## 1.4.0 - 2026-12-28
 
 ### Features
