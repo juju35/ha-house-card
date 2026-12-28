@@ -31,8 +31,8 @@ const hcFloors = (rooms, per) => {
   return [...levels.entries()].sort((a, b) => b[0] - a[0]).map(([, ids]) => ids);
 };
 
-/** The plan of the house (null without a room), and the rows of places outside, under it. */
-export const hcLayout = (rooms, mode, look = "juju35") => {
+/** The plan of the house (null without a room), and the rows of places outside, under it. `short`: a building without its other floors. */
+export const hcLayout = (rooms, mode, look = "juju35", short = false) => {
   const at = (place) => rooms.filter((r) => r.place === place);
   const outside = at("outside");
   // A building stands in a street: the garden goes under it
@@ -50,6 +50,6 @@ export const hcLayout = (rooms, mode, look = "juju35") => {
     if (!loft) return { plan: null, yards };
     floors.push({ rooms: [loft.id] });
   }
-  const plan = hmPlan({ ...size, look, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
-  return { plan: { ...plan, key: JSON.stringify([look, mode, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
+  const plan = hmPlan({ ...size, look, short, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
+  return { plan: { ...plan, key: JSON.stringify([look, mode, short, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
 };

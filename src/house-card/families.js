@@ -1,7 +1,7 @@
 // ── An open room, by families ──
 // What a room holds, sorted in families and in tabs, and the card each family is shown with: the mini cards that are
 // installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
-import { HC_APPLIANCES } from "./appliances.js";
+import { HC_APPLIANCES, hcRobotIcon, hcRobotName, hcWetVacuum } from "./appliances.js";
 import { hcName, hcShortName, hcStateText } from "./helpers.js";
 import { hcIsTv } from "./model.js";
 import { HA_COOLERS } from "../house-art/fans.js";
@@ -48,7 +48,7 @@ const HC_MINIS = {
   ],
   media: [{ card: "media", name: "Media", plain: true, scenes: HC_MEDIA_SCENES, config: (c) => ({ entity: c.id, title: c.title }) }],
   robots: [
-    { card: "vacuum", name: "Vacuum", plain: true, scenes: true, needs: (c) => c.id.startsWith("vacuum.") && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
+    { card: "vacuum", name: "Vacuum", plain: true, scenes: true, needs: (c) => (c.id.startsWith("vacuum.") || hcWetVacuum(c.id, c.st)) && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
     { card: "mower", name: "Mower", plain: true, needs: (c) => c.id.startsWith("lawn_mower.") && !!c.device, config: (c) => ({ device: c.device.id, title: c.title }) },
   ],
   appliances: [
@@ -90,7 +90,7 @@ export const hcFamily = (hass, inventory, room, family) => {
   const about = (id, more = {}) => {
     const st = hass.states[id];
     const device = devices[entities[id]?.device_id];
-    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], title: inventory.fixes.get(id)?.name || hcShortName(hcName(st, id), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
+    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
   const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;
@@ -119,7 +119,7 @@ export const hcLook = (family, { sort, id, st, on }) => {
     case "media":
       return [sort === "tv" ? "mdi:television" : "mdi:speaker", "violet"];
     case "robots":
-      return [id.startsWith("vacuum.") ? "mdi:robot-vacuum" : "mdi:robot-mower", "cyan"];
+      return [hcRobotIcon(id), "cyan"];
     default:
       return [(HC_APPLIANCES[sort]?.icon || "mdi:power-plug").replace("-alert", ""), "cyan"];
   }

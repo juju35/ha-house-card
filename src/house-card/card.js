@@ -23,6 +23,9 @@ const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, sho
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
 const HC_NARROW = 870;
+// On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
+const HC_HOME = 1.62 / 2.62;
+const HC_BARS = 134;
 const HC_MINUTE = 60000;
 const HC_SECOND = 1000;
 const HC_UNDER = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press", automation: "trigger" };
@@ -106,12 +109,15 @@ export class HouseCard extends HTMLElement {
 
   connectedCallback() {
     this._sizes?.observe(this);
+    this._onResize ||= () => this._sized(this.clientWidth);
+    globalThis.addEventListener?.("resize", this._onResize);
     this._render();
   }
 
   // Left: the timer stops, and the card comes back on the house.
   disconnectedCallback() {
     this._sizes?.disconnect();
+    globalThis.removeEventListener?.("resize", this._onResize);
     clearInterval(this._timer);
     this._timer = null;
     this._feeds?.follow(null);
@@ -121,10 +127,25 @@ export class HouseCard extends HTMLElement {
 
   _sized(width) {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
-    if (!width || wide === !!this._wide) return;
+    if (!width) return;
+    const was = [!!this._wide, !!this._short].join();
     this._wide = wide;
+    this._short = this._tooTall(width);
+    if (was === [this._wide, this._short].join()) return;
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
     requestAnimationFrame(() => this.isConnected && this._render());
+  }
+
+  // A building whose other floors would push the bottom of the card out of the screen is drawn without them. From the top of
+  // the page when the card is on its first screen, else from under the bar of Home Assistant.
+  _tooTall(width) {
+    if (!this._wide || this._look !== "apartment" || !this._inventory) return false;
+    const { plan, yards } = this._plan("wide");
+    if (!plan) return false;
+    const home = width * HC_HOME;
+    const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0) + HC_BARS;
+    const top = this.getBoundingClientRect().top + (globalThis.scrollY || 0);
+    return tall > innerHeight - (top > 0 && top < innerHeight / 2 ? top : 56);
   }
 
   // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
@@ -180,6 +201,7 @@ export class HouseCard extends HTMLElement {
       this._inventory = hcInventory(h, this._config);
       this._shown = null;
       this._layouts = {};
+      this._short = this._tooTall(this.clientWidth);
     }
     const t = (key, vars) => this._t(key, vars);
     const { family } = this._inventory.views.found || {};
@@ -198,7 +220,7 @@ export class HouseCard extends HTMLElement {
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
     this._model.detail = this._open ? this._detail(t) : null;
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._open, this._dark, this._night, this._kind]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._short, this._open, this._dark, this._night, this._kind]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._skeleton();
@@ -216,7 +238,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _parts() {
-    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="views"></div><div class="people"></div><div class="actions"></div></div><div class="side"><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div><div class="lines"></div></div></div></div>';
+    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="views"></div></div><div class="side"><div class="people"></div><div class="actions"></div><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div><div class="lines"></div></div></div></div>';
   }
 
   // The parts of the card are written once, and again when the mini card unfolds (`_kind`), always in the same <ha-card>:
@@ -292,8 +314,8 @@ export class HouseCard extends HTMLElement {
   }
 
   // ── The house ──
-  _plan(mode) {
-    return (this._layouts[mode] ||= hcLayout(this._inventory.rooms, mode, this._look));
+  _plan(mode, short = false) {
+    return (this._layouts[short ? "short" : mode] ||= hcLayout(this._inventory.rooms, mode, this._look, short));
   }
 
   _picture(room, pw, ph, outside, low = 0) {
@@ -314,7 +336,7 @@ export class HouseCard extends HTMLElement {
 
   // The house and the rows outside are laid out once per plan, then filled room by room.
   _scene(m) {
-    const { plan, yards } = this._plan(this._mode());
+    const { plan, yards } = this._plan(this._mode(), this._wide && this._short);
     const by = new Map(m.rooms.map((r) => [r.id, r]));
     const frame = plan || yards.length ? `${plan ? `<div class="house" style="aspect-ratio:${plan.ratio.toFixed(4)}"></div>` : ""}${yards.map(({ w, h }) => `<div class="yard" style="aspect-ratio:${w}/${h}"></div>`).join("")}` : `<div class="empty">${hcEsc(this._t("no_rooms"))}</div>`;
     if (this._framed !== frame) {

@@ -40,3 +40,15 @@ export const hcAtWork = (st, last = 0, now = 0) => {
   if (watts != null) return watts >= 10 || (!!last && (watts >= 4 || now - last < 300000));
   return HC_AT_WORK.test(hcFolded(st.state.split(".").at(-1)));
 };
+
+// A wet-dry vacuum (Roborock's F25, Dyad…) has no entity of its kind, only sensors: it is known by the one of its state, and what that one can say
+const HC_WET_AT_WORK = /^(washing|mop_washing|dusting_mode|self_clean_\w+)$/;
+export const hcWetVacuum = (id, st) => id.startsWith("sensor.") && !!st?.attributes.options?.includes?.("self_clean_cleaning");
+/** Is this robot, or this wet-dry vacuum, at work? */
+export const hcRobotAtWork = (id, st) => (hcWetVacuum(id, st) ? HC_WET_AT_WORK.test(st.state) : ["cleaning", "returning", "mowing"].includes(st.state));
+export const hcRobotIcon = (id) => (id.startsWith("lawn_mower.") ? "mdi:robot-mower" : id.startsWith("sensor.") ? "mdi:vacuum" : "mdi:robot-vacuum");
+/** Its name: that of the device for a wet-dry vacuum, whose sensor is named after its state. */
+export const hcRobotName = (hass, id, st, name) => {
+  const device = hcWetVacuum(id, st) ? hass.devices?.[hass.entities?.[id]?.device_id] : null;
+  return device?.name_by_user || device?.name || name;
+};

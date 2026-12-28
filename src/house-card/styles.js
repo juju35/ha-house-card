@@ -194,11 +194,16 @@ export const HC_STYLES = `
   .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }
 
   /* On a phone, an open room takes the place of the house */
-  ha-card.roomed:not(.wide) .home { display: none; }
+  ha-card.roomed:not(.wide) :is(.home, .people, .actions) { display: none; }
   ha-card.wide .body { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr); align-items: start; }
-  ha-card.wide .side { border-left: 1px solid var(--line); min-height: 100%; box-sizing: border-box; }
+  /* The people and the buttons at the bottom of the column, beside the house: under it they would be out of the screen */
+  ha-card.wide .side { border-left: 1px solid var(--line); align-self: stretch; box-sizing: border-box; display: flex; flex-direction: column; }
+  ha-card.wide .side > :is(.lists, .sheet) { min-width: 0; }
+  ha-card.wide .people { order: 1; margin-top: auto; }
+  ha-card.wide .actions { order: 2; }
+  ha-card.wide .people[hidden] + .actions { margin-top: auto; }
   ha-card.wide .list:first-child { border-top: 0; }
-  ha-card.wide .action { flex: 1 1 22%; }
+  ha-card.wide .action { flex: 1 1 40%; }
   ha-card:not(.wide) .tag { font-size: 11.5px; line-height: 16px; padding: 2px 6px; max-width: calc(100% - 4px); }
   ha-card:not(.wide) .what { gap: 3px; }
   ha-card:not(.wide) .person { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }

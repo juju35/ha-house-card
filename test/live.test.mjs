@@ -973,3 +973,50 @@ live("an appliance on a plug has the Power Device card, never the Smart Applianc
   assert.deepEqual(r.cards, [{ type: "custom:power-device-mini-card", entity: "sensor.plug_power", title: "Microwave", kind: "microwave", illustration: false }]);
   assert.deepEqual(r.lines, ["Fridge"]);
 });
+live("a wet-dry vacuum, a diagnostic sensor and no more, is among the robots", { setup: minis("vacuum") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const wet = (state) => {
+      const h = card().hass;
+      const states = { ...h.states, "sensor.f25_status": { entity_id: "sensor.f25_status", state, attributes: { friendly_name: "F25 Ultra Status", device_class: "enum", options: ["washing", "ready", "charging", "self_clean_cleaning", "drying"] }, last_changed: new Date().toISOString() } };
+      card().hass = { ...h, states, entities: { ...h.entities, "sensor.f25_status": { entity_id: "sensor.f25_status", device_id: "f25", platform: "roborock", entity_category: "diagnostic" } }, devices: { ...h.devices, f25: { id: "f25", name: "F25 Ultra", area_id: "attic" } } };
+    };
+    const running = () => card().shadowRoot.textContent.includes("F25 Ultra");
+    wet("charging");
+    await frame();
+    const rest = running();
+    wet("washing");
+    await frame();
+    return { rest, work: running(), dock: !!$('[data-act="dock"][data-id="sensor.f25_status"]'), cards: await shown("devices", "attic") };
+  });
+  assert.deepEqual([r.rest, r.work, r.dock], [false, true, false]);
+  assert.deepEqual(r.cards, [{ type: "custom:vacuum-mini-card", device: "f25", title: "F25 Ultra", illustration: false }]);
+});
+const TALL = { config: { house_style: "apartment" }, width: 1000 };
+live("on a computer, the building loses its other floors when they push the card out of the screen, and has them back", { ...TALL, height: 640 }, async (page) => {
+  const read = () =>
+    page.evaluate(async () => {
+      await frame();
+      await frame();
+      const at = (s) => $(s).getBoundingClientRect();
+      return { house: at(".house").height, room: at(".room").height, home: at(".home").bottom, beside: at(".people").left > at(".home").right - 1 && at(".actions").top >= at(".people").bottom - 1 };
+    });
+  // The page hears of its new size when the browser tells it, later in Safari: wait for the house to change
+  const resized = async (height, from) => {
+    await page.setViewportSize({ width: 1032, height });
+    await page.waitForFunction((h) => Math.abs($(".house").getBoundingClientRect().height - h) > 50, from, { timeout: 5000 });
+    return read();
+  };
+  const short = await read();
+  const full = await resized(1400, short.house);
+  const again = await resized(640, full.house);
+  assert.ok(short.house < full.house - 100, `${short.house} / ${full.house}`);
+  assert.ok(Math.abs(short.room - full.room) < 1, "the rooms keep their size");
+  assert.equal(again.house, short.house);
+  assert.ok(short.beside && full.beside, "the people, then the buttons, beside the house");
+});
+live("on a phone the people and the buttons stay between the house and the lists, and leave with it when a room is open", { config: { house_style: "apartment" }, height: 500 }, async (page) => {
+  const order = await page.evaluate(() => [".house", ".people", ".actions", ".lists"].map((s) => $(s).getBoundingClientRect().top));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  await page.evaluate(() => $('.room[data-id="living"]').click());
+  assert.deepEqual(await page.evaluate(() => [".home", ".people", ".actions"].map((s) => getComputedStyle($(s)).display)), ["none", "none", "none"]);
+});
