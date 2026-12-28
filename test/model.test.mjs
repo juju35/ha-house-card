@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hcChanged } from "../src/house-card/model.js";
+import { hcChanged, hcRead } from "../src/house-card/model.js";
 import { hcLayout } from "../src/house-card/layout.js";
 import { hcRoomPlace, hcRoomType } from "../src/house-card/room-types.js";
 import { makeHass, now, read, update } from "./home.mjs";
@@ -148,4 +148,38 @@ test("a person Home Assistant knows a moment later joins the others", () => {
 test("an opening without a date is drawn open, with no wrong time", () => {
   const m = read(update(makeHass(), { "binary_sensor.bedroom_window": { last_changed: undefined } }), { open_after: 0 });
   assert.equal(m.see[0].state, "Open for 0 min");
+});
+
+const reading = (id, dc, unit, state, area = "kids") => (h) => {
+  h.states[id] = { entity_id: id, state: String(state), attributes: { device_class: dc, unit_of_measurement: unit } };
+  h.entities[id] = { entity_id: id, area_id: area };
+  return h;
+};
+
+test("the air of a room: a haze and a line from the warning, thicker and red from the alert", () => {
+  const co2 = (v, config) => read(update(makeHass({ quiet: true }), { "sensor.kids_co2": { state: String(v) } }), config);
+  assert.equal(room(co2(999), "kids").haze, null);
+  assert.deepEqual(room(co2(1000), "kids").haze, { kind: "stale", level: 1 });
+  assert.deepEqual(room(co2(1500), "kids").haze, { kind: "stale", level: 2 });
+  const [line] = co2(1284).see;
+  assert.deepEqual([line.level, line.title, line.state, line.sub], ["amber", "Air the room", "CO₂ 1,280 ppm", "Kids"]);
+  assert.equal(room(co2(1284), "kids").alert.short, "CO₂ 1,280");
+  assert.equal(co2(1284, { thresholds: { co2: [1400, 2000] } }).see.length, 0);
+  assert.equal(co2(1284, { thresholds: { co2: [null, null, 800, 1200] } }).see[0].level, "red", "the four values of the Environment card");
+  assert.equal(co2(5000, { thresholds: { co2: [null, null] } }).see.length, 0, "no limit");
+});
+
+test("the air: the worst kind shows, VOC in their unit, nothing outside", () => {
+  const air = (...add) => read(add.reduce((h, f) => f(h), makeHass({ quiet: true })));
+  assert.deepEqual(room(air(reading("sensor.a", "pm25", "µg/m³", 60), reading("sensor.b", "carbon_dioxide", "ppm", 1700, "attic")), "kids").haze, { kind: "dusty", level: 2 });
+  assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppm", 0.5)), "kids").alert.text, "VOC 0.5");
+  assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppb", 200)), "kids").haze, null);
+  assert.equal(room(air(reading("sensor.a", "pm25", "µg/m³", 90, "terrace")), "terrace").alert, null);
+});
+
+test("around its limit, the air does not come and go", () => {
+  const h = makeHass({ quiet: true });
+  const { inventory } = read(h);
+  const level = (v) => hcRead(update(h, { "sensor.kids_co2": { state: String(v) } }), inventory, {}, { lang: "en", t: (k) => k, now }).rooms.find((r) => r.id === "kids").haze?.level ?? 0;
+  assert.deepEqual([990, 1001, 995, 960, 1002, 949, 990].map(level), [0, 1, 1, 1, 1, 0, 0]);
 });

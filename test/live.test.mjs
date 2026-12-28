@@ -349,3 +349,14 @@ live("a room renamed, hidden or moved: the house follows, no room left in the pl
   assert.deepEqual(r[4].find(([id]) => id === "kitchen"), ["kitchen", "Kitchen"]);
   for (const list of r) assert.equal(new Set(ids(list)).size, list.length);
 });
+
+live("the haze is drawn again at each level, not at each ppm", {}, async (page) => {
+  const made = await page.evaluate(() => {
+    let n = 0;
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (b) => { n++; return create.call(URL, b); };
+    for (let ppm = 640; ppm < 1800; ppm += 7) set({ "sensor.kids_co2": { state: String(ppm) } });
+    return n;
+  });
+  assert.equal(made, 2);
+});

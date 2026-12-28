@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = false } = {}) => {
+export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -29,6 +29,8 @@ export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = fals
     add(area, st(`climate.${area}`, "heat", { friendly_name: `${AREAS[area][0]} Radiator`, current_temperature: TEMPERATURES[area], temperature: 20, hvac_action: area === "bedroom" ? "idle" : "heating", hvac_modes: ["off", "heat"], min_temp: 5, max_temp: 30, supported_features: 1 }));
   }
   add("bedroom", st("binary_sensor.bedroom_window", quiet ? "off" : "on", { friendly_name: "Bedroom Window", device_class: "window" }, 38));
+  add("kids", st("sensor.kids_co2", air ? "1284" : "640", { friendly_name: "Kids CO2", device_class: "carbon_dioxide", unit_of_measurement: "ppm" }));
+  add("kitchen", st("sensor.kitchen_pm25", air ? "78" : "6", { friendly_name: "Kitchen PM2.5", device_class: "pm25", unit_of_measurement: "µg/m³" }));
   add("living", st("binary_sensor.living_window", "off", { friendly_name: "Living room Window", device_class: "window" }));
   add("living", st("binary_sensor.living_motion", "on", { friendly_name: "Living room Motion", device_class: "motion" }, 1));
   add("laundry", st("binary_sensor.laundry_leak", "off", { friendly_name: "Laundry Leak", device_class: "moisture" }));

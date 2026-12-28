@@ -223,7 +223,7 @@ export class HouseCard extends HTMLElement {
 
   _picture(room, pw, ph, outside) {
     const look = { type: room.type, w: pw, h: ph, on: room.lit.length > 0, night: this._night };
-    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.open });
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.open, haze: room.haze });
   }
 
   _shell(plan, m) {

@@ -28,9 +28,9 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 ### House
 
 - **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
-- **Alive**: a lamp lights its room up, a shutter comes down by quarters, a window opens, a radiator glows, the house goes to night with the dark theme. The roof has solar panels when your home does.
+- **Alive**: a lamp lights its room up, a shutter comes down by quarters, a window opens, a radiator glows, a haze settles in a room whose air wants changing, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
-- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, and the doors and windows open for more than ten minutes.
+- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes.
 - **Running now**: the robots and the media players, with a button to send one home or pause the other.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
 - **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
@@ -136,11 +136,25 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_actions` | `true` | Show the buttons |
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
+| `thresholds` | see below | Limits of the air readings: a warning, then an alert. **YAML only** |
 | `solar` | automatic | Solar panels on the roof: `true` or `false` |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `language` | Home Assistant's | The language of the card |
 | `actions` | | Your own buttons. **YAML only** |
 | `rooms` | | What to change for a room, by area ID. **YAML only** |
+
+### Thresholds
+
+The limits of the air of a room, a warning (light haze) then an alert (thick haze), in the unit of the sensor. They are those of the [Environment card](https://github.com/juju35/ha-room-card#environment), whose four values are read too.
+
+```yaml
+thresholds:
+  co2: [1000, 1500]   # ppm
+  pm25: [15, 35]      # µg/m³
+  pm10: [45, 100]     # µg/m³
+  voc: [300, 1000]    # µg/m³ (220 and 660 ppb)
+  aqi: [100, 150]
+```
 
 ### People
 
@@ -184,6 +198,10 @@ An entity alone (`script.leaving`), or:
 ### A room, open
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room.png" alt="The living room, open" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room-dark.png" alt="The living room, open, dark theme" width="260">
+
+### Air that wants changing
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air.png" alt="Stale air in a bedroom, fine particles in the kitchen" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air-dark.png" alt="Stale air in a bedroom, fine particles in the kitchen, dark theme" width="260">
 
 ### The mini card
 

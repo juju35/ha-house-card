@@ -23,6 +23,17 @@ const hcOfTheRoom = (id, st) => {
   return st.attributes.device_class !== "temperature" || !(Number.parseFloat(st.state) > (/F$/.test(st.attributes.unit_of_measurement || "") ? 122 : 50));
 };
 
+// The air of a room, with the limits of ha-room-card's Environment card: a warning, then an alert. `step`: how it is
+// rounded, `haze` how it is drawn. Volatile compounds come in several units.
+const HC_AIR = {
+  co2: { classes: ["carbon_dioxide"], limits: [1000, 1500], step: 10, haze: "stale", icon: "mdi:molecule-co2", name: "CO₂", title: "air_out" },
+  pm25: { classes: ["pm25"], limits: [15, 35], step: 1, haze: "dusty", icon: "mdi:blur", name: "PM2.5", title: "particles" },
+  pm10: { classes: ["pm10"], limits: [45, 100], step: 1, haze: "dusty", icon: "mdi:blur-radial", name: "PM10", title: "particles" },
+  voc: { classes: ["volatile_organic_compounds", "volatile_organic_compounds_parts"], limits: [300, 1000], units: { ppb: [220, 660], ppm: [0.22, 0.66] }, step: 1, haze: "stale", icon: "mdi:scent", name: "VOC", title: "air_out" },
+  aqi: { classes: ["aqi"], limits: [100, 150], step: 1, haze: "dusty", icon: "mdi:air-filter", name: "AQI", title: "air_quality" },
+};
+const HC_AIR_CLASSES = new Set(Object.values(HC_AIR).flatMap((k) => k.classes));
+
 const hcRole = (id, st) => {
   const dc = st.attributes.device_class;
   switch (id.slice(0, id.indexOf("."))) {
@@ -36,6 +47,7 @@ const hcRole = (id, st) => {
     case "binary_sensor":
       return HC_OPENINGS.has(dc) ? "openings" : HC_MOTION.has(dc) ? "motion" : HC_DANGERS[dc] ? "dangers" : null;
     case "sensor":
+      if (HC_AIR_CLASSES.has(dc)) return "airs";
       if (dc !== "temperature" && dc !== "humidity") return null;
       return hcOfTheRoom(id, st) ? (dc === "temperature" ? "temperatures" : "humidities") : null;
     case "climate":
@@ -51,7 +63,7 @@ const hcRole = (id, st) => {
       return null;
   }
 };
-const HC_ROLES = ["lights", "shades", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "climates", "players", "robots", "locks"];
+const HC_ROLES = ["lights", "shades", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "players", "robots", "locks"];
 
 const hcPeople = (hass, config) => {
   if (config.show_people === false) return [];
@@ -111,7 +123,7 @@ export const hcInventory = (hass, config) => {
   }
   for (const a of hcList(config.actions)) if (typeof a === "string" || a?.entity) watched.add(a.entity ?? a);
   const solar = config.solar ?? Object.keys(hass.states).some((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "power" && /solar|solaire|photovolta|(^|[._])pv([._]|$)/i.test(id));
-  return { rooms: list, people, loose, classed, watched, solar: !!solar };
+  return { rooms: list, people, loose, classed, watched, solar: !!solar, levels: new Map() };
 };
 
 /** What an update calls for: "inventory", "states" or nothing (null). */
@@ -138,6 +150,34 @@ const hcShut = (states) => {
   const down = states.reduce((sum, st) => sum + (st.attributes.current_position != null ? 100 - st.attributes.current_position : st.state === "closed" ? 100 : 0), 0) / states.length;
   if (down <= 0) return 0;
   return down >= 100 ? 1 : Math.min(0.75, Math.max(0.25, Math.round(down / 25) / 4));
+};
+
+// The limits of a kind: those of the config (`thresholds`, two values or the four of the Environment card), else its own.
+const hcLimits = (config, kind, unit) => {
+  const own = config.thresholds?.[kind];
+  if (Array.isArray(own) && own.length >= 2) return own.slice(-2).map((v) => (Number.isFinite(v) ? v : Number.POSITIVE_INFINITY));
+  return HC_AIR[kind].units?.[unit] || HC_AIR[kind].limits;
+};
+
+// The worst reading of the air of a room, null when it is good. A level already reached holds until the value is 5 % under
+// its limit: around it, the haze and the line of the list would come and go, and move the page.
+const hcAir = (room, states, inventory, config) => {
+  let worst = null;
+  for (const kind of Object.keys(HC_AIR)) {
+    const own = states.filter(([, st]) => HC_AIR[kind].classes.includes(st.attributes.device_class) && Number.isFinite(Number.parseFloat(st.state)));
+    if (!own.length) continue;
+    const unit = own[0][1].attributes.unit_of_measurement || "";
+    const same = own.filter(([, st]) => (st.attributes.unit_of_measurement || "") === unit);
+    const value = same.reduce((sum, [, st]) => sum + Number.parseFloat(st.state), 0) / same.length;
+    const key = `${room.id} ${kind}`;
+    const before = inventory.levels.get(key) || 0;
+    const [warn, alert] = hcLimits(config, kind, unit);
+    const over = (limit, held) => value >= (held ? limit * 0.95 : limit);
+    const level = over(alert, before > 1) ? 2 : over(warn, before > 0) ? 1 : 0;
+    inventory.levels.set(key, level);
+    if (level > (worst?.level || 0)) worst = { kind, level, value, unit, id: same[0][0] };
+  }
+  return worst;
 };
 
 /** The house as it is shown: rounded, worded, so that comparing two readings is comparing what is seen. */
@@ -169,6 +209,15 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
       alert ||= { level: "amber", text: state, short: hcDuration(since, lang) };
     }
     for (const [id, st] of live(room.locks)) if (st.state === "jammed") see.push({ id, room: room.id, level: "red", kind: "lock", icon: "mdi:lock-alert", title: hcName(st, id), state: t("jammed"), sub: room.name });
+    const air = room.place === "outside" ? null : hcAir(room, live(room.airs), inventory, config);
+    if (air) {
+      const { icon, name, step, title, haze } = HC_AIR[air.kind];
+      const text = `${name} ${air.value < 10 ? hcNumber(air.value, lang, 2) : hcNumber(Math.round(air.value / step) * step, lang, 0)}`;
+      const level = air.level > 1 ? "red" : "amber";
+      see.push({ id: air.id, room: room.id, level, kind: "air", icon, title: t(title), state: `${text} ${air.unit}`.trim(), sub: room.name, short: text });
+      alert ||= { level, text, short: text };
+      air.haze = { kind: haze, level: air.level };
+    }
     const robots = live(room.robots);
     for (const [id, st] of robots) {
       if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name });
@@ -179,7 +228,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     for (const [id, st] of playing) running.push({ id, room: room.id, level: "violet", kind: "media", icon: st.attributes.device_class === "tv" ? "mdi:television" : "mdi:speaker", title: hcName(st, id), state: hcStateText(hass, st), sub: st.attributes.media_title || room.name, act: true });
     // The worst of the room, on its picture
     const worst = see.find((s) => s.room === room.id && s.level === "red");
-    if (worst) alert = { level: "red", text: worst.state, short: worst.state };
+    if (worst) alert = { level: "red", text: worst.state, short: worst.short || worst.state };
     const temps = live(room.temperatures).map(([, st]) => Number.parseFloat(st.state)).filter(Number.isFinite);
     const climates = live(room.climates);
     const temp = hcMedian(temps.length ? temps : climates.map(([, st]) => st.attributes.current_temperature).filter(Number.isFinite));
@@ -187,7 +236,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     return {
       id: room.id, name: room.name, type: room.type, place: room.place, level: room.level,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
-      lights: lights.length, lit, open: open.length > 0, heat: climates.some(([, st]) => st.attributes.hvac_action === "heating"), shut: hcShut(live(room.shades).map(([, st]) => st)), alert,
+      lights: lights.length, lit, open: open.length > 0, haze: air?.haze || null, heat: climates.some(([, st]) => st.attributes.hvac_action === "heating"), shut: hcShut(live(room.shades).map(([, st]) => st)), alert,
       chip: atWork.length ? { level: "cyan", icon: "mdi:robot-vacuum" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : live(room.motion).some(([, st]) => st.state === "on") ? { level: "blue", icon: "mdi:walk" } : null,
     };
   });

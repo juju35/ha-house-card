@@ -21,7 +21,7 @@ test("every room, day and night, its light on and off, its shutter and its windo
   for (const type of HC_ROOM_TYPES) {
     for (const night of [false, true]) {
       for (const on of [false, true]) {
-        for (const more of [{}, { shut: 0.5 }, { shut: 1, heat: true }, { win: true }]) check(hmRoomPicture({ type, w: 130, h: 120, on, night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
+        for (const more of [{}, { shut: 0.5 }, { shut: 1, heat: true }, { win: true }, { haze: { kind: "stale", level: 1 } }, { haze: { kind: "dusty", level: 2 } }]) check(hmRoomPicture({ type, w: 130, h: 120, on, night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
         check(hmOutsidePicture({ type, w: 212, h: 128, on, night }), `${type} outside`);
       }
     }

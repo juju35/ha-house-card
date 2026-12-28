@@ -1,7 +1,7 @@
 // The captures of the README: the house on a computer and on a phone, a room open with the Room card in it, the mini card.
 // The Room card is another project: its released bundle is fetched, at a set version, for the capture alone. ROOM_CARD: a
 // local file instead.
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
 import { ACTIONS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
@@ -20,16 +20,19 @@ const shots = [
   ...pair("house", { width: 1240 }),
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
+  ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),
   ...pair("house-mini", { width: 460, tag: "house-mini-card" }),
 ];
 
 const icons = iconsFor([...roomCard.match(/mdi:[a-z0-9-]+/g), ...ACTIONS.map((a) => a.icon)]);
+// Git keeps no empty folder: it may not be there yet
+mkdirSync(`${root}screenshots`, { recursive: true });
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press } of shots) {
+for (const { file, theme, width, tag = "house-card", press, mock = {} } of shots) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW });
   await page.addScriptTag({ content: roomCard });
-  await mountCard(page, { tag, hass: makeHass(dark ? NIGHT : {}), config: { people: PEOPLE, actions: ACTIONS }, dark });
+  await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS }, dark });
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {

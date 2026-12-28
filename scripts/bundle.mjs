@@ -79,4 +79,3 @@ export const bundle = (entry = "src/index.js") => {
   if (left) throw new Error(`${entry}: ${left.type} left in the bundle at ${code.slice(0, left.start).split("\n").length}`);
   return code;
 };
-

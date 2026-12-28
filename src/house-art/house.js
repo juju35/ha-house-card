@@ -21,15 +21,29 @@ const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" hei
 // Dimmed while its light is off
 const haVeil = (w, h, on, night) => (on ? "" : `<rect width="${haR(w)}" height="${haR(h)}" fill="${HA_NIGHT}" opacity="${night ? 0.3 : 0.1}"/>`);
 
-/** One room alone: `shut` how far its shutter is down (0 to 1), `win` its window open, `heat` its radiator on. */
-export const hmRoomPicture = ({ type, w, h, on = false, night = false, heat = false, shut = 0, win = false }) => {
+// Air that wants changing: a haze under the ceiling, ochre when it is stale (CO₂), brown when it is dusty, thicker at level 2
+const HA_HAZE = { stale: "#b98a2c", dusty: "#7d6a55" };
+const haHaze = (w, h, { kind, level }) => {
+  const c = HA_HAZE[kind];
+  const o = level > 1 ? 1.1 : 0.8;
+  const q = haR(w * 0.28);
+  const wave = (y, a, t, op) => {
+    const back = `t${-q} 0`.repeat(3);
+    return `<path d="M-10 ${haR(h * y)}q${haR(q / 2)} ${-a} ${q} 0${`t${q} 0`.repeat(3)}v${t}q${haR(-q / 2)} ${a} ${-q} 0${back}Z" fill="${c}" opacity="${(op * o).toFixed(2)}"/>`;
+  };
+  const stop = (at, op) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${(op * o).toFixed(2)}"/>`;
+  return `<defs><linearGradient id="haze" x2="0" y2="1">${stop(0, 0.62)}${stop(0.55, 0.34)}${stop(1, 0.08)}</linearGradient><filter id="soft"><feGaussianBlur stdDeviation="1.6"/></filter></defs><rect width="${haR(w)}" height="${haR(h)}" fill="url(#haze)"/><g filter="url(#soft)">${wave(0.36, 7, 9, 0.4)}${wave(0.52, -6, 7, 0.34)}${wave(0.67, 6, 6, 0.26)}</g>`;
+};
+
+/** One room alone: `haze` its air, `{ kind, level }`; `shut` how far its shutter is down (0 to 1), `win` its window open, `heat` its radiator on. */
+export const hmRoomPicture = ({ type, w, h, on = false, night = false, heat = false, shut = 0, win = false, haze = null }) => {
   HR_STATE.shut = shut;
   HR_STATE.open = win;
   const room = haRoom({ type, w, h, on, night, heat });
   HR_STATE.shut = 0;
   HR_STATE.open = false;
   const shade = `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>`;
-  return haPicture(w, h, shade + haDefs(room, night), `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${haVeil(w, h, on, night)}`);
+  return haPicture(w, h, shade + haDefs(room, night), `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${haVeil(w, h, on, night)}${haze ? haHaze(w, h, haze) : ""}`);
 };
 
 /** One place outside, without its ground nor its sky: it stands on those of the shell or of the yard. */
