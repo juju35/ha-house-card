@@ -25,7 +25,7 @@ const S = "shutter";
 test("the kind of an opening, in several languages, and as corrected", () => {
   const kind = (name, dc, more = {}) => hcOpeningKind({ dc, names: [name], ...more });
   for (const [name, dc, wanted] of [
-    ["Fenêtre salon", W, W], ["Baie vitrée", W, "bay"], ["Schiebetür", "door", "bay"], ["Porte-fenêtre", "door", "french"], ["Balkontür", W, "french"], ["Velux", W, "roof"], ["Dachfenster", "opening", "roof"],
+    ["Fenêtre salon", W, W], ["Baie vitrée", W, "bay"], ["Schiebetür", "door", "bay"], ["Porte-fenêtre", "door", "french"], ["Porte-fenêtre simple cuisine", W, "french_single"], ["Porte fenêtre 1 vantail", "door", "french_single"], ["Capteur porte fenêtre double salon", W, "french"], ["Balkontür einflügelig", W, "french_single"], ["Balkontür", W, "french"], ["Velux", W, "roof"], ["Dachfenster", "opening", "roof"],
     ["Porte d'entrée", "door", "entry"], ["Haustür", "door", "entry"], ["Puerta del baño", "door", "inner"], ["Porte de garage", "garage", "garage"], ["Portail", "gate", "gate"], ["Garden gate", "opening", "gate"], ["Contact", "opening", W],
   ]) assert.equal(kind(name, dc), wanted, name);
   assert.equal(kind("Porte", "door", { room: "hall" }), "entry", "the door of the hall");

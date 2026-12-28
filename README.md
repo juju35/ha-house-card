@@ -286,7 +286,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | Option | Description |
 |---|---|
 | `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
-| `opening` | The kind of an opening: `window`, `bay`, `french`, `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
+| `opening` | The kind of an opening: `window`, `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | The rank of an opening in the drawing, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |

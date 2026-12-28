@@ -9,6 +9,7 @@
 - **The bins** beside the house the day before their collection and the day itself (`bins`).
 - **The alarm**: a siren on the house, green when it is set, red with a dome over the house when it rings, and first of what is to see to (`alarm`).
 - **Today**: the bins to take out and the next move of the shutters. The maintenance late or due within the week joins what is to see to.
+- **French doors with one leaf or two** (`opening: french_single` or `french`), in the drawing, in the editor and in the Opening card. One whose name says a single leaf is found; the others have two.
 
 ### Changes
 - With one mini card installed, every room opens on its tabs: a room with only lights no longer shows the whole Room card.

@@ -36,7 +36,7 @@ export const HA_WALLS_OF = {
 };
 
 // The place of a door on the floor, by its kind: how wide it can be, and its top
-const HA_WAYS = { bay: [100, 60], french: [78, 82], entry: [62, 96], inner: [62, 96], garage: [120, 92], gate: [120, 136] };
+const HA_WAYS = { bay: [100, 60], french: [78, 82], french_single: [50, 82], entry: [62, 96], inner: [62, 96], garage: [120, 92], gate: [120, 136] };
 const haStand = (t, { x, w, ...place }) => {
   const [most, y] = HA_WAYS[t];
   const width = Math.min(w, most);
@@ -56,7 +56,7 @@ export const haPlaced = (type, openings) => {
   let more = 0;
   for (const o of [...rest.filter((r) => r.open), ...rest.filter((r) => !r.open)]) {
     // A window can go where a door would, and a glazed door too many is seen as a window
-    const kind = [haTall(o.t) ? "doors" : "windows", ...(haTall(o.t) ? (["bay", "french"].includes(o.t) ? ["windows"] : []) : ["doors"])].find((k) => free[k].length > taken[k].length);
+    const kind = [haTall(o.t) ? "doors" : "windows", ...(haTall(o.t) ? (["bay", "french", "french_single"].includes(o.t) ? ["windows"] : []) : ["doors"])].find((k) => free[k].length > taken[k].length);
     if (kind) taken[kind].push(o);
     else more++;
   }
