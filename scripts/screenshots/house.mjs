@@ -24,6 +24,12 @@ const shots = [
   ...pair("house-states", { width: 390, mock: { trouble: true, quiet: true } }),
   ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
   ...pair("house-snow", { width: 390, mock: { weather: "snowy" } }),
+  ...pair("house-country", { width: 390, config: { house_style: "country" } }),
+  ...pair("house-modern", { width: 390, config: { house_style: "modern" } }),
+  ...pair("house-apartment", { width: 390, config: { house_style: "apartment" } }),
+  ...pair("house-chalet", { width: 390, config: { house_style: "chalet" } }),
+  ...pair("house-coastal", { width: 390, config: { house_style: "coastal" } }),
+  ...pair("house-cabin", { width: 390, config: { house_style: "cabin" } }),
   ...pair("house-mini", { width: 460, tag: "house-mini-card" }),
 ];
 
@@ -31,11 +37,11 @@ const icons = iconsFor([...roomCard.match(/mdi:[a-z0-9-]+/g), ...ACTIONS.map((a)
 // Git keeps no empty folder: it may not be there yet
 mkdirSync(`${root}screenshots`, { recursive: true });
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {} } of shots) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {} } of shots) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW });
   await page.addScriptTag({ content: roomCard });
-  await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS }, dark });
+  await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS, ...config }, dark });
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {

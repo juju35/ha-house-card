@@ -5,11 +5,12 @@ import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
 import { hcChanged, hcControls, hcInventory, hcRead } from "./model.js";
 import { hcFill, hcFillParts } from "./redraw.js";
+import { HA_LOOKS } from "../house-art/looks.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto" };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto", house_style: "juju35" };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -128,6 +129,11 @@ export class HouseCard extends HTMLElement {
     return forced === "night" || (forced !== "day" && this._dark);
   }
 
+  // The kind of house
+  get _look() {
+    return HA_LOOKS.includes(this._config.house_style) ? this._config.house_style : HA_LOOKS[0];
+  }
+
   // The weather outside, null under a clear sky
   get _sky() {
     return this._model?.weather?.sky ?? null;
@@ -238,7 +244,7 @@ export class HouseCard extends HTMLElement {
 
   // ── The house ──
   _plan(mode) {
-    return (this._layouts[mode] ||= hcLayout(this._inventory.rooms, mode));
+    return (this._layouts[mode] ||= hcLayout(this._inventory.rooms, mode, this._look));
   }
 
   _picture(room, pw, ph, outside, low = 0) {

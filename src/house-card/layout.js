@@ -32,13 +32,15 @@ const hcFloors = (rooms, per) => {
 };
 
 /** The plan of the house (null without a room), and the rows of places outside, under it. */
-export const hcLayout = (rooms, mode) => {
+export const hcLayout = (rooms, mode, look = "juju35") => {
   const at = (place) => rooms.filter((r) => r.place === place);
   const outside = at("outside");
-  const beside = mode === "wide" && outside.length === 1;
+  // A building stands in a street: the garden goes under it
+  const beside = mode === "wide" && outside.length === 1 && look !== "apartment";
   const size = HC_SIZES[beside ? "terrace" : mode];
-  // One attic under the roof, the others on the top floor
-  const [loft, ...more] = at("attic");
+  // One attic under the roof, the others on the top floor; only the first kind of house has its roof open
+  const attics = at("attic");
+  const [loft, ...more] = look === "juju35" ? attics : [null, ...attics];
   const house = hcFloors([...more.map((r) => ({ ...r, level: 99 })), ...at("house")], size.per);
   const floors = [...house.flatMap((ids) => hcRows(ids, size.per).map((row) => ({ rooms: row }))), ...hcFloors(at("basement"), size.per).flatMap((ids) => hcRows(ids, size.per).map((row) => ({ under: true, rooms: row })))];
   const open = HC_YARDS[mode];
@@ -48,6 +50,6 @@ export const hcLayout = (rooms, mode) => {
     if (!loft) return { plan: null, yards };
     floors.push({ rooms: [loft.id] });
   }
-  const plan = hmPlan({ ...size, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
-  return { plan: { ...plan, key: JSON.stringify([mode, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
+  const plan = hmPlan({ ...size, look, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
+  return { plan: { ...plan, key: JSON.stringify([look, mode, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
 };

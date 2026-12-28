@@ -30,6 +30,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 ### House
 
 - **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
+- **Your kind of house**: the juju35 house, a country house, a modern house, an apartment, a chalet, a seaside house or a mobile home, each with its own roof and surroundings.
 - **Alive**: a shutter comes down by quarters, a window opens, a radiator glows, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
 - **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, a door or a window open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
@@ -107,6 +108,7 @@ A fuller example:
 
 ```yaml
 type: custom:house-card
+house_style: country
 people:
   - entity: person.alex
     look: man
@@ -137,6 +139,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | Option | Default | Description |
 |---|---|---|
 | `title` | *House* | The title of the header |
+| `house_style` | `juju35` | The kind of house: `juju35`, `country`, `modern`, `apartment`, `chalet`, `coastal` or `cabin` |
 | `exclude` | | Areas left out of the house |
 | `people` | every person | The people shown, in their order. **YAML only** for the options below |
 | `show_people` | `true` | Show who is home |
@@ -248,6 +251,20 @@ entities:
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-phone.png" alt="The house on a phone" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-phone-dark.png" alt="The house on a phone, dark theme" width="260">
 
+### The kinds of houses
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-country.png" alt="A country house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-country-dark.png" alt="A country house, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-modern.png" alt="A modern house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-modern-dark.png" alt="A modern house, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-apartment.png" alt="An apartment" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-apartment-dark.png" alt="An apartment, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-chalet.png" alt="A chalet" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-chalet-dark.png" alt="A chalet, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-coastal.png" alt="A seaside house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-coastal-dark.png" alt="A seaside house, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cabin.png" alt="A mobile home" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cabin-dark.png" alt="A mobile home, dark theme" width="260">
+
 ### A room, open
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room.png" alt="The living room, open" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room-dark.png" alt="The living room, open, dark theme" width="260">
@@ -279,6 +296,7 @@ entities:
 - **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
 - **Motion**: not shown in a room where someone known is.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `as: door`.
+- **Attic**: under the open roof of the juju35 house, on the top floor of the others. A basement is dug under the houses that have one: under a modern house, an apartment or a mobile home, it is the lowest level.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.
 
 ## Development

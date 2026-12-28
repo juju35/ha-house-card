@@ -4,12 +4,12 @@ import { haPuff, haR } from "./scenery.js";
 import { haSkyOf } from "./weather.js";
 import { haEffect } from "./effects.js";
 import { haLamps } from "./lamps.js";
+import { haN } from "./look-shells.js";
 import { hrC, hrG, hrGrain, hrL, hrP, hrR, hrU } from "./house-kit.js";
 import { hrBloom, hrBush, hrFence, hrHills, hrSun, hrTree } from "./rooms-outdoors.js";
 import { haDraw, haWall } from "./rooms.js";
 import { HR_LOFT } from "./rooms-site.js";
 
-const haN = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join("");
 export const haShell = ({ w, x0, X1, top, G, H, ground, night, solar, loft: kept = null, weather = null }) => {
   const lamps = kept?.lamps || [];
   const on = lamps.some((l) => l.b);
