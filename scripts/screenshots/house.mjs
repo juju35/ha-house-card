@@ -50,6 +50,13 @@ const shots = [
   ...pair("house-chalet", { width: 390, config: { house_style: "chalet" } }),
   ...pair("house-coastal", { width: 390, config: { house_style: "coastal" } }),
   ...pair("house-cabin", { width: 390, config: { house_style: "cabin" } }),
+  ...pair("house-leaving", { width: 390, press: '[data-act="leaving"]' }),
+  ...pair("house-replay", { width: 1240, press: '[data-act="replay"]', at: 84 }),
+  ...pair("house-robot", { width: 390, mock: { robot: "Bedroom", finished: true } }),
+  ...pair("view-network", { width: 390, mock: { projects: true, network: true }, view: "network" }),
+  ...pair("house-christmas", { width: 1240, config: { season: "christmas" } }),
+  ...pair("house-halloween", { width: 1240, config: { season: "halloween", house_style: "country" } }),
+  ...pair("house-spring", { width: 1240, config: { season: "spring", house_style: "coastal" } }),
   ...pair("house-mini", { width: 460, tag: "house-mini-card" }),
 ];
 
@@ -70,7 +77,7 @@ const edit = (page, [room, tab]) =>
     root.querySelector(`[data-tab="${name}"]`).click();
   }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view } of shots.filter(mine)) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view, at } of shots.filter(mine)) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
@@ -78,6 +85,15 @@ for (const { file, theme, width, tag = "house-card", press, mock = {}, config = 
   if (editor) await edit(page, editor);
   if (view) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`[data-act="view"][data-id="${id}"]`).click(), view);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
+  // The day again, stopped in the evening
+  if (at) {
+    await page.waitForTimeout(200);
+    await page.evaluate((step) => {
+      const slider = document.querySelector("#root > *").shadowRoot.querySelector('input[type="range"]');
+      slider.value = step;
+      slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    }, at);
+  }
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {
     const el = document.querySelector("#root > *");

@@ -1,8 +1,9 @@
 // ── What a view asks Home Assistant for, only while it is open ──
 // The energy: the flow of Energy Hub (its power is in no sensor), followed while the view is shown. The comfort: the hourly
 // means of the day, read once and again after ten minutes. The family: its inventory once, for the house too, then the calendars
-// and the vote while its view is open.
+// and the vote while its view is open. The network: its inventory, once.
 import { hcClock, hcNumber } from "./helpers.js";
+import { hcNetworkIds } from "./views-network.js";
 import { hcEvents, hcFamilyIds } from "./views-home.js";
 
 const HC_AGAIN = 600000;
@@ -60,7 +61,19 @@ export class HcFeeds {
       if (view === "family") this._vote();
     }
     if (view === "family" && this.family && !(this._ctx.now - (this._planned ?? 0) < HC_AGAIN)) this._plans();
+    if (view === "network" && this._netRegistry !== hass.entities) this._network();
     if (view === "comfort" && !(this._ctx.now - (this._read ?? 0) < HC_AGAIN)) this._comfort();
+  }
+
+  // The inventory of Network Panel, asked for again when the registry changes. Refused to who is no administrator
+  _network() {
+    this._netRegistry = this._hass.entities;
+    if (!this._hass.callWS) return;
+    Promise.resolve(this._hass.callWS({ type: "network_panel/inventory" })).then((inventory) => {
+      this._own.network = { inventory };
+      this.networkIds = new Set(hcNetworkIds(inventory));
+      this._redraw();
+    }, () => {});
   }
 
   // Told by Home Assistant as long as `heard` listens

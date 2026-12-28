@@ -7,10 +7,21 @@ import { HA_LOOKS } from "../house-art/looks.js";
 import { HouseCard } from "./card.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
 import { HC_STYLES_OF } from "./families.js";
+import { hcUsualLimits } from "./model.js";
+import { HC_SEASONS } from "./seasons.js";
 import { HC_VIEWS } from "./views.js";
 
 const HC_LANGUAGES = { en: "English", fr: "Français", de: "Deutsch", es: "Español", sr: "Српски", "sr-Latn": "Srpski (latinica)", it: "Italiano", nl: "Nederlands", pt: "Português (Portugal)", pl: "Polski", ro: "Română", da: "Dansk", sv: "Svenska", bg: "Български", ru: "Русский", uk: "Українська", hu: "Magyar", sk: "Slovenčina", cs: "Čeština", sl: "Slovenščina", lv: "Latviešu", el: "Ελληνικά" };
-const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car"]);
+const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car", "tablet"]);
+// The limits of the form: a measure, its two fields and their unit. The noise has one, the serious level follows it
+const HC_LIMITED = {
+  co2: ["CO₂", ["warn", "alert"], "ppm"], pm25: ["PM2.5", ["warn", "alert"], "µg/m³"], pm10: ["PM10", ["warn", "alert"], "µg/m³"], voc: ["VOC", ["warn", "alert"], "µg/m³"],
+  temperature: ["lim_temperature", ["low", "high"], null], humidity: ["humidity", ["low", "high"], "%"], noise: ["lim_noise", ["warn"], "dB"],
+};
+const hcField = (kind, end) => `lim_${kind}_${end}`;
+const HC_LIMIT_FIELDS = new Map(Object.entries(HC_LIMITED).flatMap(([kind, [, ends]]) => ends.map((end, i) => [hcField(kind, end), { kind, end, i }])));
+// The two values of a measure in the config, whether it has two or the four of the Environment card
+const hcPair = (kind, own) => (!Array.isArray(own) || own.length < 2 ? [] : kind === "temperature" || kind === "humidity" ? [own[0], own.at(-1)] : own.slice(-2));
 // Without a name, a group or a section leaves its fields where they are in the config
 const hcGrid = (...schema) => ({ name: "", type: "grid", schema });
 const hcSection = (title, icon, ...schema) => ({ name: "", type: "expandable", title, icon, schema });
@@ -31,7 +42,7 @@ export class HouseCardEditor extends HTMLElement {
   // People written with their options in YAML show as their entity, and keep these options when the list changes. What is
   // left to the card shows as automatic.
   _data() {
-    const { people, solar, rooms, entities = {}, views, car, bins, alarm, ...config } = this._config;
+    const { people, solar, rooms, entities = {}, views, car, bins, alarm, thresholds, ...config } = this._config;
     return {
       ...HouseCard.defaults,
       ...config,
@@ -41,6 +52,7 @@ export class HouseCardEditor extends HTMLElement {
       ...(typeof car === "string" ? { car } : {}),
       ...(bins ? { bins: hcList(bins) } : {}),
       ...(alarm ? { alarm } : {}),
+      ...Object.fromEntries([...HC_LIMIT_FIELDS].map(([name, { kind, i }]) => [name, hcPair(kind, thresholds?.[kind])[i] ?? undefined]).filter(([, v]) => Number.isFinite(v))),
       hide: Object.keys(entities).filter((id) => hcHidden(entities[id])),
     };
   }
@@ -54,13 +66,20 @@ export class HouseCardEditor extends HTMLElement {
       hcSection(
         t("ed_display"),
         "mdi:eye-outline",
-        ...["show_people", "show_actions", "show_lists"].map((name) => ({ name, selector: { boolean: {} } })),
+        ...["show_people", "show_actions", "show_leaving", "show_replay", "show_lists"].map((name) => ({ name, selector: { boolean: {} } })),
         { name: "views", selector: { select: { multiple: true, mode: "list", options: texts("view_", ...Object.keys(HC_VIEWS)) } } },
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),
         ...["use_cards", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
         hcGrid(hcSelect("illustration_theme", texts("theme_", "auto", "day", "night")), hcSelect("solar", texts("solar_", "auto", "yes", "no"))),
+        hcSelect("season", HC_SEASONS.map((value) => ({ value, label: t(value === "auto" ? "solar_auto" : `season_${value}`) }))),
+        { name: "tablet", selector: { boolean: {} } },
+      ),
+      hcSection(
+        t("ed_limits"),
+        "mdi:gauge",
+        ...Object.entries(HC_LIMITED).map(([kind, [, ends, unit]]) => hcGrid(...ends.map((end) => ({ name: hcField(kind, end), selector: { number: { mode: "box", step: "any", min: kind === "temperature" ? -50 : 0, unit_of_measurement: unit ?? this._hass.config?.unit_system?.temperature ?? "°C" } } })))),
       ),
       hcSection(
         t("ed_advanced"),
@@ -75,8 +94,41 @@ export class HouseCardEditor extends HTMLElement {
     ];
   }
 
+  get _fahrenheit() {
+    return /F$/.test(this._hass.config?.unit_system?.temperature || "");
+  }
+
+  // The limits as the form has them. What was not touched stays as it was written; a measure with one value gets the other
+  _limits(value) {
+    const thresholds = { ...this._config.thresholds };
+    for (const [kind, [, ends]] of Object.entries(HC_LIMITED)) {
+      const before = hcPair(kind, thresholds[kind]);
+      const now = ends.map((end) => value[hcField(kind, end)]);
+      if (now.every((v, i) => (v ?? null) === (before[i] ?? null))) continue;
+      if (now.every((v) => v == null)) {
+        delete thresholds[kind];
+        continue;
+      }
+      const [low, high] = hcUsualLimits(kind, this._fahrenheit);
+      if (kind === "noise") thresholds[kind] = [now[0], Math.max(now[0] + 15, before[1] ?? 0)];
+      else if (kind === "temperature" || kind === "humidity") thresholds[kind] = [now[0] ?? low, now[1] ?? high];
+      else thresholds[kind] = [now[0] ?? Math.min(low, Math.round((now[1] * low) / high)), now[1] ?? Math.max(high, Math.round((now[0] * high) / low))];
+    }
+    return Object.keys(thresholds).length ? thresholds : undefined;
+  }
+
+  // What stands for an empty field: the limits of Smart Comfort differ from a room to another
+  _limitHelp(lang, { kind, i }) {
+    const comfort = Object.values(this._hass.entities || {}).some((e) => e.platform === "smart_comfort");
+    const usual = kind === "noise" ? hcUsualLimits(kind)[1] : hcUsualLimits(kind, this._fahrenheit)[i];
+    if (comfort) return kind === "co2" && !i ? hcT(HC_I18N, lang, "ed_limits_comfort") : undefined;
+    return `${usual}`;
+  }
+
   _changed(value) {
-    const { solar, hide = [], rooms: _, ...config } = value;
+    const { solar, hide = [], rooms: _, ...all } = value;
+    const config = Object.fromEntries(Object.entries(all).filter(([k]) => !HC_LIMIT_FIELDS.has(k)));
+    config.thresholds = this._limits(value);
     if (this._config.rooms) config.rooms = this._config.rooms;
     const others = Object.entries(this._config.entities || {}).filter(([, v]) => !hcHidden(v));
     config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, hcHidden(this._config.entities?.[id]) ? this._config.entities[id] : "hidden"])) };
@@ -115,8 +167,12 @@ export class HouseCardEditor extends HTMLElement {
     if (this._shown === this._config && this._words === words) return;
     this._shown = this._config;
     this._words = words;
-    this._form.computeLabel = (s) => hcT(HC_I18N, lang, `ed_${s.name}`);
-    this._form.computeHelper = (s) => (HC_HELPED.has(s.name) ? hcT(HC_I18N, lang, `ed_${s.name}_helper`) : undefined);
+    const measured = ({ kind, end }) => {
+      const [name] = HC_LIMITED[kind];
+      return `${/^[a-z]/.test(name) ? hcT(HC_I18N, lang, name) : name} · ${hcT(HC_I18N, lang, `lim_${end}`)}`;
+    };
+    this._form.computeLabel = (s) => (HC_LIMIT_FIELDS.has(s.name) ? measured(HC_LIMIT_FIELDS.get(s.name)) : hcT(HC_I18N, lang, `ed_${s.name}`));
+    this._form.computeHelper = (s) => (HC_LIMIT_FIELDS.has(s.name) ? this._limitHelp(lang, HC_LIMIT_FIELDS.get(s.name)) : HC_HELPED.has(s.name) ? hcT(HC_I18N, lang, `ed_${s.name}_helper`) : undefined);
     this._form.schema = this._schema(lang);
     this._form.data = this._data();
   }

@@ -87,6 +87,11 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   entry a project, one reader each), `views-home.js` those of the security and the family, whose projects publish no sensor; `feeds.js` what a view asks for only while it is open; `view-parts.js` and `signs-art.js` write and draw them.
   A project is known by the platform of its entities, its sensors by their attributes, never by their entity ID (it changes with the language).
   What it publishes is another's text: always through `hcEsc`. The same fact is counted in one view only.
+- `robots.js` finds and draws the robots in the rooms, `leaving.js` the list before leaving (never a garage door nor a gate, never a lock whose door
+  is open), `replay.js` the last 24 hours: it rebuilds `hass.states` at a moment and gives it to `hcRead`, with an inventory of its own so that the past
+  changes nothing known now. `seasons.js` draws over the house, `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
+- The limits of the air and of the comfort: the room's (`rooms.<id>.thresholds`), the card's (`thresholds`), those Smart Comfort publishes for the room
+  (`limits` of its sensor), then the card's own.
 - `src/house-card/families.js` sorts what an open room holds and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
 - `src/house-card/editor-rooms.js` is the rooms section of the visual editor, in a shadow root of its own: it writes only what is corrected

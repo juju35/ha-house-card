@@ -50,6 +50,22 @@ const HA_ROOFS = {
   apartment: ({ x0, X1 }) => haCap([[x0 - 14, 42], [X1 + 14, 42]], 8),
   cabin: ({ x0, X1, c, top }) => haCap([[x0 - 14, top - 6], [c, top - 36], [X1 + 14, top - 6]], 10),
 };
+/** The line of the roof, in the measures of the plan, for what is hung from it. */
+export const haLookOutline = ({ look, x0, x1, top: topAt, short = false }) => {
+  const c = (x0 + x1) / 2;
+  if (!look) return [[x0 - 34, topAt + 2], [c, 34], [x1 + 34, topAt + 2]];
+  const { sky } = haLookOf(look);
+  const top = topAt - sky;
+  const lines = {
+    country: [[x0 - 40, top + 8], [c, 56], [x1 + 40, top + 8]],
+    coastal: [[x0 - 48, top - 8], [x1 + 48, top - 8]],
+    modern: [[x0 - 28, top - 6], [x1 + 28, top - 6]],
+    apartment: short ? [[x0 - 12, top - 14], [x1 + 12, top - 14]] : [[x0 - 14, 46], [x1 + 14, 46]],
+    chalet: [[x0 - 54, top + 10], [c, 44], [x1 + 54, top + 10]],
+    cabin: [[x0 - 14, top], [c, top - 30], [x1 + 14, top]],
+  };
+  return lines[look].map(([x, y]) => [x, y + sky]);
+};
 // Solar panels down a slope, from (x, y) at the top
 const haSlope = (x, y, dx, dy, n) => `<g transform="translate(${haR(x)} ${haR(y)}) rotate(${haR((Math.atan2(dy, dx) * 180) / Math.PI)})">${haN(n, (k) => `<g transform="translate(${k * 45} 0)"><rect y="-9" width="42" height="9" rx="1.500" fill="#1c3f78" stroke="#c6d2e2" stroke-width="1.500"/><path d="M10.500 -8v7M21 -8v7M31.500 -8v7" stroke="#7ea0d0" stroke-width="1.200"/><path d="M6 0v5M36 0v5" stroke="#6b7685" stroke-width="2.500"/></g>`)}</g>`;
 const HA_WHITE = Object.fromEntries(["#b9d3a6", "#9cc083", "#c2dab2", "#a5c890"].map((c, i) => [c, i % 2 ? "#f3f8fc" : "#e3edf6"]));

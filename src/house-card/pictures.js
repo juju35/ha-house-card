@@ -27,7 +27,9 @@ const hcWithCar = (draw) => (params) => {
   if (params.car === undefined) return draw(params);
   return draw({ ...params, car: HC_CAR }).replace(HC_CAR, () => params.car && ccCarIn(params.car, 687, 143, 296, 137));
 };
-export const hcRoomPicture = (params) => hcPicture("room", hcWithCar(hmRoomPicture), params);
+// `swept`: the home has robots of its own, drawn where they are: the one of the living room goes
+const hcSwept = (draw) => (params) => (params.swept ? draw(params).replace(/<g class="h-robot">.*?<\/g>/, "") : draw(params));
+export const hcRoomPicture = (params) => hcPicture("room", hcSwept(hcWithCar(hmRoomPicture)), params);
 export const hcOutsidePicture = (params) => hcPicture("outside", hcWithCar(hmOutsidePicture), params);
 export const hcYardPicture = (params) => hcPicture("yard", hmYardPicture, params);
 /** `plan.key` tells one plan from another. */

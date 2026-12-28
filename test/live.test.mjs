@@ -384,7 +384,7 @@ live("the editor: the form stays short, and passes on what it does not show", { 
     send({ hide: ["light.kids"] });
     return { outs, lines: form.schema.length, labels: fields(form.schema).map((s) => form.computeLabel(s)), hide: form.data.hide };
   });
-  assert.equal(r.lines, 4, "short when it opens");
+  assert.equal(r.lines, 5, "short when it opens");
   assert.deepEqual(r.hide, ["light.attic"]);
   assert.ok(!r.labels.some((l) => l.startsWith("ed_")));
   assert.deepEqual(r.outs[0], { type: "custom:house-card", rooms: { living: { card: false, cards: [{ type: "x" }] } }, entities: { "light.attic": "hidden", "switch.a": { as: "light" } } }, "nothing touched, nothing written");
@@ -908,7 +908,7 @@ live("the editor keeps the signs set in YAML, and the views as they are picked",
     el.remove();
     return [data.views.length, sent];
   });
-  assert.equal(r[0], 8);
+  assert.equal(r[0], 9);
   const signs = { car: { tracker: "device_tracker.car" }, bins: false, alarm: false };
   assert.deepEqual(r[1], [{ type: "custom:house-card", title: "Home", ...signs }, { type: "custom:house-card", views: ["energy"], ...signs }, { type: "custom:house-card", views: false, ...signs }]);
 });
@@ -1019,4 +1019,143 @@ live("on a phone the people and the buttons stay between the house and the lists
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   await page.evaluate(() => $('.room[data-id="living"]').click());
   assert.deepEqual(await page.evaluate(() => [".home", ".people", ".actions"].map((s) => getComputedStyle($(s)).display)), ["none", "none", "none"]);
+});
+
+live("a long press on a room turns its lights on or off, and does not open it; a short one opens it", {}, async (page) => {
+  await page.evaluate(() => {
+    window.calls = [];
+    card().hass = { ...card().hass, callService: async (...a) => window.calls.push(a) };
+  });
+  const middle = (id) => page.evaluate((r) => { const b = $(`.room[data-id="${r}"]`).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, id);
+  const press = async (id, ms, slip = 0) => {
+    await page.mouse.move(...(await middle(id)));
+    await page.mouse.down();
+    if (slip) await page.mouse.move((await middle(id))[0] + slip, (await middle(id))[1]);
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+    return page.evaluate(async () => { await frame(); return [window.calls.splice(0).map((c) => [c[1], c[2].entity_id.length]), $('.room[aria-expanded="true"]')?.dataset.id ?? null]; });
+  };
+  assert.deepEqual(await press("kitchen", 700), [[["turn_off", 3]], null]);
+  assert.deepEqual(await press("living", 700), [[["turn_on", 3]], null]);
+  assert.deepEqual(await press("kids", 700, 20), [[], "kids"], "a finger that slips is no long press");
+});
+
+live("before leaving: only what is ticked is done, and the lists come back", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    card().hass = { ...card().hass, callService: async (...a) => calls.push(a) };
+    $('[data-act="leaving"]').click();
+    const ticks = [...card().shadowRoot.querySelectorAll(".tick")].map((el) => el.dataset.id);
+    $('[data-id="t-shades"]').click();
+    $('[data-act="leave"]').click();
+    const still = !!$('[data-id="leaving"]');
+    $('[data-act="stay"]').click();
+    return [ticks, calls.map((c) => c[1]), still, !!$('[data-id="see"]')];
+  });
+  assert.deepEqual(r, [["t-lights", "t-shades"], ["turn_off"], true, true]);
+});
+
+live("the day again: asked once, the slider is not touched while it is moved, its timer stops with the card", { setup: FEEDS, config: {} }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [];
+    $('[data-act="replay"]').click();
+    await new Promise((done) => setTimeout(done, 80));
+    const slider = $('input[type="range"]');
+    const lit = () => [...card().shadowRoot.querySelectorAll(".face")].length;
+    for (const step of [30, 84]) {
+      slider.value = step;
+      slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+      await frame();
+      out.push([$('input[type="range"]') === slider, slider.value, $(".when b").textContent, $(".house").closest("ha-card").classList.contains("night"), lit()]);
+    }
+    set({ "light.living": { state: "on" } });
+    $('.room[data-id="living"]').click();
+    out.push($(".sheet").hidden);
+    $('[data-act="play"]').click();
+    await new Promise((done) => setTimeout(done, 400));
+    out.push(Number(slider.value) > 84);
+    const el = card();
+    const replay = el._replay;
+    el.remove();
+    out.push(replay.playing);
+    document.getElementById("root").append(el);
+    await frame();
+    out.push($(".bar").hidden, window.asked.filter((x) => x === "history/history_during_period").length);
+    return out;
+  });
+  assert.deepEqual(r[0].slice(0, 2), [true, "30"]);
+  assert.equal(r[0][3], false);
+  assert.equal(r[1][3], true, "night in the evening");
+  assert.deepEqual(r.slice(2), [true, true, false, true, 1]);
+});
+
+live("on a computer a long list folds after three lines, never what is serious", { width: 1240, hass: makeHass({ trouble: true, finished: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const rows = () => card().shadowRoot.querySelectorAll('[data-id="see"] .row').length;
+    const out = [rows()];
+    $('[data-id="more-see"]').click();
+    out.push(rows());
+    $('[data-id="more-see"]').click();
+    out.push(rows(), card().shadowRoot.querySelectorAll('[data-id="see"] .row.red').length);
+    return out;
+  });
+  assert.equal(r[0], 3);
+  assert.ok(r[1] > 3);
+  assert.equal(r[2], 3);
+  assert.equal(r[3], 2);
+});
+
+live("a wall tablet: the whole screen, back to the house after a minute, dimmed by night, woken by the first touch", { width: 1240, height: 800, config: { tablet: true } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [];
+    document.documentElement.requestFullscreen = async () => {};
+    $('[data-act="spread"]').click();
+    const box = card().getBoundingClientRect();
+    out.push(box.top === 0 && box.left === 0 && box.height === innerHeight, card().shadowRoot.querySelector(".house").getBoundingClientRect().bottom <= innerHeight);
+    $('.room[data-id="living"]').click();
+    set({ "sun.sun": { state: "below_horizon" } });
+    card()._tablet._rest();
+    out.push($(".sheet").hidden, $(".dim").hidden);
+    $(".dim").click();
+    out.push($(".dim").hidden);
+    $('[data-act="spread"]').click();
+    out.push(card().classList.contains("spread"));
+    return out;
+  });
+  assert.deepEqual(r, [true, true, true, false, true, false]);
+});
+
+live("the network: its inventory asked in its view alone, the devices that do not answer in their room", { hass: makeHass({ projects: true, network: true }), setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const asked = () => window.asked.filter((x) => x === "network_panel/inventory").length;
+    const out = [asked()];
+    await view("network");
+    out.push(asked(), rows(), $('.room[data-id="kids"] .tag b')?.textContent);
+    set({ "light.kids_night_lamp": { state: "off" } });
+    await frame();
+    out.push(rows());
+    return out;
+  });
+  assert.deepEqual(r, [0, 1, ["Internet box", "Access point", "Night lamp"], "Offline: 1", ["Internet box", "Access point"]]);
+});
+
+live("the editor: a device without a room gets one, the limits typed are written, the others stay", { setup: EDITOR }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    card().hass = { ...h, states: { ...h.states, "light.desk": { entity_id: "light.desk", state: "off", attributes: { friendly_name: "Desk" } } }, entities: { ...h.entities, "light.desk": { entity_id: "light.desk", device_id: "desk" } }, devices: { ...h.devices, desk: { id: "desk", name: "Desk lamp" } } };
+    const el = document.createElement("house-card-editor");
+    const sent = [];
+    el.addEventListener("config-changed", (ev) => sent.push(ev.detail.config));
+    el.setConfig({ type: "custom:house-card", thresholds: { pm25: [5, 10, 20, 40] } });
+    el.hass = card().hass;
+    document.body.append(el);
+    const select = el.querySelector("house-rooms-editor").shadowRoot.querySelector('select[data-stray="desk"]');
+    select.value = "kids";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    const data = el._data();
+    el._changed({ ...data, lim_co2_warn: 1800 });
+    el._changed({ ...data, lim_pm25_warn: undefined, lim_pm25_alert: undefined });
+    return [data.lim_pm25_warn, data.lim_pm25_alert, sent.map((c) => c.entities ?? c.thresholds ?? null)];
+  });
+  assert.deepEqual(r, [20, 40, [{ "light.desk": { room: "kids" } }, { pm25: [5, 10, 20, 40], co2: [1800, 2700] }, null]]);
 });

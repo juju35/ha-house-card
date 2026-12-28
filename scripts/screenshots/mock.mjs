@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, network = false, robot = null, finished = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -80,19 +80,36 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     add("kids", st("humidifier.kids", "on", { friendly_name: "Kids Humidifier", device_class: "humidifier", humidity: 45, min_humidity: 30, max_humidity: 80 }));
     add("bathroom", st("humidifier.bathroom", "on", { friendly_name: "Bathroom Dehumidifier", device_class: "dehumidifier", humidity: 55, min_humidity: 30, max_humidity: 80 }));
   }
+  // The robot in another room than its own, a dishwasher that has finished
+  const devices = {};
+  if (robot) {
+    add(null, st("sensor.robot_current_room", robot, { friendly_name: "Robot vacuum Current room", options: ["Living room", "Bedroom", "Kids", "Kitchen"] }));
+    Object.assign(entities["sensor.robot_current_room"], { device_id: "robot", translation_key: "current_room" });
+    entities["vacuum.robot"].device_id = "robot";
+    devices.robot = { id: "robot", name: "Robot vacuum" };
+  }
+  if (finished) Object.assign(states["sensor.dishwasher_operation_state"], { state: "finished" });
+  // What Network Panel reads (its inventory: FEEDS), and a lamp that does not answer
+  if (network) {
+    for (const [id, state, name] of [["sensor.box_download", "412 Mbit/s", "Box Download"], ["sensor.box_upload", "88 Mbit/s", "Box Upload"], ["sensor.box_clients", "43", "Box Clients"], ["sensor.ap_clients", "18", "Access point Clients"]]) add(null, st(id, state, { friendly_name: name }));
+    Object.assign(devices, { box: { id: "box", name: "Internet box", area_id: "living" }, ap: { id: "ap", name: "Access point", area_id: "bathroom" }, night_lamp: { id: "night_lamp", name: "Night lamp" } });
+    add("kids", st("light.kids_night_lamp", "unavailable", { friendly_name: "Kids Night lamp" }));
+    entities["light.kids_night_lamp"].device_id = "night_lamp";
+  }
   if (projects) addProjects(add, entities, states, { car, bins, alarm });
   add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));
   add(null, st("person.alex", "home", { friendly_name: "Alex" }, 192));
   add(null, st("person.charlie", "home", { friendly_name: "Charlie" }, 65));
   add(null, st("person.robin", "not_home", { friendly_name: "Robin" }, 40));
+  add(null, st("sun.sun", "above_horizon", { friendly_name: "Sun" }));
   add(null, st("sensor.alex_room", "Living room", {}));
   add(null, st("sensor.charlie_room", "Kids", {}));
   return {
-    states, entities, devices: { washer: { id: "washer", name: "Washing machine" }, dishwasher: { id: "dishwasher", name: "Dishwasher" } },
+    states, entities, devices: { ...devices, washer: { id: "washer", name: "Washing machine" }, dishwasher: { id: "dishwasher", name: "Dishwasher" } },
     areas: Object.fromEntries(Object.entries(AREAS).map(([id, [name, floor]]) => [id, { area_id: id, name, floor_id: floor }])),
     floors: Object.fromEntries(Object.entries(FLOORS).map(([id, level]) => [id, { floor_id: id, name: id, level }])),
-    ...(projects ? { config: { components: ["security_panel", "family_panel"] } } : {}),
+    ...(projects ? { config: { components: ["security_panel", "family_panel", ...(network ? ["network_panel"] : [])] } } : {}),
     language: "en", locale: { language: "en" },
   };
 };
@@ -188,8 +205,20 @@ const ANSWERS = {
   "family_panel/inventory": { children: [{ id: "charlie", name: "Charlie", school: { source: "pronote", entities: { to_sign: "sensor.charlie_to_sign", homework: "sensor.charlie_homework", lessons_tomorrow: "sensor.charlie_tomorrow" } }, family_link: { source: "family_link", entities: { remaining_time: "sensor.charlie_remaining" } } }], calendars: ["calendar.family"], meals: ["calendar.dinner"], chores: [] },
   call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] } } },
 };
+ANSWERS["network_panel/inventory"] = { box: { id: "box", name: "Internet box", kind: "box", entities: { rate_down: "sensor.box_download", rate_up: "sensor.box_upload", clients: "sensor.box_clients" } }, routers: [{ id: "ap", name: "Access point", kind: "ap", entities: { clients: "sensor.ap_clients" } }], switches: [] };
+// The evening before: the family comes home, cooks, watches a film, goes to bed
+const ago = (hours, s) => ({ s, lu: (now - hours * hour) / 1000 });
+const EVENING = {
+  "sun.sun": [ago(24, "above_horizon"), ago(17.5, "below_horizon"), ago(9.5, "above_horizon")],
+  "person.alex": [ago(24, "home")], "person.charlie": [ago(24, "home")], "person.robin": [ago(24, "not_home"), ago(20.5, "home"), ago(7, "not_home")],
+  "sensor.alex_room": [ago(24, "Kitchen"), ago(18, "Living room")], "sensor.charlie_room": [ago(24, "Kids")],
+  "light.kitchen": [ago(24, "off"), ago(19, "on")], "light.living": [ago(24, "off"), ago(18, "on"), ago(15, "off")], "light.living_floor_lamp": [ago(24, "off"), ago(18, "on"), ago(15, "off")], "light.kids": [ago(24, "off"), ago(18.5, "on"), ago(17, "off")],
+  "media_player.tv": [ago(24, "off"), ago(18, "playing"), ago(15, "off")], "vacuum.robot": [ago(24, "docked")],
+  "cover.living_shutter": [ago(24, "open"), ago(17.5, "closed"), ago(8, "open")], "cover.kids_shutter": [ago(24, "open"), ago(18, "closed"), ago(8, "open")],
+  "binary_sensor.bedroom_window": [ago(24, "off"), ago(17.8, "on"), ago(16, "off")],
+};
 window.asked = [];
-window.__ws = async ({ type, statistic_ids = [] }) => (window.asked.push(type), ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
+window.__ws = async ({ type, statistic_ids = [], entity_ids = [] }) => (window.asked.push(type), type === "history/history_during_period" ? Object.fromEntries(entity_ids.filter((id) => EVENING[id]).map((id) => [id, EVENING[id]])) : ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
 `;
 export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman", eta: "sensor.robin_way_home" }];
-export const ACTIONS = [{ name: "Leaving", icon: "mdi:exit-run", entity: "script.leaving" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];
+export const ACTIONS = [{ name: "Movie night", icon: "mdi:movie-open", entity: "script.movie" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];
