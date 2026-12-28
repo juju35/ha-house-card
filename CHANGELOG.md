@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 - 2026-12-28
+
+### Features
+- **The house seen from another side**: a bar under it opens a view for each of these projects you have, Comfort (Smart Comfort), Energy (Energy Hub), Rules (House Rules) and Upkeep (Maintenance). The rooms and the list tell something else, and a button opens the project. `views` picks them.
+- **A bell** with the notifications of Notify Hub, and a button to acknowledge a critical one.
+- **The car in the garage** as it is: away, parked or charging, with its battery (`car`).
+- **The bins** beside the house the day before their collection and the day itself (`bins`).
+- **The alarm**: a siren on the house, green when it is set, red with a dome over the house when it rings, and first of what is to see to (`alarm`).
+- **Today**: the bins to take out and the next move of the shutters. The maintenance late or due within the week joins what is to see to.
+
+### Changes
+- With one mini card installed, every room opens on its tabs: a room with only lights no longer shows the whole Room card.
+- The electrical panel is among the openings of its room.
+
 ## 1.3.0 - 2026-12-28
 
 ### Features

@@ -30,6 +30,8 @@ export class HouseMiniCard extends HouseCard {
   _unfold(open) {
     this._kind = open ? "full" : "mini";
     this._open = null;
+    this._view = null;
+    this._feeds?.follow(null);
     this._mounted = "";
     this._cards = null;
     this._roomCard = null;

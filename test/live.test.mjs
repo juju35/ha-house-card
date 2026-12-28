@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { after, test } from "node:test";
-import { makeHass, NOW, PEOPLE } from "../scripts/screenshots/mock.mjs";
+import { FEEDS, makeHass, NOW, PEOPLE } from "../scripts/screenshots/mock.mjs";
 import * as harness from "../scripts/screenshots/harness.mjs";
 
 const built = existsSync(`${harness.root}dist/ha-house-card.js`);
@@ -557,7 +557,7 @@ live("the card, the style and the grouping: the family over the room, the room o
   assert.ok(!r.kidsTabs.includes("lights"), "nothing of the lights");
 });
 
-live("the Room card: when asked for, or when no other card shows anything", { setup: ROOM_CARD + minis("room-lights", "cover"), config: { rooms: { bedroom: { card: true }, kids: { card: { columns: 1 } }, attic: { card: false } } } }, async (page) => {
+live("the Room card: when asked for, or without any other mini card; every other room has its tabs", { setup: ROOM_CARD + minis("room-lights", "cover"), config: { rooms: { bedroom: { card: true }, kids: { card: { columns: 1 } }, attic: { card: false } } } }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = {};
     for (const id of ["living", "bedroom", "kids", "kitchen", "attic"]) {
@@ -568,7 +568,7 @@ live("the Room card: when asked for, or when no other card shows anything", { se
     }
     return out;
   });
-  assert.deepEqual(r, { living: false, bedroom: true, kids: 1, kitchen: true, attic: false });
+  assert.deepEqual(r, { living: false, bedroom: true, kids: 1, kitchen: false, attic: false });
 });
 
 live("an open room writes nothing for nothing, and makes its cards once", { setup: minis("light", "cover", "opening") }, async (page) => {
@@ -774,4 +774,138 @@ live("every card but the mower's draws the room it is told, a neutral one, or no
   });
   assert.deepEqual(r.scene.types, ["climate-air-fan", "cover", "heating", "opening", "smartlock"]);
   assert.deepEqual([r.scene.dress, r.neutral.dress, r.none.dress], [["living,"], ["none,"], [",false"]]);
+});
+
+// ── The views ──
+const PROJECTS = { hass: makeHass({ projects: true }), setup: FEEDS };
+const VIEWS = `window.view = async (id) => { $('[data-act="view"][data-id="' + id + '"]').click(); await frame(); await new Promise((r) => setTimeout(r, 50)); };
+window.rows = () => [...card().shadowRoot.querySelectorAll(".lists .row .name")].map((el) => el.textContent);`;
+
+live("a view for each project installed, none without", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = { bar: [...card().shadowRoot.querySelectorAll(".view")].map((el) => el.dataset.id), bell: !!$(".bell") };
+    for (const id of ["comfort", "energy", "rules", "upkeep", "notify"]) {
+      await view(id);
+      out[id] = [$(".head .title").textContent, $(".goto").getAttribute("href"), rows().length > 1, getComputedStyle($(".people")).display];
+    }
+    await view("notify");
+    out.back = $(".head .title").textContent;
+    return out;
+  });
+  assert.deepEqual(r.bar, ["home", "comfort", "energy", "rules", "upkeep"]);
+  assert.equal(r.bell, true);
+  assert.deepEqual(r.comfort, ["Comfort", "/smart-comfort", true, "none"]);
+  assert.deepEqual([r.energy[1], r.rules[1], r.upkeep[1], r.notify[1]], ["/energy-hub", "/house-rules", "/home-maintenance", "/notify-hub"]);
+  assert.equal(r.back, "House", "the bell closes what it opened");
+});
+live("without any project the card has no bar and no bell", {}, async (page) => {
+  assert.deepEqual(await page.evaluate(() => [$(".views").hidden, !!$(".bell"), !!$(".goto")]), [true, false, false]);
+});
+live("the flow of the energy is followed only while its view is shown", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [window.followed || 0];
+    await view("energy");
+    out.push(window.followed, !!$(".trace"), !!$(".over .flow"));
+    await view("rules");
+    out.push(window.followed);
+    await view("energy");
+    const el = card(), root = el.parentNode;
+    el.remove();
+    await frame();
+    out.push(window.followed);
+    root.appendChild(el);
+    await frame();
+    out.push($(".head .title").textContent);
+    return out;
+  });
+  assert.deepEqual(r, [0, 1, true, true, 0, 0, "House"]);
+});
+live("a view writes nothing for nothing, and the power of a room only in its view", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [];
+    const load = async () => {
+      const end = watch();
+      for (let i = 0; i < 10; i++) set({ "sensor.oven_power": { state: String(2100 + i * 100) } });
+      const seen = await end();
+      return seen.texts > 0;
+    };
+    out.push(await load());
+    await view("energy");
+    out.push(await load());
+    const end = watch();
+    for (let i = 0; i < 10; i++) set({ "sensor.oven_power": { state: `3000.${i}` }, "sensor.unknown_thing": { state: String(i) } });
+    await frame();
+    const again = watch();
+    end();
+    for (let i = 0; i < 10; i++) set({ "sensor.oven_power": { state: `3000.${i}` } });
+    const seen = await again();
+    out.push(seen.nodes + seen.texts + seen.attributes.length);
+    return out;
+  });
+  assert.deepEqual(r, [false, true, 0]);
+});
+live("a task done, a notification acknowledged, a project opened without leaving Home Assistant", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    set({}, { callService: async (...a) => calls.push(a), panels: { "home-maintenance": {} } });
+    await view("upkeep");
+    $('.lists [data-act="done"]').click();
+    let went = null;
+    history.pushState = (_, __, href) => (went = href);
+    const heard = new Promise((r) => addEventListener("location-changed", () => r(true), { once: true }));
+    $(".goto").click();
+    await heard;
+    await view("notify");
+    $('.lists [data-act="seen"]').click();
+    return { calls, went, link: !!$(".goto") };
+  });
+  assert.deepEqual(r, { calls: [["maintenance", "done", { item: "task:hood" }], ["notify_hub", "acknowledge", { id: "a1" }]], went: "/home-maintenance", link: false });
+});
+live("what another project writes is never read as HTML", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const bad = '<img src=x onerror="window.hacked=1">';
+    set({ "sensor.notify_hub_critical_to_acknowledge": { attributes: { recent: [{ id: `"><b>`, time: new Date().toISOString(), title: bad, message: bad, source: bad, priority: bad, status: "pending" }], next_digest: bad, quiet_hours: [bad, bad] } }, "sensor.maintenance_overdue": { attributes: { items: [{ id: bad, kind: "task", name: bad, icon: `"><i onclick=1>`, days_left: 1, status: "overdue" }] } } });
+    await view("notify");
+    await view("upkeep");
+    await frame();
+    return [window.hacked ?? null, card().shadowRoot.querySelectorAll(".lists img, .lists b b, .head img").length];
+  });
+  assert.deepEqual(r, [null, 0]);
+});
+live("a hallway with lights and the electrical panel opens on tabs, as the living room", { config: {}, hass: makeHass({ rich: true }), setup: ROOM_CARD + minis("room-lights", "opening") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states }, entities = { ...h.entities };
+    const add = (id, state, attributes) => { states[id] = { entity_id: id, state, attributes, last_changed: new Date().toISOString() }; entities[id] = { entity_id: id, area_id: "hallway" }; };
+    add("light.hallway", "off", { friendly_name: "Hallway Ceiling" });
+    add("light.hallway_night", "off", { friendly_name: "Hallway Night light" });
+    add("binary_sensor.panel", "off", { friendly_name: "Electrical panel", device_class: "opening" });
+    set({}, { states, entities, areas: { ...h.areas, hallway: { area_id: "hallway", name: "Hallway", floor_id: "ground" } } });
+    card().hass = { ...h, states, entities, areas: { ...h.areas, hallway: { area_id: "hallway", name: "Hallway", floor_id: "ground" } } };
+    await frame();
+    $('.room[data-id="hallway"]').click();
+    await frame();
+    await frame();
+    return { room: !!$("room-card"), tabs: [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.dataset.id), kind: card()._cards[0]?.config?.opening_type };
+  });
+  assert.deepEqual([r.room, r.tabs], [false, ["openings", "lights"]]);
+});
+live("the editor keeps the signs set in YAML, and the views as they are picked", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const el = document.createElement("house-card-editor");
+    const sent = [];
+    el.addEventListener("config-changed", (ev) => sent.push(ev.detail.config));
+    el.setConfig({ type: "custom:house-card", car: { tracker: "device_tracker.car" }, bins: false, alarm: false });
+    el.hass = card().hass;
+    document.getElementById("root").appendChild(el);
+    const { data } = el._form;
+    el._changed({ ...data, title: "Home" });
+    el._changed({ ...data, views: ["energy"] });
+    el._changed({ ...data, views: [] });
+    el.remove();
+    return [data.views.length, sent];
+  });
+  assert.equal(r[0], 5);
+  const signs = { car: { tracker: "device_tracker.car" }, bins: false, alarm: false };
+  assert.deepEqual(r[1], [{ type: "custom:house-card", title: "Home", ...signs }, { type: "custom:house-card", views: ["energy"], ...signs }, { type: "custom:house-card", views: false, ...signs }]);
 });

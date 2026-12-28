@@ -4,7 +4,7 @@
 // local file instead; CARDS: a folder with the others.
 import { mkdirSync, readFileSync } from "node:fs";
 import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
-import { ACTIONS, makeHass, NOW, PEOPLE } from "./mock.mjs";
+import { ACTIONS, FEEDS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
 const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.32.0/ha-room-card.js";
 const bundle = async (url, local) => {
@@ -35,6 +35,12 @@ const shots = [
   ...pair("house-states", { width: 390, mock: { trouble: true, quiet: true } }),
   ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
   ...pair("house-snow", { width: 390, mock: { weather: "snowy" } }),
+  ...pair("view-comfort", { width: 390, mock: { projects: true }, view: "comfort" }),
+  ...pair("view-energy", { width: 1240, mock: { projects: true }, view: "energy" }),
+  ...pair("view-rules", { width: 390, mock: { projects: true }, view: "rules" }),
+  ...pair("view-upkeep", { width: 390, mock: { projects: true }, view: "upkeep" }),
+  ...pair("view-notify", { width: 390, mock: { projects: true }, view: "notify" }),
+  ...pair("house-alarm", { width: 1240, mock: { projects: true, car: "away", alarm: "triggered" } }),
   ...pair("house-country", { width: 390, config: { house_style: "country" } }),
   ...pair("house-modern", { width: 390, config: { house_style: "modern" } }),
   ...pair("house-apartment", { width: 390, config: { house_style: "apartment" } }),
@@ -61,12 +67,13 @@ const edit = (page, [room, tab]) =>
     root.querySelector(`[data-tab="${name}"]`).click();
   }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor } of shots) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view } of shots) {
   const dark = theme === "dark";
-  const page = await openPage(browser, { theme, width, icons, label: file, now: NOW });
+  const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
   await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS, ...config }, dark });
   if (editor) await edit(page, editor);
+  if (view) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`[data-act="view"][data-id="${id}"]`).click(), view);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {

@@ -82,6 +82,10 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - `model.js` reads the states in two steps: the inventory (which entity is what, made again only when the registries or a
   device class change) and the reading. What it returns is rounded and worded: comparing two readings is comparing what is
   seen. Keep it so, and never return a raw number.
+- `signs.js` finds and reads the car, the bins and the alarm; `views.js` the views of the other projects, from what they publish (`HC_VIEWS`: one
+  entry a project, one reader each); `feeds.js` what a view asks for only while it is open; `view-parts.js` and `signs-art.js` write and draw them.
+  A project is known by the platform of its entities, its sensors by their attributes, never by their entity ID (it changes with the language).
+  What it publishes is another's text: always through `hcEsc`. The same fact is counted in one view only.
 - `src/house-card/families.js` sorts what an open room holds and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
 - `src/house-card/editor-rooms.js` is the rooms section of the visual editor, in a shadow root of its own: it writes only what is corrected
