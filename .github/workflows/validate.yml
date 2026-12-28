@@ -75,8 +75,17 @@ jobs:
 
       - name: Install WebKit
         if: matrix.browser == 'webkit'
-        timeout-minutes: 10
-        run: npx playwright install --with-deps webkit
+        timeout-minutes: 8
+        # Its system libraries come from the runner's Ubuntu mirrors, which hang at times: a try is given up after two
+        # minutes and made again. As root, so that what hangs is stopped for good.
+        run: |
+          npx playwright install webkit
+          for i in 1 2 3; do
+            sudo env "PATH=$PATH" timeout -k 10 120 npx playwright install-deps webkit && exit 0
+            echo "apt attempt $i failed or timed out"; sleep 5
+          done
+          echo "::error::the libraries of WebKit could not be installed"
+          exit 1
 
       - name: Unit tests
         if: matrix.browser == 'chromium'
