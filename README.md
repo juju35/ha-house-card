@@ -12,6 +12,8 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/images/icon.svg" alt="House card" width="120"></p>
 
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/images/wip.svg" alt="Work in progress: House Card works, it still changes a lot and needs to be tried in real homes" width="720"></p>
+
 Your home **cut in half** on the dashboard, a floor and a room per area: lamps that light up, shutters that come down, open windows, who is home, and a tap to open a room. It draws itself from the areas and floors of Home Assistant.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-house-card&category=plugin)
