@@ -34,11 +34,11 @@ const HC_MINIS = {
     { card: "room-lights", name: "Room Lights", plain: true, scenes: true, only: true, all: (list, title, room) => ({ area: room, title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
     { card: "light", name: "Light", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
   ],
-  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCools(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", when: hcCools, config: (c) => ({ entity: c.id, name: c.title }) }],
+  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCools(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", plain: true, when: hcCools, config: (c) => ({ entity: c.id, name: c.title }) }],
   air: [
-    { card: "climate-air-purifier", name: "Air Purifier", when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
-    { card: "climate-air-ventilation", name: "Ventilation", when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
-    { card: "climate-air-fan", name: "Fan", config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-purifier", name: "Air Purifier", plain: true, when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-ventilation", name: "Ventilation", plain: true, when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-fan", name: "Fan", plain: true, config: (c) => ({ entity: c.id, name: c.title }) },
   ],
   media: [{ card: "media", name: "Media", plain: true, scenes: HC_MEDIA_SCENES, config: (c) => ({ entity: c.id, title: c.title }) }],
   robots: [

@@ -22,8 +22,8 @@ test("the README names every kind of room, place and face", () => {
 // Orphans only: a capture just added to the script is rendered by the Screenshots workflow after the first push
 test("every file of screenshots/ is rendered by the script", () => {
   const dir = new URL("../screenshots/", import.meta.url);
-  const script = read("scripts/screenshots/house.mjs");
-  for (const f of existsSync(dir) ? readdirSync(dir) : []) assert.ok(script.includes(`"${f.replace(/(-dark)?\.png$/, "")}"`), f);
+  const script = read("scripts/screenshots/house.mjs") + read("scripts/screenshots/animation.mjs");
+  for (const f of existsSync(dir) ? readdirSync(dir) : []) assert.ok(script.includes(`"${f.replace(/(-dark)?\.(png|gif)$/, "")}"`), f);
 });
 
 test("no filled button (charter): at rest a transparent face or the tile", () => {
