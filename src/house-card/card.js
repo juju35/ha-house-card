@@ -107,7 +107,8 @@ export class HouseCard extends HTMLElement {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
     if (!width || wide === !!this._wide) return;
     this._wide = wide;
-    this._render();
+    // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
+    requestAnimationFrame(() => this.isConnected && this._render());
   }
 
   // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
