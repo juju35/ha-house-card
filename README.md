@@ -40,7 +40,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
-- **Running now**: the robots, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
+- **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
 - **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
 - **Today**: the bins to take out and the next move of the shutters.
@@ -245,7 +245,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with the first
 | `heating` | [Heating](https://github.com/juju35/ha-heating-card), or [Air Conditioner](https://github.com/juju35/ha-climate-air-card) for what cools |
 | `air` | [Fan, Air Purifier, Humidifier, Ventilation](https://github.com/juju35/ha-climate-air-card) |
 | `media` | [Media](https://github.com/juju35/ha-media-card) |
-| `robots` | [Vacuum](https://github.com/juju35/ha-vacuum-card), [Mower](https://github.com/juju35/ha-mower-card) |
+| `robots` (the wet-dry vacuums too) | [Vacuum](https://github.com/juju35/ha-vacuum-card), [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance](https://github.com/juju35/ha-smart-appliance-card), or [Power Device](https://github.com/juju35/ha-power-device-card) for an appliance on a plug that measures its power |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
@@ -411,7 +411,7 @@ And with the scene of the room behind each card (`card_style: scene`):
 
 ## How it works
 
-- **Rooms**: the areas with at least one light, cover, opening, detector, thermostat, media player, robot, lock, temperature or humidity in them. Hidden entities and configuration or diagnostic entities are skipped. Without floors in Home Assistant, the bedrooms go upstairs when one level is not enough.
+- **Rooms**: the areas with at least one light, cover, opening, detector, thermostat, media player, robot, wet-dry vacuum, lock, temperature or humidity in them. Hidden entities and configuration or diagnostic entities are skipped. Without floors in Home Assistant, the bedrooms go upstairs when one level is not enough.
 - **Kind of room**: from the name of the area in any of the languages of the card, else from its icon, else a plain sitting room. Every guess [can be corrected](#correct-what-the-card-guesses).
 - **Temperature**: the sensor chosen for the area in Home Assistant, else the middle one of its sensors, the inside of a fridge or an oven left out, else the thermostat. The header gives the mean of the rooms people live in, without the attic, the basement nor the garden.
 - **Lamps**: the kind comes from the icon of the light, else from its name, else it hangs from the ceiling. A group is left out when its lamps are there by themselves; eight are drawn at most in a room.

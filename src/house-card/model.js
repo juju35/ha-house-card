@@ -2,7 +2,7 @@
 // Two steps, so that an update costs next to nothing: the inventory (which entity is what, in which room) is made again
 // only when the registries or a device class change; the reading of the states, only when an entity shown changed.
 import { ccCarOf } from "./catalogue.js";
-import { HC_APPLIANCES, hcAppliance, hcAtWork, hcGearRole, hcWatts } from "./appliances.js";
+import { HC_APPLIANCES, hcAppliance, hcAtWork, hcGearRole, hcRobotAtWork, hcRobotIcon, hcRobotName, hcWatts, hcWetVacuum } from "./appliances.js";
 import { hcGlow, hcLampKind } from "./lamp-kinds.js";
 import { hcClock, hcDuration, hcFolded, hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
 import { hcAirKind, hcAirOn, hcCools, hcCoverKind, hcGlassed, hcOpeningKind, hcOpeningRole, hcWall } from "./opening-kinds.js";
@@ -67,6 +67,7 @@ const hcRole = (id, st, room) => {
     case "sensor":
       if (HC_AIR_CLASSES.has(dc)) return "airs";
       if (dc === "sound_pressure") return "noises";
+      if (hcWetVacuum(id, st)) return "robots";
       if (dc !== "temperature" && dc !== "humidity") return null;
       return hcOfTheRoom(id, st, room) ? (dc === "temperature" ? "temperatures" : "humidities") : null;
     case "fan":
@@ -142,7 +143,7 @@ export const hcInventory = (hass, config) => {
     const fix = fixes.get(id);
     if (fix?.hidden) continue;
     // What the config names is taken as it is, even hidden in Home Assistant or without a registry entry
-    if (!fix?.as && !fix?.opening && !fix?.room && (!HC_DOMAINS.has(id.slice(0, id.indexOf("."))) || e.hidden || e.entity_category)) continue;
+    if (!fix?.as && !fix?.opening && !fix?.room && (!HC_DOMAINS.has(id.slice(0, id.indexOf("."))) || e.hidden || (e.entity_category && !hcWetVacuum(id, hass.states[id])))) continue;
     const device = devices[e.device_id];
     const room = rooms.get(fix?.room ?? e.area_id ?? device?.area_id ?? devices[device?.parent_device_id]?.area_id);
     // Outside of the rooms, only what may be a danger matters, and the people
@@ -433,8 +434,8 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     for (const [id, st] of robots) {
       if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name });
     }
-    const atWork = robots.filter(([, st]) => ["cleaning", "returning", "mowing"].includes(st.state));
-    for (const [id, st] of atWork) running.push({ id, room: room.id, level: "cyan", kind: id.startsWith("vacuum.") ? "vacuum" : "mower", icon: id.startsWith("vacuum.") ? "mdi:robot-vacuum" : "mdi:robot-mower", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name, act: st.state !== "returning" });
+    const atWork = robots.filter(([id, st]) => hcRobotAtWork(id, st));
+    for (const [id, st] of atWork) running.push({ id, room: room.id, level: "cyan", kind: id.startsWith("lawn_mower.") ? "mower" : "vacuum", icon: hcRobotIcon(id), title: hcRobotName(hass, id, st, hcName(st, id)), state: hcStateText(hass, st), sub: room.name, act: st.state !== "returning" && !id.startsWith("sensor.") });
     // A television is on whatever it shows, another player when it plays. Several entities can be the same one: one is drawn
     const players = seen(room.players);
     const tvs = players.filter(([id, st]) => hcIsTv(id, st, inventory.fixes.get(id)));
@@ -507,7 +508,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
       lights: lights.length, lit, lamps: room.lamps.slice(0, HC_DRAWN_LAMPS).map(({ id, k }) => ({ k, ...hcGlow(hass.states[id]) })),
       openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert,
       tv: room.tv === null ? null : tvs.length ? shown : room.tv ? false : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.blowers.filter((f) => f.k).map((f) => f.id)).map(([id, st]) => ({ k: kindOf(id), on: hcAirOn(id, st) })),
-      chip: atWork.length ? { level: "cyan", icon: "mdi:robot-vacuum" } : run.length ? { level: "cyan", icon: HC_APPLIANCES[run[0]].icon } : shown ? { level: "violet", icon: "mdi:television" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : null,
+      chip: atWork.length ? { level: "cyan", icon: hcRobotIcon(atWork[0][0]) } : run.length ? { level: "cyan", icon: HC_APPLIANCES[run[0]].icon } : shown ? { level: "violet", icon: "mdi:television" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : null,
     };
   });
 

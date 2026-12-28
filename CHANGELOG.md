@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-28
+
+### Features
+- **Wet-dry vacuums** (Roborock F25, Dyad…): they have no vacuum entity in Home Assistant, only sensors. Their state now places them in the devices of their room, with the Vacuum card when it is installed, and among what is running while they wash or clean themselves.
+
 ## 1.6.0 - 2026-12-28
 
 ### Features

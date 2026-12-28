@@ -973,3 +973,21 @@ live("an appliance on a plug has the Power Device card, never the Smart Applianc
   assert.deepEqual(r.cards, [{ type: "custom:power-device-mini-card", entity: "sensor.plug_power", title: "Microwave", kind: "microwave", illustration: false }]);
   assert.deepEqual(r.lines, ["Fridge"]);
 });
+live("a wet-dry vacuum, a diagnostic sensor and no more, is among the robots", { setup: minis("vacuum") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const wet = (state) => {
+      const h = card().hass;
+      const states = { ...h.states, "sensor.f25_status": { entity_id: "sensor.f25_status", state, attributes: { friendly_name: "F25 Ultra Status", device_class: "enum", options: ["washing", "ready", "charging", "self_clean_cleaning", "drying"] }, last_changed: new Date().toISOString() } };
+      card().hass = { ...h, states, entities: { ...h.entities, "sensor.f25_status": { entity_id: "sensor.f25_status", device_id: "f25", platform: "roborock", entity_category: "diagnostic" } }, devices: { ...h.devices, f25: { id: "f25", name: "F25 Ultra", area_id: "attic" } } };
+    };
+    const running = () => card().shadowRoot.textContent.includes("F25 Ultra");
+    wet("charging");
+    await frame();
+    const rest = running();
+    wet("washing");
+    await frame();
+    return { rest, work: running(), dock: !!$('[data-act="dock"][data-id="sensor.f25_status"]'), cards: await shown("devices", "attic") };
+  });
+  assert.deepEqual([r.rest, r.work, r.dock], [false, true, false]);
+  assert.deepEqual(r.cards, [{ type: "custom:vacuum-mini-card", device: "f25", title: "F25 Ultra", illustration: false }]);
+});
