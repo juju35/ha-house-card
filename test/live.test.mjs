@@ -723,3 +723,33 @@ live("no animation in the pictures of a device that asks for none", { hass: make
   await page.emulateMedia({ reducedMotion: "no-preference" });
   assert.equal(await moving(), true);
 });
+
+// The catalogue as the page reads it: each file asked is counted, `window.down` cuts the network.
+const CARS = `window.asked = []; window.fetch = ((real) => async (url, ...a) => {
+  if (!String(url).includes("cdn.jsdelivr.net")) return real(url, ...a);
+  asked.push(url);
+  if (window.down) throw new Error("offline");
+  return new Response('<svg data-paint="1e3f6d" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 508 199"><defs><linearGradient id="paint"><stop stop-color="#1e3f6d"/></linearGradient><path id="wheel" d="M0 0h9v9z"/></defs><path class="body" fill="url(#paint)" d="M0 99h508v99H0z"/><use xlink:href="#wheel"/></svg>');
+})(window.fetch.bind(window));
+window.garage = async () => { const img = $('.room[data-id="garage"] img'); await img.decode(); return (await fetch(img.src)).text(); };`;
+const PARKED = { rooms: { garage: { model: "renault-espace", paint: "#aa3322" } } };
+
+live("the car chosen is parked in the garage, in its paint, asked once; nothing is asked without one", { config: PARKED, setup: CARS }, async (page) => {
+  const own = await page.evaluate(() => garage());
+  assert.match(own, /class="body"/);
+  assert.match(own, /stop-color="#aa3322"/);
+  assert.match(own, /id="car-paint".*url\(#car-paint\).*href="#car-wheel"/, "its names are its own in the picture");
+  assert.deepEqual(await page.evaluate(() => asked), ["https://cdn.jsdelivr.net/gh/juju35/vehicle-images@1/cars/renault-espace.svg"]);
+  const green = await page.evaluate(() => {
+    asked.length = 0;
+    card().setConfig({ type: "custom:house-card" });
+    return garage();
+  });
+  assert.doesNotMatch(green, /class="body"/);
+  assert.match(green, /gr-car-cut/);
+  assert.deepEqual(await page.evaluate(() => asked), []);
+});
+
+live("without internet the green car stays in the garage", { config: PARKED, setup: `${CARS} window.down = true;` }, async (page) => {
+  assert.match(await page.evaluate(() => garage()), /gr-car-cut/);
+});

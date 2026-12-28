@@ -73,7 +73,7 @@ const HA_SKY = /<g class="h-day"><circle [^>]*r="31"[^>]*\/>.*?<\/g><g class="h-
 /** A drawing given to a() and l(), painted for the hour and the light. */
 export const haDraw = (draw, look) => {
   const art = [], lit = [];
-  draw((...x) => art.push(...x), (...x) => lit.push(...x));
+  draw((...x) => art.push(...x), (...x) => lit.push(...x), look);
   return hrPaint(look.open ? art.join("").replace(HA_SKY, "") : art.join(""), lit.join(""), look);
 };
 // How a picture fits its box: its scale, the part of it seen and where. The whole of it, never cut: a narrow room shows
@@ -85,10 +85,10 @@ const haFit = (k, w, h, extra = 0) => {
   return { s, from, left: (seen - wide) / 2, wide };
 };
 /** A room in a box of w × h: the whole of its picture. `openings`: its own; `drop`: the pieces of the drawing left out. */
-export const haRoom = ({ type, w, h, on, night, heat, open = false, openings = [], drop = [] }) => {
+export const haRoom = ({ type, w, h, on, night, heat, open = false, openings = [], drop = [], car }) => {
   const k = HA_KINDS[type] || HA_KINDS.living;
   const { s, from, left, wide } = haFit(k, w, h, haWider(type, openings));
-  const look = { on, night, heat, open };
+  const look = { on, night, heat, open, car };
   const floor = k.floor && !open ? `<rect y="${haR(h - 12 * s)}" width="${w}" height="${haR(12 * s)}" fill="${k.floor[night ? 1 : 0]}"/><rect y="${haR(h - 14 * s)}" width="${w}" height="${haR(2 * s)}" fill="#000" opacity=".12"/>` : "";
   const dressed = haDressed(type, k.draw, openings, drop);
   const layer = (draw, x) => `<g transform="scale(${s.toFixed(4)}) translate(${haR(x)} ${haR(h / s - 280)})">${haDraw(draw, look)}</g>`;

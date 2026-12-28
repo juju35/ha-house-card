@@ -80,9 +80,9 @@ export const haWider = (type, openings) => haPlaced(type, openings).placed.find(
 export const haDressed = (type, draw, openings, drop = []) => {
   const { placed, more } = haPlaced(type, openings);
   if (!placed.length && !drop.length) return draw;
-  return (a, l) => {
+  return (a, l, look) => {
     const art = [];
-    draw((...x) => art.push(...x), l);
+    draw((...x) => art.push(...x), l, look);
     const out = new Set([...drop, ...placed.flatMap((o) => o.drop)]);
     const keep = (from, to) => art.slice(from, to).filter((_, i) => !out.has(from + i));
     const behind = HA_WALLS_OF[type]?.behind || 0;

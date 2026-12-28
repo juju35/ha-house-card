@@ -6,6 +6,7 @@
 [![Validate](https://github.com/juju35/ha-house-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-house-card/actions/workflows/validate.yml)
 [![Lint](https://github.com/juju35/ha-house-card/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-house-card/actions/workflows/lint.yml)
 [![Release](https://img.shields.io/github/v/release/juju35/ha-house-card)](https://github.com/juju35/ha-house-card/releases/latest)
+[![jsDelivr](https://data.jsdelivr.com/v1/package/gh/juju35/vehicle-images/badge)](https://www.jsdelivr.com/package/gh/juju35/vehicle-images)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-house-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
 <!-- ha-marketplace:exclude-end -->
@@ -246,6 +247,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 |---|---|
 | `name` | Another name |
 | `type` | Its picture: `living`, `lounge`, `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
+| `model`, `paint` | In a garage: your own car, one of the 456 of the [catalogue](https://juju35.github.io/vehicle-images/), by its id (`renault-espace`), and its paint, a hex colour (`"#335688"`; the drawing's own by default). In the visual editor, under ⋮ |
 | `place` | `house`, `attic`, `basement` or `outside` |
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
 | `order` | Its rank among the rooms of its floor, from left to right |
@@ -272,6 +274,9 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 ```yaml
 type: custom:house-card
 rooms:
+  garage:
+    model: renault-espace
+    paint: "#335688"
   office:
     type: workshop
     floor: 1
@@ -291,6 +296,8 @@ entities:
     room: garage
     name: Sectional door
 ```
+
+The cars are drawn by [juju35/vehicle-images](https://github.com/juju35/vehicle-images) and served by [jsDelivr](https://www.jsdelivr.com): only the one you chose is loaded, and none without a `model`. Without internet access the garage keeps the car of the card.
 
 ## Screenshots
 

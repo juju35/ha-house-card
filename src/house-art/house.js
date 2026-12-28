@@ -28,9 +28,9 @@ const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" hei
  * hang, in parts of the height; `openings`: its windows and doors (openings.js), those of the drawing without any; `heat` its radiator on;
  * `tv`: its television, on or off, null without one; `gear`, `fans`: its appliances and what stirs its air (fans.js), `{ k, on }`; `still`: without animation; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
  */
-export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, openings = [], tv = null, gear = [], fans = [], still = false, fx = null, weather = null }) => {
+export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, openings = [], tv = null, gear = [], fans = [], still = false, fx = null, weather = null, car }) => {
   Object.assign(HR_STATE, { weather, run: gear.filter((g) => g.on).map((g) => g.k) });
-  const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat, openings, drop: gear.flatMap((g) => HA_GEAR_DROP[type]?.[g.k] || []) });
+  const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat, openings, drop: gear.flatMap((g) => HA_GEAR_DROP[type]?.[g.k] || []), car });
   Object.assign(HR_STATE, { weather: null, run: [] });
   const view = haView(type, w, h, openings);
   const things = haSet(type, { tv, gear, fans, openings }, view, h, night, low);
@@ -50,9 +50,9 @@ const haHung = (type, lamps, view, h, low) => {
 };
 
 /** One place outside, without its ground nor its sky: it stands on those of the shell or of the yard. */
-export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = false, fx = null, weather = null }) => {
+export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = false, fx = null, weather = null, car }) => {
   HR_STATE.weather = weather;
-  const art = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, open: true });
+  const art = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, open: true, car });
   HR_STATE.weather = null;
   return haPicture(w, h, haDefs(art, night), `${art}${haHung(type, lamps, haView(type, w, h), h, low)}${haEffect(fx, { type, w, h, night })}`);
 };

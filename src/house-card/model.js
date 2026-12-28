@@ -1,6 +1,7 @@
 // ── What the house holds, and what it is doing ──
 // Two steps, so that an update costs next to nothing: the inventory (which entity is what, in which room) is made again
 // only when the registries or a device class change; the reading of the states, only when an entity shown changed.
+import { ccCarOf } from "./catalogue.js";
 import { HC_APPLIANCES, hcAppliance, hcAtWork, hcGearRole, hcWatts } from "./appliances.js";
 import { hcGlow, hcLampKind } from "./lamp-kinds.js";
 import { hcClock, hcDuration, hcFolded, hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
@@ -125,6 +126,7 @@ export const hcInventory = (hass, config) => {
     const type = hcRoomType(area, own.type);
     rooms.set(area.area_id, {
       id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, tv: own.tv === false ? null : hcHasTv(type, own), set: area.area_id in options, has: 0,
+      car: type === "garage" && own.model ? ccCarOf(own) : null,
       ...Object.fromEntries(HC_ROLES.map((r) => [r, []])),
     });
   }
@@ -480,7 +482,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     }
     if (live(room.motion).some(([, st]) => st.state === "on") && !people.some((p) => p.room === room.id)) draw("motion");
     return {
-      id: room.id, name: room.name, type: room.type, place: room.place, level: room.level,
+      id: room.id, name: room.name, type: room.type, place: room.place, level: room.level, car: room.car,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
       lights: lights.length, lit, lamps: room.lamps.slice(0, HC_DRAWN_LAMPS).map(({ id, k }) => ({ k, ...hcGlow(hass.states[id]) })),
       openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert,

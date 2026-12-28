@@ -9,6 +9,7 @@ import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { HA_TURNING } from "../house-art/fans.js";
 import { HA_LOOKS } from "../house-art/looks.js";
+import { ccCarKey } from "./catalogue.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
@@ -78,6 +79,11 @@ export class HouseCard extends HTMLElement {
 
   // The shadow root and its listeners, once: they read what the card shows at the time of the click.
   _attach() {
+    // A car of the catalogue is there: the same function every time, drawn again once
+    this._redraw = () => {
+      this._shown = null;
+      this._render();
+    };
     const root = this.attachShadow({ mode: "open" });
     root.innerHTML = `<style>${HC_STYLES}</style><ha-card></ha-card>`;
     this._frame = root.querySelector("ha-card");
@@ -258,7 +264,8 @@ export class HouseCard extends HTMLElement {
     // An opening drawn open in its wall needs no other sign
     const fx = openings.some((o) => o.open) && ["window", "door", "garage"].includes(room.fx?.kind) ? null : room.fx;
     // `low`: the lamps hang under the name of the room, written at the top of its picture
-    const look = { type, w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
+    const car = room.car ? ccCarKey(room.car, this._redraw) : undefined;
+    const look = { type, ...(car !== undefined && { car }), w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
     return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
   }
 

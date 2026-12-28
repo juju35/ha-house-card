@@ -3,6 +3,8 @@ import "./core.js";
 import "./i18n/hc-i18n.js";
 import "./helpers.js";
 import "./redraw.js";
+import "./catalogue.js";
+import "./car-picker.js";
 import "./pictures.js";
 import "./people.js";
 import "./room-types.js";

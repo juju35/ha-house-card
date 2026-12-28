@@ -12,6 +12,7 @@ import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
 import { hcChanged, hcHasTv, hcInventory, hcIsTv } from "./model.js";
+import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
 import { hcFill } from "./redraw.js";
 import { hcRoomPlace, hcRoomPlaces, hcRoomType } from "./room-types.js";
@@ -62,6 +63,11 @@ export class HouseRoomsEditor extends HTMLElement {
       ev.stopPropagation();
       this._form(ev.target.dataset.id, ev.detail.value);
     });
+    root.addEventListener("car-changed", (ev) => {
+      ev.stopPropagation();
+      this._send({ rooms: this._rooms(this._room, { model: undefined, paint: undefined, ...ccWritten(ev.detail.value) }) });
+    });
+    this._redraw = () => this._render();
     root.addEventListener("pointerdown", (ev) => hcDragRow(ev, (ids) => this._reorder(ids)));
     // Escape closes this window alone, not the editor under it
     this._window.addEventListener("keydown", (ev) => ev.key === "Escape" && ev.stopPropagation());
@@ -141,7 +147,8 @@ export class HouseRoomsEditor extends HTMLElement {
   _row(room, { out, night, first, last }) {
     const { id, name, type } = room;
     const open = id === this._room;
-    const picture = `<img alt="" src="${hcRoomPicture({ type, w: 160, h: 96, night, lamps: [{ k: "ceiling", b: 1 }] })}">`;
+    const car = room.car ? ccCarKey(room.car, this._redraw) : undefined;
+    const picture = `<img alt="" src="${hcRoomPicture({ type, ...(car !== undefined && { car }), w: 160, h: 96, night, lamps: [{ k: "ceiling", b: 1 }] })}">`;
     const tools = out
       ? `<button class="text" data-do="show" data-room="${hcEsc(id)}">${hcEsc(this._t("ed_show"))}</button>`
       : this._tool("mdi:chevron-up", "up", id, this._t("ed_up", { name }), first) + this._tool("mdi:chevron-down", "down", id, this._t("ed_down", { name }), last) + this._tool("mdi:eye-off-outline", "hide", id, this._t("ed_leave_out", { name })) + this._tool(open ? "mdi:chevron-up" : "mdi:dots-vertical", "room", id, this._t("ed_settings", { name }), false, ` aria-expanded="${open}"`);
@@ -167,7 +174,8 @@ export class HouseRoomsEditor extends HTMLElement {
     if (!places.includes(room.place)) places.push(room.place);
     const place = places.length > 1 ? `<div class="field"><span>${hcEsc(this._t("ed_place"))}</span><div class="choice">${places.map((p) => `<button data-do="place" data-room="${hcEsc(area.area_id)}" data-to="${p}" aria-pressed="${p === room.place}">${hcEsc(this._t(`place_${p}`))}</button>`).join("")}</div></div>` : "";
     const extra = hcList(own.cards).length;
-    return `${place}<ha-form data-id="f-room"></ha-form><h4>${hcEsc(this._t("ed_when_open"))}</h4>${this._styles(own.style, "style")}<ha-form data-id="f-style"></ha-form>${own.style || own.scene ? `<button class="text" data-id="unstyle" data-do="style" data-to="">${hcIco("mdi:restore")}${hcEsc(this._t("ed_like_house"))}</button>` : ""}${extra ? `<p class="note">${hcIco("mdi:code-braces")}${hcEsc(this._t("ed_yaml_cards", { n: extra }))}</p>` : ""}`;
+    const car = room.type === "garage" ? '<house-card-car-picker data-id="car"></house-card-car-picker>' : "";
+    return `${place}<ha-form data-id="f-room"></ha-form>${car}<h4>${hcEsc(this._t("ed_when_open"))}</h4>${this._styles(own.style, "style")}<ha-form data-id="f-style"></ha-form>${own.style || own.scene ? `<button class="text" data-id="unstyle" data-do="style" data-to="">${hcIco("mdi:restore")}${hcEsc(this._t("ed_like_house"))}</button>` : ""}${extra ? `<p class="note">${hcIco("mdi:code-braces")}${hcEsc(this._t("ed_yaml_cards", { n: extra }))}</p>` : ""}`;
   }
 
   _styles(now, act) {
@@ -218,6 +226,7 @@ export class HouseRoomsEditor extends HTMLElement {
     const room = this._inventory.rooms.find((r) => r.id === this._room);
     if (!room) return;
     const own = this._own(room.id);
+    this._list.querySelector("house-card-car-picker")?.setup({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(own) });
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
       "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "tv", selector: { boolean: {} } }], { ...own, tv: own.tv ?? this._usualTv(room) }],

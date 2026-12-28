@@ -39,7 +39,7 @@ export const HC_EDITOR_STYLES = `
   .tabs button { flex: none; min-height: 44px; padding: 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 14px; font-weight: 500; }
   .tabs [aria-selected="true"] { border-color: var(--on); color: var(--on); }
   .tabs i { font-style: normal; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: var(--soft); }
-  .panel { display: grid; gap: 8px; padding: 12px 10px; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 10px; }
   .panel h4 { margin: 6px 0 0; }
   .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 14px; }
   .field > span { min-width: 0; }

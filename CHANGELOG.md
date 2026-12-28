@@ -10,6 +10,7 @@
 - **Appliances always there**, at rest or at work, the fridge and the microwave included.
 - **An open room has tabs**: openings, lights, air and devices, each shown with your installed mini cards, else on simple lines. The lights share one card, the shutters too.
 - **The cards of a room, your way**: without a picture, with a neutral scene or with the scene of the room, for the house, a room or a kind of things (`card_style`, `style`, `scene`, `group_lights`, `group_covers`, `use_cards`).
+- **Your own car in the garage**: one of the 456 cars of the catalogue, in a factory paint or any other colour (`model` and `paint` of the room), picked in the visual editor. It is loaded from jsDelivr only when a car is chosen.
 - **Rooms and illustrations** in the visual editor: rooms by floor to drag into order, a window to choose their drawing, their place, and all that was found in each, with its kind to correct.
 
 ### Changes
