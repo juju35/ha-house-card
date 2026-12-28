@@ -72,6 +72,42 @@ export const HC_STYLES = `
   .face > img, .face > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
   .grey .face > * { filter: grayscale(1); opacity: .75; }
 
+  /* The views: the bar under the house, the bell, what is laid over the drawing */
+  .views { display: flex; padding: 0 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .view { flex: 1 0 48px; min-width: 0; height: 60px; padding: 0; border: 0; background: transparent; color: var(--sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; --mdc-icon-size: 22px; }
+  .view b { max-width: 100%; box-sizing: border-box; padding: 0 2px; font-size: 12px; line-height: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .view > span { position: relative; width: 46px; height: 28px; border-radius: 14px; display: grid; place-items: center; }
+  .view:hover > span { background: color-mix(in srgb, var(--edge-blue) 9%, transparent); }
+  .view[aria-pressed="true"] { color: var(--blue); }
+  .view[aria-pressed="true"] b { font-weight: 700; }
+  .view[aria-pressed="true"] > span { background: color-mix(in srgb, var(--blue) 18%, transparent); }
+  .view:focus-visible { outline-offset: -3px; }
+  .count { position: absolute; top: -3px; right: 2px; min-width: 16px; height: 16px; box-sizing: border-box; padding: 0 4px; border-radius: 8px; background: #9a5200; color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 16px; text-align: center; }
+  ha-card.dark .count { background: #ffb454; color: #1b2130; }
+  .bell { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 21px; }
+  .bell[aria-pressed="true"] { background: #1a5fc0; color: #fff; }
+  .bell .count { top: -2px; right: -2px; }
+  .head.folds { padding-right: 52px; }
+  .over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .rail, .wire, .flow, .charge { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  .rail { stroke: #2b1a08; stroke-opacity: .55; }
+  .wire { stroke: #ffb21a; }
+  .flow { stroke: #fff7d1; stroke-dasharray: .1 16; animation: hc-go 1s linear infinite; }
+  .charge { stroke: #3ddc84; stroke-width: 5; stroke-dasharray: 3 13; animation: hc-go 1s linear infinite; }
+  .blink { animation: hc-blink 1s steps(2, jump-none) infinite; }
+  .pulse { animation: hc-blink 2.4s ease-in-out infinite; }
+  @keyframes hc-go { to { stroke-dashoffset: -16; } }
+  @keyframes hc-blink { 50% { opacity: .15; } }
+  .wash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; background: linear-gradient(0deg, transparent 20%, var(--w)), color-mix(in srgb, var(--w) 24%, transparent); }
+  .wash.green { --w: #35b567; opacity: .38; }
+  .wash.blue { --w: #2f7de1; }
+  .wash.amber { --w: #ff9d1f; }
+  .wash.strong { --w: #ff7a00; opacity: .72; }
+  .tag i.said { color: var(--k); opacity: 1; }
+  .chip.said { width: auto; padding: 0 8px 0 6px; display: inline-flex; align-items: center; gap: 4px; border-radius: 13px; font-size: 12px; font-weight: 600; }
+  .chip.said b { color: var(--onglass); font-weight: 600; }
+  ha-card.viewed:not(.wide) .people, ha-card.viewed:not(.wide) .actions { display: none; }
+
   .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding: 10px 10px 0; }
   .person { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: var(--tile); text-align: left; }
   .person .face { width: 44px; height: 44px; }
@@ -95,11 +131,38 @@ export const HC_STYLES = `
   .note { font-size: 13.5px; font-weight: 600; color: var(--k); }
   .rows { display: flex; flex-direction: column; gap: 8px; }
   .row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 10px 8px 12px; border-radius: 10px; background: var(--tile); }
-  .open { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .open { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; text-decoration: none; }
+  a.open:focus-visible { outline: 3px solid var(--edge-blue); outline-offset: 2px; }
   .ball { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--k); background: color-mix(in srgb, var(--k) var(--tint), transparent); --mdc-icon-size: 22px; }
   .round { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 21px; }
   .round.lit { color: var(--k); }
   .empty { padding: 10px 14px; font-size: 14px; color: var(--sub); }
+
+  .viewhead { gap: 10px; }
+  .list > .viewhead { margin-bottom: 10px; }
+  .goto { flex: none; height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 22px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--blue); text-decoration: none; --mdc-icon-size: 18px; }
+  .goto:focus-visible { outline: 3px solid var(--edge-blue); outline-offset: 2px; }
+  .list .empty { padding: 4px 2px; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .figure { min-width: 0; padding: 9px 4px 8px; border-radius: 10px; background: var(--tile); text-align: center; font-size: 12.5px; line-height: 16px; color: var(--sub); --mdc-icon-size: 20px; }
+  .figure ha-icon { color: var(--k); }
+  .figure b { display: block; font-size: 16px; line-height: 21px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .figure span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .day { margin-bottom: 8px; padding: 10px 12px 8px; border-radius: 10px; background: var(--tile); font-size: 12px; line-height: 16px; color: var(--sub); }
+  .day i { font-style: normal; white-space: nowrap; }
+  .day svg { display: block; width: 100%; height: 92px; }
+  .keys { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 4px; font-weight: 600; }
+  .keys span { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+  .keys span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--k); }
+  .area { fill: var(--k); opacity: .18; }
+  .trace, .now { fill: none; vector-effect: non-scaling-stroke; }
+  .trace { stroke: var(--k); stroke-width: 2.5px; stroke-linejoin: round; }
+  .now { stroke: var(--sub); stroke-width: 1px; stroke-dasharray: 3 3; }
+  .quarters { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; }
+  .hours { display: flex; justify-content: space-between; margin-top: 4px; }
+  .track { position: relative; height: 32px; margin: 0 22px; }
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 16%, transparent); }
+  .mark { position: absolute; top: 0; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 22%, var(--card)); color: var(--k); --mdc-icon-size: 18px; }
 
   /* A room, open */
   .art { position: relative; width: 100%; aspect-ratio: 400 / 150; background: var(--sky); overflow: hidden; }
@@ -148,5 +211,5 @@ export const HC_STYLES = `
   .mini .chips ha-icon { color: var(--k); --mdc-icon-size: 15px; }
   .fold { position: absolute; z-index: 2; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
   .fold span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 18px; }
-  @media (prefers-reduced-motion: reduce) { .ghost { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .ghost { transition: none; } .flow, .charge, .blink, .pulse { animation: none; } }
 `;

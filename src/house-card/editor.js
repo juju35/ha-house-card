@@ -7,9 +7,10 @@ import { HA_LOOKS } from "../house-art/looks.js";
 import { HouseCard } from "./card.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
 import { HC_STYLES_OF } from "./families.js";
+import { HC_VIEWS } from "./views.js";
 
 const HC_LANGUAGES = { en: "English", fr: "Français", de: "Deutsch", es: "Español", sr: "Српски", "sr-Latn": "Srpski (latinica)", it: "Italiano", nl: "Nederlands", pt: "Português (Portugal)", pl: "Polski", ro: "Română", da: "Dansk", sv: "Svenska", bg: "Български", ru: "Русский", uk: "Українська", hu: "Magyar", sk: "Slovenčina", cs: "Čeština", sl: "Slovenščina", lv: "Latviešu", el: "Ελληνικά" };
-const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards"]);
+const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car"]);
 // Without a name, a group or a section leaves its fields where they are in the config
 const hcGrid = (...schema) => ({ name: "", type: "grid", schema });
 const hcSection = (title, icon, ...schema) => ({ name: "", type: "expandable", title, icon, schema });
@@ -30,12 +31,16 @@ export class HouseCardEditor extends HTMLElement {
   // People written with their options in YAML show as their entity, and keep these options when the list changes. What is
   // left to the card shows as automatic.
   _data() {
-    const { people, solar, rooms, entities = {}, ...config } = this._config;
+    const { people, solar, rooms, entities = {}, views, car, bins, alarm, ...config } = this._config;
     return {
       ...HouseCard.defaults,
       ...config,
       solar: solar == null ? "auto" : solar ? "yes" : "no",
       ...(people ? { people: hcList(people).map((p) => p?.entity ?? p) } : {}),
+      views: views === false ? [] : (views ?? Object.keys(HC_VIEWS)),
+      ...(typeof car === "string" ? { car } : {}),
+      ...(bins ? { bins: hcList(bins) } : {}),
+      ...(alarm ? { alarm } : {}),
       hide: Object.keys(entities).filter((id) => hcHidden(entities[id])),
     };
   }
@@ -50,6 +55,7 @@ export class HouseCardEditor extends HTMLElement {
         t("ed_display"),
         "mdi:eye-outline",
         ...["show_people", "show_actions", "show_lists"].map((name) => ({ name, selector: { boolean: {} } })),
+        { name: "views", selector: { select: { multiple: true, mode: "list", options: texts("view_", ...Object.keys(HC_VIEWS)) } } },
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),
@@ -60,6 +66,9 @@ export class HouseCardEditor extends HTMLElement {
         t("ed_advanced"),
         "mdi:tune",
         { name: "people", selector: { entity: { multiple: true, filter: { domain: "person" } } } },
+        { name: "alarm", selector: { entity: { filter: { domain: "alarm_control_panel" } } } },
+        { name: "bins", selector: { entity: { multiple: true, filter: { domain: ["sensor", "calendar"] } } } },
+        { name: "car", selector: { entity: { filter: { domain: ["device_tracker", "sensor", "binary_sensor"] } } } },
         { name: "hide", selector: { entity: { multiple: true } } },
         hcSelect("language", [{ value: "", label: t("language_auto") }, ...Object.entries(HC_LANGUAGES).map(([value, label]) => ({ value, label }))]),
       ),
@@ -73,6 +82,10 @@ export class HouseCardEditor extends HTMLElement {
     config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, hcHidden(this._config.entities?.[id]) ? this._config.entities[id] : "hidden"])) };
     if (!Object.keys(config.entities).length) delete config.entities;
     if (config.people) config.people = config.people.map((id) => hcList(this._config.people).find((p) => p?.entity === id) ?? id);
+    // What YAML says and the form cannot show stays: a sign left out (`false`), a car by its entities
+    for (const k of ["car", "bins", "alarm"]) if (config[k] == null && (this._config[k] === false || (k === "car" && typeof this._config.car === "object"))) config[k] = this._config[k];
+    if (config.views?.length === Object.keys(HC_VIEWS).length) delete config.views;
+    else if (config.views && !config.views.length) config.views = false;
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";
     for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length)) delete config[k];
     this._pass(config);

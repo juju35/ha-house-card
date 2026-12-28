@@ -119,6 +119,7 @@ export const mountCard = (page, { tag, hass, config, dark = false, open = null }
         callService: async () => {},
         formatEntityState: (st) => ({ not_home: "Away" })[st.state] ?? st.state.charAt(0).toUpperCase() + st.state.slice(1).replaceAll("_", " "),
         ...(window.__ws ? { callWS: window.__ws } : {}),
+        ...(window.__connection ? { connection: window.__connection } : {}),
       };
       document.getElementById("root").appendChild(el);
       // A mouse click (detail 1), not a keyboard one: no focus ring left in the shot. "hold:<selector>": a long press

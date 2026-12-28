@@ -56,6 +56,32 @@ export const hcDuration = (ms, lang) => {
 // The time of an end, to five minutes: machines change their mind.
 export const hcClock = (at, hass, lang) => new Date(Math.round(at / 3e5) * 3e5).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", ...(hass.locale?.time_zone === "server" && hass.config?.time_zone ? { timeZone: hass.config.time_zone } : {}), ...({ 12: { hour12: true }, 24: { hour12: false } }[hass.locale?.time_format] || {}) });
 
+// Days from today, in the time of the browser: a date alone is that day here, not the evening before.
+export const hcDays = (at, now) => {
+  const day = (v) => (typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00:00`) : new Date(v)).setHours(0, 0, 0, 0);
+  return Math.round((day(at) - day(now)) / 864e5);
+};
+const HC_RELATIVE = new Map();
+const hcRelative = (n, unit, lang) => {
+  if (!HC_RELATIVE.has(lang)) HC_RELATIVE.set(lang, new Intl.RelativeTimeFormat(lang, { numeric: "auto" }));
+  const text = HC_RELATIVE.get(lang).format(n, unit);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+/** "Today", "Tomorrow", "In 5 days", "2 days ago". */
+export const hcDayText = (days, lang) => (Math.abs(days) > 60 ? hcRelative(Math.round(days / 30.4), "month", lang) : hcRelative(days, "day", lang));
+/** What comes: "In 12 min", then its time, then its day. */
+export const hcSoon = (at, now, hass, lang) => {
+  const minutes = Math.max(0, Math.ceil((at - now) / 60000));
+  if (minutes < 60) return hcRelative(minutes, "minute", lang);
+  return hcDays(at, now) > 1 ? hcDayText(hcDays(at, now), lang) : hcClock(at, hass, lang);
+};
+
+// A text of another integration on one line, not too long
+export const hcClean = (s, max = 80) => {
+  const text = String(s ?? "").replace(/\s+/g, " ").trim();
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+};
+
 // A state as Home Assistant words it, in its language.
 export const hcStateText = (hass, st) => hass.formatEntityState?.(st) ?? st.state;
 

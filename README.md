@@ -41,6 +41,9 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
 - **Running now**: the robots, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
+- **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Energy, Rules, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
+- **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
+- **Today**: the bins to take out and the next move of the shutters.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
 - **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
 - **A room opens at a tap**, on tabs: openings, lights, air, devices. Each is shown with [the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
@@ -64,6 +67,8 @@ The card works with the entities of any integration, and gets more from these:
 | Home appliances ([Home Connect](https://www.home-assistant.io/integrations/home_connect/), [SmartThings](https://www.home-assistant.io/integrations/smartthings/), [LG ThinQ](https://www.home-assistant.io/integrations/lg_thinq/), [Miele](https://www.home-assistant.io/integrations/miele/)…), or a plug that measures the power | The machines at work |
 | [Fan](https://www.home-assistant.io/integrations/fan/) and [Cover](https://www.home-assistant.io/integrations/cover/) entities | The fans and the purifiers, the shutters, the blinds, the curtains and the awnings |
 | [Climate](https://www.home-assistant.io/integrations/climate/) and [Humidifier](https://www.home-assistant.io/integrations/humidifier/) entities | The heating and the air conditioners, the humidifiers and the dehumidifiers |
+| [Smart Comfort](https://github.com/juju35/ha-smart-comfort), [Energy Hub](https://github.com/juju35/ha-energy-hub), [House Rules](https://github.com/juju35/ha-house-rules), [Maintenance](https://github.com/juju35/ha-maintenance) and [Notify Hub](https://github.com/juju35/ha-notify-hub) | [The views](#the-views) |
+| [Alarm control panel](https://www.home-assistant.io/integrations/alarm_control_panel/), [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) or a calendar, the integration of your car | The siren, the bins, the car |
 | The cards of [an open room](#an-open-room), such as [Room Cards](https://github.com/juju35/ha-room-card) 2.32.0 or later | What an open room is shown with |
 
 ## Prerequisites
@@ -152,6 +157,10 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
 | `thresholds` | see below | Limits of the air and of the comfort of the rooms. **YAML only** |
+| `views` | those installed | The [views](#the-views) to show: a list among `comfort`, `energy`, `rules`, `upkeep` and `notify`, or `false` for none |
+| `alarm` | the first one | The alarm, `false` for none (**YAML only**) |
+| `bins` | found | The sensors or calendars of the waste collection, `false` for none (**YAML only**) |
+| `car` | found | An entity of the car. **YAML only**: `false` for none, or its entities, `{ tracker, battery, charging, plug }` |
 | `weather` | the first one | The weather entity, `false` for a clear sky (**YAML only**) |
 | `solar` | automatic | Solar panels on the roof: `true` or `false` |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
@@ -204,6 +213,20 @@ An entity alone (`script.leaving`), or:
 | `entity` | A script, a scene, a button or an automation is run, anything else is toggled |
 | `action`, `data` | An action to call instead (`alarm_control_panel.alarm_arm_away`), on `entity` when set |
 
+### The views
+
+Under the house, a bar shows it from another side, one for each of these projects that is installed. Nothing to set.
+
+| View | Project | In the rooms | In the list |
+|---|---|---|---|
+| Comfort | [Smart Comfort](https://github.com/juju35/ha-smart-comfort) | Their comfort, what is wrong, the heating | The day inside and outside, the rooms to look at first |
+| Energy | [Energy Hub](https://github.com/juju35/ha-energy-hub) | What they draw, from their power sensors, and the wires that feed them | The sun, the home, the battery and the grid, now and over the day |
+| Rules | [House Rules](https://github.com/juju35/ha-house-rules) | What will turn off or close there, and when | What comes in the next hours, what was done today |
+| Upkeep | [Maintenance](https://github.com/juju35/ha-maintenance) | What is due | The tasks and consumables, with a button to mark a task as done |
+| The bell | [Notify Hub](https://github.com/juju35/ha-notify-hub) | | The latest notifications, those to acknowledge, the next digest |
+
+What is urgent stays on the house itself, once: a task late or due within the week, an alarm that rings.
+
 ### An open room
 
 What a room holds is sorted in tabs. Each kind of things is shown with the first of these mini cards that is installed and knows the device, else on simple lines:
@@ -235,7 +258,7 @@ rooms:
 
 `card` takes `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower` or `smart-appliance`. A card without the style asked for keeps its own picture: the editor says so. Only the Mower card has no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
-The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself in a room where no other card has anything to show.
+With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
 ### Correct what the card guesses
 
@@ -263,7 +286,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | Option | Description |
 |---|---|
 | `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
-| `opening` | The kind of an opening: `window`, `bay`, `french`, `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
+| `opening` | The kind of an opening: `window`, `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | The rank of an opening in the drawing, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
@@ -343,6 +366,22 @@ And with the scene of the room behind each card (`card_style: scene`):
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-editor.png" alt="The openings of a room, each with its kind to correct" width="300"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-editor-dark.png" alt="The openings of a room, each with its kind to correct, dark theme" width="300">
 
+### The views
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-energy.png" alt="The view of the energy" width="480"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-energy-dark.png" alt="The view of the energy, dark theme" width="480">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-comfort.png" alt="The view of the comfort" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-comfort-dark.png" alt="The view of the comfort, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-rules.png" alt="The view of the rules" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-rules-dark.png" alt="The view of the rules, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-upkeep.png" alt="The view of the upkeep" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-upkeep-dark.png" alt="The view of the upkeep, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify.png" alt="The notifications" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify-dark.png" alt="The notifications, dark theme" width="260">
+
+### The car away, the bins out, the alarm ringing
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-alarm.png" alt="The car away, the bins out, the alarm ringing" width="480"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-alarm-dark.png" alt="The car away, the bins out, the alarm ringing, dark theme" width="480">
+
 ### Air that wants changing
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air.png" alt="Stale air in a bedroom, fine particles in the kitchen" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air-dark.png" alt="Stale air in a bedroom, fine particles in the kitchen, dark theme" width="260">
@@ -371,6 +410,8 @@ And with the scene of the room behind each card (`card_style: scene`):
 - **Fans**: a ceiling, tower or standing fan or a purifier by the name or the icon; the extractor of a bathroom or a kitchen is not drawn. The blades do not turn when your device asks for fewer animations.
 - **Air conditioners**: a thermostat that can cool or dry, on the wall, or on the floor when its name says it is portable. **Humidifiers and dehumidifiers**: by their class or their name.
 - **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
+- **Car**: the device with an odometer and a tracker or a battery; a phone is never one. It is drawn in the first garage. **Bins**: Waste Collection Schedule, else a calendar or a date sensor named like one, shown the day before and the day itself.
+- **Views**: a view reads the sensors of its project; the flow of Energy Hub and the hourly means of the temperatures are asked for only while their view is open. What a room draws counts one sensor a device, without what makes, stores or meters the energy of the home.
 - **Motion**: not shown in a room where someone known is.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `opening: garage`.
 - **Attic**: under the open roof of the juju35 house, on the top floor of the others. A basement is dug under the houses that have one: under a modern house, an apartment or a mobile home, it is the lowest level.

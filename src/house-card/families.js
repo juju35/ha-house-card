@@ -11,7 +11,7 @@ import { HC_ROOM_TYPES } from "./room-types.js";
 export const HC_STYLES_OF = ["none", "neutral", "scene"];
 // The tabs, and the families in each, with their roles in the inventory
 export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances"] };
-const HC_ROLES_OF = { openings: ["openings", "doors"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"] };
+const HC_ROLES_OF = { openings: ["openings", "doors", "panels"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"] };
 export const HC_FAMILIES = Object.values(HC_TABS).flat();
 /** The families whose entities can share one card. */
 export const HC_GROUPED = ["lights", "covers"];
@@ -22,7 +22,7 @@ const HC_MEDIA_SCENES = new Set(["living", "bedroom", "kids", "kitchen", "dining
 const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_vacuum", "ecovacs", "dyson_local", "roomba", "roomba_plus", "braava_240_ble", "switchbot", "switchbot_cloud", "narwal", "robovac_mqtt", "matter"]);
 const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);
 const HC_COVER_CARD = { roller: "shutter", swing: "hinged", venetian: "blind", shade: "shade", curtains: "curtain", awning: "awning" };
-const HC_OPENING_CARD = { window: "window", bay: "sliding", french: "french", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate" };
+const HC_OPENING_CARD = { window: "window", bay: "sliding", french: "french", french_single: "french_single", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate", panel: "electrical_panel" };
 const hcCooler = (c) => HA_COOLERS.includes(c.sort) || hcCools(c.st);
 const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c.device?.manufacturer === "Valetudo");
 
@@ -87,12 +87,12 @@ export const hcFamily = (hass, inventory, room, family) => {
     return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], title: inventory.fixes.get(id)?.name || hcShortName(hcName(st, id), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
-  const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : null;
+  const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;
   const sort = (id) => (family === "media" ? { sort: hcIsTv(id, hass.states[id], inventory.fixes.get(id)) ? "tv" : "player" } : sorts ? { sort: sorts.get(id) } : {});
   return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, sort(id)));
 };
 
-const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", bay: "mdi:door-sliding", french: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate" };
+const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", bay: "mdi:door-sliding", french: "mdi:door-closed", french_single: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate", panel: "mdi:fuse" };
 const HC_COVER_ICONS = { roller: "mdi:window-shutter", swing: "mdi:window-shutter", venetian: "mdi:blinds-horizontal", shade: "mdi:roller-shade", curtains: "mdi:curtains", awning: "mdi:storefront-outline" };
 const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier", humidifier: "mdi:air-humidifier", dehumidifier: "mdi:water-minus" };
 /** The icon and the colour of an entity of a family. */
@@ -133,13 +133,12 @@ const hcAdvised = (family, c) => {
 
 /**
  * An open room: its `tabs` (`{ id, n }`), and for the one shown (`tab`), the `cards` to mount and the `lines`. `rich`: a card of
- * another project than Room Cards shows something of the room; `missing`: the cards that could take the place of the lines.
+ * another project than Room Cards is installed, and the room has something to show: every room is then shown the same way; `missing`: the cards that could take the place of the lines.
  */
 export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) => {
   const room = inventory.rooms.find((r) => r.id === roomId);
   const language = config.language ? { language: config.language } : {};
   const tabs = [];
-  let rich = false;
   const shown = {};
   for (const [id, families] of Object.entries(HC_TABS)) {
     const cards = [];
@@ -152,7 +151,6 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
       if (!list.length) continue;
       n += list.length;
       const make = (mini, c) => {
-        if (mini.card !== "room-lights") rich = true;
         cards.push({ type: `custom:${hcTag(mini.card)}`, ...c, ...hcStyled(mini, choice), ...language });
       };
       const together = list.length > 1 && choice.group && HC_GROUPED.includes(family);
@@ -183,5 +181,6 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
     shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }
   const at = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
+  const rich = tabs.length > 0 && Object.values(HC_MINIS).flat().some((m) => m.card !== "room-lights" && hcInstalled(m.card));
   return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [], missing: [] }) };
 };

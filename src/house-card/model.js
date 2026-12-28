@@ -7,6 +7,8 @@ import { hcGlow, hcLampKind } from "./lamp-kinds.js";
 import { hcClock, hcDuration, hcFolded, hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
 import { hcAirKind, hcAirOn, hcCools, hcCoverKind, hcGlassed, hcOpeningKind, hcOpeningRole, hcWall } from "./opening-kinds.js";
 import { hcRoomPlace, hcRoomType } from "./room-types.js";
+import { hcSignsFound, hcSignsIds, hcSignsRead } from "./signs.js";
+import { hcViewsBrief, hcViewsFound } from "./views.js";
 import { HA_WALLS_OF } from "../house-art/walls.js";
 
 const HC_DOMAINS = new Set(["light", "switch", "cover", "binary_sensor", "sensor", "climate", "media_player", "vacuum", "lawn_mower", "lock", "person", "weather", "fan", "humidifier"]);
@@ -100,6 +102,7 @@ const hcAs = (fix, st) => {
   return st && (dc || fix?.name) ? { ...st, attributes: { ...st.attributes, ...(dc ? { device_class: dc } : {}), ...(fix.name ? { friendly_name: fix.name } : {}) } } : st;
 };
 
+const HC_NOT_A_LOAD = /\b(solar|solaire|photovolta\w*|pv|inverter|onduleur|batter\w*|grid|reseau|z?linky|meter|compteur|mains|general|total|export|injection|apparent|max|maximum|limit)\b/;
 const HC_GEAR_DOMAINS = new Set(["sensor", "binary_sensor", "light", "switch", "lock"]);
 // Where there is usually a television, drawn turned off when Home Assistant knows none; other rooms have theirs in their drawing
 const HC_TV_ROOMS = new Set(["living", "lounge"]);
@@ -127,7 +130,7 @@ export const hcInventory = (hass, config) => {
     rooms.set(area.area_id, {
       id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, tv: own.tv === false ? null : hcHasTv(type, own), set: area.area_id in options, has: 0,
       car: type === "garage" && own.model ? ccCarOf(own) : null,
-      ...Object.fromEntries(HC_ROLES.map((r) => [r, []])),
+      ...Object.fromEntries(HC_ROLES.map((r) => [r, []])), powers: [],
     });
   }
   const classed = [];
@@ -146,6 +149,8 @@ export const hcInventory = (hass, config) => {
     if (!room && !fix?.as && !/^(binary_sensor|person|weather)\./.test(id)) continue;
     classed.push(id);
     const st = hass.states[id];
+    // What draws in the room, for the view of the energy: not what makes or stores it
+    if (room && id.startsWith("sensor.") && st?.attributes.device_class === "power" && !HC_NOT_A_LOAD.test(hcPlain(`${id} ${st.attributes.friendly_name || ""}`))) room.powers.push(id);
     const [as] = hcRoleOf(fix, id);
     // A garage door is a cover: open unless closed, where a sensor is on or off
     let role = st && (as === "openings" && id.startsWith("cover.") ? "doors" : as || hcRole(id, st, room));
@@ -226,21 +231,29 @@ export const hcInventory = (hass, config) => {
   }
   for (const a of hcList(config.actions)) if (typeof a === "string" || a?.entity) watched.add(a.entity ?? a);
   const solar = config.solar ?? Object.keys(hass.states).some((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "power" && /solar|solaire|photovolta|(^|[._])pv([._]|$)/i.test(id));
-  return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map() };
+  const signs = hcSignsFound(hass, config);
+  const views = hcViewsFound(hass, config, list);
+  for (const id of [...hcSignsIds(signs), ...(views.always || [])]) watched.add(id);
+  return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), signs, views };
 };
 
+const HC_GONE = new Set(["unavailable", "unknown"]);
 // The lamps of a group of lights, which can change without it
 const hcMembers = (st) => (Array.isArray(st?.attributes.entity_id) ? st.attributes.entity_id.join() : "");
 
-/** What an update calls for: "inventory", "states" or nothing (null). */
-export const hcChanged = (inventory, before, after) => {
+// A sensor of a project that was not there: its attributes tell what it is
+const hcThere = (st) => !!st && !HC_GONE.has(st.state);
+/** What an update calls for: "inventory", "states" or nothing (null). `view`: the one shown, with its own sensors. */
+export const hcChanged = (inventory, before, after, view) => {
   if (before === after) return null;
+  for (const id of inventory.views.hinged || []) if (before[id] !== after[id] && hcThere(before[id]) !== hcThere(after[id])) return "inventory";
   for (const id of inventory.classed) {
     const a = before[id];
     const b = after[id];
     if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class || hcMembers(a) !== hcMembers(b) || hcCools(a) !== hcCools(b))) return "inventory";
   }
   for (const id of inventory.watched) if (before[id] !== after[id]) return "states";
+  for (const id of inventory.views.watched?.[view] || []) if (before[id] !== after[id]) return "states";
   return null;
 };
 
@@ -248,7 +261,6 @@ const hcMedian = (list) => {
   const s = [...list].sort((a, b) => a - b);
   return s.length ? s[Math.floor((s.length - 1) / 2)] : null;
 };
-const HC_GONE = new Set(["unavailable", "unknown"]);
 const HC_TV_NAME = /\b(tv|tele|television|televisore?|televisor|fernseher|телевизор|τηλεοραση)\b/;
 export const hcIsTv = (id, st, fix) => fix?.as === "tv" || (fix?.as !== "player" && (st.attributes.device_class === "tv" || (!st.attributes.device_class && HC_TV_NAME.test(hcFolded(`${id.slice(13)} ${st.attributes.friendly_name || ""}`)))));
 const HC_TV_ON = new Set(["on", "playing", "paused", "buffering"]);
@@ -338,12 +350,15 @@ const hcOpenings = (hass, room) => {
 
 /** The house as it is shown: rounded, worded, so that comparing two readings is comparing what is seen. */
 export const hcRead = (hass, inventory, config, { lang, t, now }) => {
+  const signs = hcSignsRead(hass, inventory.signs, { lang, now });
+  const brief = hcViewsBrief(hass, inventory, { rooms: inventory.rooms, t, lang, now });
   const seen = (ids) => ids.map((id) => [id, hcAs(inventory.fixes.get(id), hass.states[id])]).filter(([, st]) => st);
   const live = (ids) => seen(ids).filter(([, st]) => !HC_GONE.has(st.state));
   const after = (config.open_after ?? 10) * 60000;
   const see = [];
   const running = [];
-  let timed = false;
+  let timed = brief.timed;
+  if (signs.alarm?.state === "triggered") see.push({ id: signs.alarm.id, level: "red", kind: "alarm", icon: "mdi:alarm-light", title: signs.alarm.title, state: signs.alarm.text, sub: "" });
   const danger = (id, st, room) => {
     if (st.state === "on") see.push({ id, room: room?.id, level: "red", kind: st.attributes.device_class, icon: { moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-variant-alert" }[st.attributes.device_class] || "mdi:molecule-co", title: hcName(st, id), state: t(HC_DANGERS[st.attributes.device_class]), sub: room?.name || "" });
   };
@@ -498,9 +513,14 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
   // Kept to its shown value: a decimal nobody sees is not a change
   for (const r of rooms) delete r.degrees;
   const shades = live(inventory.rooms.flatMap((r) => r.shades));
+  // One car: in the first garage
+  const garage = signs.car && rooms.find((r) => r.type === "garage");
+  if (garage) garage.parked = { how: signs.car.how, battery: signs.car.battery };
+  see.push(...brief.see);
   see.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
   return {
-    rooms, people, see, running, timed,
+    rooms, people, see, running, timed, signs, counts: brief.counts,
+    today: [...signs.bins.map((b) => ({ id: b.id, level: "green", icon: "mdi:trash-can-outline", title: b.title, state: b.when, sub: "" })), ...brief.today],
     weather: hcWeather(hass, inventory.weather, lang),
     temp: inside.length ? `${hcNumber(inside.reduce((a, b) => a + b, 0) / inside.length, lang)}°` : null,
     lit: rooms.flatMap((r) => r.lit),

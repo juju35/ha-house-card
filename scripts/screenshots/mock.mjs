@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -80,6 +80,7 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     add("kids", st("humidifier.kids", "on", { friendly_name: "Kids Humidifier", device_class: "humidifier", humidity: 45, min_humidity: 30, max_humidity: 80 }));
     add("bathroom", st("humidifier.bathroom", "on", { friendly_name: "Bathroom Dehumidifier", device_class: "dehumidifier", humidity: 55, min_humidity: 30, max_humidity: 80 }));
   }
+  if (projects) addProjects(add, entities, states, { car, bins, alarm });
   add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));
   add(null, st("person.alex", "home", { friendly_name: "Alex" }, 192));
@@ -94,5 +95,77 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     language: "en", locale: { language: "en" },
   };
 };
+// The other projects of the owner, and a car, the bins, the alarm: what they publish, cut to what the card reads
+const addProjects = (add, entities, states, { car, bins, alarm }) => {
+  const own = (platform, area, s, more = {}) => {
+    add(area, s);
+    Object.assign(entities[s.entity_id], { platform, ...more });
+  };
+  const at = (minutes) => new Date(Date.parse(NOW) + minutes * 60000).toISOString();
+  const epoch = (minutes) => Date.parse(NOW) / 1000 + minutes * 60;
+  // Smart Comfort
+  const SCORES = { bedroom: 56, bathroom: 88, kids: 94, kitchen: 90, living: 96, laundry: 92 };
+  for (const [area, score] of Object.entries(SCORES)) {
+    const name = AREAS[area][0];
+    const heated = ["living", "kids"].includes(area);
+    const open = area === "bedroom";
+    own("smart_comfort", null, st(`sensor.smart_comfort_${area}_comfort`, open ? "window_open" : "ok", { friendly_name: `Smart Comfort ${name} comfort`, device_class: "enum", room_name: name, room_id: area, is_annex: false, temperature: TEMPERATURES[area], humidity: HUMIDITIES[area] ?? 58, alerts: open ? ["window_open"] : [], heating_now: heated, setpoint: heated ? 21 : null, devices: heated || open ? { [`climate.${area}`]: {} } : {}, lights: {} }));
+    own("smart_comfort", null, st(`sensor.smart_comfort_${area}_comfort_score`, String(score), { friendly_name: `Smart Comfort ${name} comfort score`, unit_of_measurement: "%" }));
+  }
+  own("smart_comfort", null, st("sensor.smart_comfort_active_alerts", "1", { friendly_name: "Smart Comfort Active alerts", alerts: [{ room: "bedroom", kind: "window_open", since: at(-38) }], holds: [], outdoor_temperature: 9 }));
+  // Energy Hub, and what draws in the rooms
+  own("energy_hub", null, st("sensor.energy_hub_savings_today", "2.84 €", { friendly_name: "Energy Hub Savings today", device_class: "monetary" }), { translation_key: "savings_today" });
+  for (const [area, id, name, watts] of [["kitchen", "oven", "Oven", 1200], ["laundry", "washer", "Washing machine", 480], ["living", "tv", "TV", 180], ["garage", "wallbox", "Wallbox", car === "charging" ? 1400 : 0], ["bedroom", "lamp", "Bedside lamps", 4], ["kids", "night_light", "Night light", 6]]) add(area, st(`sensor.${id}_power`, String(watts), { friendly_name: name, device_class: "power", unit_of_measurement: "W" }));
+  entities["sensor.washer_power"].device_id = "washer";
+  // House Rules
+  own("house_rules", null, st("sensor.house_rules_active_alerts", "0", { friendly_name: "House Rules Active alerts", house_rules_alerts: [] }));
+  own("house_rules", null, st("sensor.house_rules_running_timers", "1", { friendly_name: "House Rules Running timers", timers: [{ rule: "bathroom_off", entity_id: "light.bathroom", name: "Bathroom ceiling light", ends: epoch(12) }] }));
+  own("house_rules", null, st("sensor.shutters_state", "armed", { friendly_name: "Shutters at sunset", rule_id: "shutters", rule_type: "cover_schedule", next: "close", next_at: at(252), covers: [{ entity_id: "cover.living_shutter" }, { entity_id: "cover.kids_shutter" }, { entity_id: "cover.bedroom_shutter" }], last_run: epoch(-360), detail: "opened" }));
+  own("house_rules", null, st("sensor.garage_light_state", "idle", { friendly_name: "Garage light off", rule_id: "garage_light", rule_type: "auto_off", last_run: epoch(-32), detail: "on for 10 min" }));
+  own("house_rules", null, st("sensor.washer_done_state", "active", { friendly_name: "Washing machine finished", rule_id: "washer_done", rule_type: "cycle_done", last_run: null, detail: "" }));
+  // Maintenance
+  const item = (id, name, category, icon, days_left, status, more = {}) => ({ id: `task:${id}`, kind: "task", name, category, icon, source: "", percent: null, days_left, status, ...more });
+  own("maintenance", null, st("sensor.maintenance_overdue", "0", { friendly_name: "Maintenance Overdue", maintenance: true, counts: { overdue: 0, soon: 2, ok: 3 }, items: [
+    item("hood", "Clean the hood filter", "home", "mdi:air-filter", 5, "soon"),
+    { ...item("x", "Robot vacuum brush", "vacuum", null, 12, "soon"), id: "sensor.robot_brush_left", kind: "consumable", source: "vacuum.robot", percent: 9 },
+    item("coffee", "Descale the coffee machine", "home", "mdi:coffee-maker-outline", 31, "ok"),
+    item("smoke", "Test the smoke detectors", "safety", null, 46, "ok"),
+    item("radiators", "Bleed the radiators", "home", "mdi:radiator", 270, "ok"),
+  ] }));
+  // Notify Hub
+  const notice = (id, minutes, title, message, priority, source, status = "delivered") => ({ id, time: at(minutes), title, message, priority, source, status });
+  own("notify_hub", null, st("sensor.notify_hub_critical_to_acknowledge", "1", { friendly_name: "Notify Hub Critical to acknowledge", notify_hub: true, quiet: false, quiet_hours: ["22:00", "07:00"], next_digest: "19:00", recent: [
+    notice("a1", -3, "Freezer door open", "Open for 10 minutes", "critical", "Safety", "pending"),
+    notice("a2", -4, "Bedroom window open", "The heating is paused", "alert", "Smart Comfort"),
+    notice("a3", -8, "Washing machine started", "Ends at 16:15", "info", "House Rules"),
+    notice("a4", -50, "2 updates available", "", "digest", "System Hub", "grouped"),
+    notice("a5", -70, "Coffee beans at 20 %", "", "digest", "Kitchen", "grouped"),
+    notice("a6", -310, "Good morning", "14° today, sunny", "info", "Weather"),
+  ] }));
+  // The car, the bins, the alarm
+  const ride = { device_id: "car" };
+  own("renault", null, st("sensor.car_mileage", "18250", { friendly_name: "Car Mileage", device_class: "distance", state_class: "total_increasing", unit_of_measurement: "km" }), ride);
+  own("renault", null, st("device_tracker.car", car === "away" ? "not_home" : "home", { friendly_name: "Car" }), ride);
+  own("renault", null, st("sensor.car_battery", "64", { friendly_name: "Car Battery", device_class: "battery", unit_of_measurement: "%" }), ride);
+  own("renault", null, st("binary_sensor.car_charging", car === "charging" ? "on" : "off", { friendly_name: "Car Charging", device_class: "battery_charging" }), ride);
+  if (bins) own("waste_collection_schedule", null, st("sensor.recycling", "Recycling in 1 days", { friendly_name: "Recycling" }, 1));
+  own("manual", null, st("alarm_control_panel.home", alarm, { friendly_name: "Alarm" }));
+  // Taken off the lines of the card itself: Home Assistant would not say more
+  delete states["sensor.solar_power"];
+};
+// What the page of a capture answers to the card: the flow of Energy Hub, and the hourly means of the day
+export const FEEDS = `
+const start = new Date(${JSON.stringify(NOW)}).setHours(0, 0, 0, 0), hour = 3600000;
+const now = Date.parse(${JSON.stringify(NOW)});
+const bell = (t, c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
+window.__connection = { subscribeMessage: async (told, { type }) => {
+  window.followed = (window.followed || 0) + 1;
+  const curve = [];
+  for (let at = start; at <= now; at += hour / 4) { const t = (at - start) / hour; curve.push({ t: at / 1000, pv: t > 6 ? bell(t, 14, 3.6, 4.1) : 0, load: 0.4 + bell(t, 8, 0.8, 1.4) + bell(t, 13, 1.1, 2) }); }
+  setTimeout(() => told({ live: { pv_kw: 3.9, load_kw: 3.3, grid_kw: 0, battery_kw: 0.6 }, today: { pv_kwh: 14.6, load_kwh: 9.2, self_consumption: 0.91 }, batteries: { fleet: { soc: 64 } }, curve }), 0);
+  return () => { window.followed--; };
+} };
+window.__ws = async ({ type, statistic_ids = [] }) => type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {};
+`;
 export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman" }];
 export const ACTIONS = [{ name: "Leaving", icon: "mdi:exit-run", entity: "script.leaving" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];
