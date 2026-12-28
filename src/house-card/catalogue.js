@@ -117,7 +117,7 @@ export const ccCarKey = (o, redraw) => {
 /** The drawing of a key in a box, its wheels at the bottom; its ids are its own in the picture of the room. */
 export const ccCarIn = (key, x, y, w, h) =>
   (ccDrawings.get(key)?.url || "")
-    .replace(/^[^]*?<svg\b/, "<svg")
+    .replace(/^[\s\S]*?<svg\b/, "<svg")
     .replace(/\b(id="|href="#|url\(#)/g, "$1car-")
     .replace(/^<svg\b[^>]*>/, (tag) => `<svg xmlns:xlink="http://www.w3.org/1999/xlink" x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${/viewBox="([^"]+)"/.exec(tag)?.[1]}" preserveAspectRatio="xMidYMax meet">`);
 
