@@ -22,7 +22,7 @@ const HC_MEDIA_SCENES = new Set(["living", "bedroom", "kids", "kitchen", "dining
 const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_vacuum", "ecovacs", "dyson_local", "roomba", "roomba_plus", "braava_240_ble", "switchbot", "switchbot_cloud", "narwal", "robovac_mqtt", "matter"]);
 const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);
 const HC_COVER_CARD = { roller: "shutter", swing: "hinged", venetian: "blind", shade: "shade", curtains: "curtain", awning: "awning" };
-const HC_OPENING_CARD = { window: "window", bay: "sliding", french: "french", french_single: "french_single", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate", panel: "electrical_panel" };
+const HC_OPENING_CARD = { window: "window_double", window_single: "window", bay: "sliding", french: "french", french_single: "french_single", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate", panel: "electrical_panel" };
 const hcCooler = (c) => HA_COOLERS.includes(c.sort) || hcCools(c.st);
 const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c.device?.manufacturer === "Valetudo");
 
@@ -92,7 +92,7 @@ export const hcFamily = (hass, inventory, room, family) => {
   return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, sort(id)));
 };
 
-const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", bay: "mdi:door-sliding", french: "mdi:door-closed", french_single: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate", panel: "mdi:fuse" };
+const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", window_single: "mdi:window-closed", bay: "mdi:door-sliding", french: "mdi:door-closed", french_single: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate", panel: "mdi:fuse" };
 const HC_COVER_ICONS = { roller: "mdi:window-shutter", swing: "mdi:window-shutter", venetian: "mdi:blinds-horizontal", shade: "mdi:roller-shade", curtains: "mdi:curtains", awning: "mdi:storefront-outline" };
 const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier", humidifier: "mdi:air-humidifier", dehumidifier: "mdi:water-minus" };
 /** The icon and the colour of an entity of a family. */

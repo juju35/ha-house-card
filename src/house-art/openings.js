@@ -6,7 +6,7 @@ import { haPane } from "./weather.js";
 import { HR_STATE, hrC, hrE, hrL, hrN, hrP, hrR, hrU } from "./house-kit.js";
 
 /** What is glazed, what stands on the floor, what covers them. */
-export const HA_OPENINGS = ["window", "bay", "french", "french_single", "roof", "entry", "inner", "garage", "gate"];
+export const HA_OPENINGS = ["window", "window_single", "bay", "french", "french_single", "roof", "entry", "inner", "garage", "gate"];
 export const HA_COVERINGS = ["roller", "swing", "venetian", "shade", "curtains", "awning"];
 const HA_TALL = new Set(["bay", "french", "french_single", "entry", "inner", "garage", "gate"]);
 export const haTall = (kind) => HA_TALL.has(kind);
@@ -68,6 +68,14 @@ const HA_OPENING_ART = {
     return [
       frame + haGlass(x, y, w, h) + awning + hrR(x + w / 2 - 2, y, 4, h, "#fff") + hrR(x, y + h * 0.42, w, 3, "#fff") + (open ? haBreeze(x + w * 0.1, y + h * 0.42, w * 0.8) : "") + cover + hrR(x - 9, b + 5, w + 18, 7, hrU("white"), 2) + hrR(x - 9, b + 11, w + 18, 2, "#000", 0, 'opacity=".14"'),
       open ? haSash(x, x - q, y, b, -9) + haSash(x + w, x + w + q, y, b, -9) : "",
+    ];
+  },
+  // One sash, its hinges on the left
+  window_single: ({ x, y, w, h, open, cover, awning, frame }) => {
+    const b = y + h;
+    return [
+      frame + haGlass(x, y, w, h) + awning + hrR(x, y + h * 0.42, w, 3, "#fff") + (open ? haBreeze(x + w * 0.2, y + h * 0.42, w * 0.7) : hrR(x + w - 5, y + h * 0.5, 4, 14, "#8b97a3", 2)) + cover + hrR(x - 9, b + 5, w + 18, 7, hrU("white"), 2) + hrR(x - 9, b + 11, w + 18, 2, "#000", 0, 'opacity=".14"'),
+      open ? haSash(x, x - w * 0.2 - 6, y, b, -9) : "",
     ];
   },
   bay: ({ x, y, w, h, open, cover, awning, frame }) => {

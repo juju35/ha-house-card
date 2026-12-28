@@ -6,7 +6,7 @@ import { HA_FANS } from "../house-art/fans.js";
 import { hcPlain } from "./helpers.js";
 
 const HC_FRENCH = /porte fenetre|french (door|window)|balcony door|balkontur|terrassentur|fenstertur|porta ?finestra|puerta balcon|puerta ventana|balcondeur|terrasdeur|balkondeur|drzwi balkonowe|terrassedor|altandorr|balkonsk|terasov|erkelyajto|балконн|μπαλκονοπορτα/;
-const HC_ONE_LEAF = /\b(1|un|one|single|simple|seul) ?(vantail|battant|leaf)?\b|einflugel|einfach|un'? ?anta|una hoja|enkel|jednoskrzydl|одностворч|одностулк|jednokrid|egyszarny|μονοφυλλ/;
+const HC_ONE_LEAF = /\b(1|un|one|single|simple|seul) ?(vantail|battant|leaf|sash)?\b|einflugel|einfach|un'? ?anta|una hoja|enkel|jednoskrzydl|одностворч|одностулк|jednokrid|egyszarny|μονοφυλλ/;
 const HC_BAY = /\bbaies?\b|coulissant|sliding|patio door|schiebet|scorrevol|corredera|\bcorrer\b|schuif(deur|pui)|przesuwn|skydedor|skjutdorr|posuvn|toloajto|раздвижн|розсувн|συρομεν/;
 const HC_ROOF = /velux|fenetre de toit|lucarne|roof window|sky ?light|dachfenster|lucernario|ventana de tejado|claraboya|dakraam|okno dachowe|ovenlys|takfonster|stresni okno|мансардн/;
 const HC_GARAGE = /garage ?(door|tor)|porte (de|du) garage|garagentor|puerta (de|del) garaje|(porta|portone) (del )?garage|porta da garagem|garagedeur|brama garazowa|garageport|garazova vrata|гаражн/;
@@ -25,9 +25,10 @@ export const hcOpeningKind = ({ wanted, dc, names, room }) => {
   if (HC_ROOF.test(words)) return "roof";
   if (HC_BAY.test(words)) return "bay";
   if (HC_FRENCH.test(words)) return HC_ONE_LEAF.test(words) ? "french_single" : "french";
-  if (dc === "window") return "window";
+  const pane = HC_ONE_LEAF.test(words) ? "window_single" : "window";
+  if (dc === "window") return pane;
   if (dc === "door" || HC_DOOR.test(words)) return HC_ENTRY.test(words) || (room === "hall" && !HC_WINDOW.test(words)) ? "entry" : "inner";
-  return "window";
+  return pane;
 };
 
 const HC_COVER_NAMES = [
@@ -84,7 +85,7 @@ export const hcFanKind = ({ wanted, icon, names }) => {
 };
 
 // ── Which window a cover belongs to ──
-const HC_GLASS = new Set(["window", "bay", "french", "french_single", "roof"]);
+const HC_GLASS = new Set(["window", "window_single", "bay", "french", "french_single", "roof"]);
 const HC_OUTER = new Set(["roller", "swing", "awning"]);
 const HC_COMMON = /^(volets?|stores?|rideaux?|voilages?|fenetres?|windows?|shutters?|blinds?|curtains?|shades?|covers?|rollladen|rolladen|rollo|fenster|jalousien?|finestr[ae]|tapparell[ae]|tend[ae]|ventanas?|persianas?|janelas?|raam|rolluik|okno|roleta|sensor|contact|capteur|ouverture|opening|roulants?|roller|battants?|enrouleurs?|venitiens?|venetian|motor|de|du|des|la|le|les|l|d|the|of|state|door)$/;
 const hcTokens = (name, room) => {

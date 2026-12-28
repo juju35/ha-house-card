@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 - 2026-12-28
+
+### Features
+- **Windows with one sash or two** (`opening: window_single` or `window`), in the drawing, in the editor and in the Opening card. One whose name says a single sash is found; the others have two.
+
+### Fixes
+- The Opening card of a window draws two sashes, as the house does.
+
 ## 1.5.0 - 2026-12-28
 
 ### Features
