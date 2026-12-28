@@ -96,3 +96,8 @@ export const haRoom = ({ type, w, h, on, night, heat, open = false }) => {
   if (open) return art;
   return `${haWall(k.wall, w, h, night)}${floor}${k.back ? layer(k.back, left - from) : ""}${art}`;
 };
+/** What is seen of a room in a box of w × h, in its own measures: its scale, its left edge, its width, its ceiling. */
+export const haView = (type, w, h) => {
+  const { s, from, left } = haFit(HA_KINDS[type] || HA_KINDS.living, w, h);
+  return { s, x: from - left, w: w / s, top: 280 - h / s };
+};

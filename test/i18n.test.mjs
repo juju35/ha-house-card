@@ -22,6 +22,7 @@ test("every text the card asks for exists, and none is left over", () => {
   const dir = new URL("../src/house-card/", import.meta.url);
   const code = readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
   for (const key of Object.keys(HC_I18N.en)) {
+    if (["cold", "hot", "humid", "dry"].includes(key)) continue; // said by the state itself (HC_COMFORT)
     const stem = key.replace(/^ed_|_(one|many)$/g, "").replace(/_helper$/, "").replace(/^(theme|solar)_(auto|day|night|yes|no)$|^(room|place)_\w+$/, (_, a, b, c) => `${a || c}_`);
     assert.ok(code.includes(stem), `${key} is not used`);
   }

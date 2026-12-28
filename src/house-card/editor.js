@@ -76,6 +76,7 @@ export class HouseCardEditor extends HTMLElement {
         "mdi:eye-outline",
         ...["show_people", "show_actions", "show_lists"].map((name) => ({ name, selector: { boolean: {} } })),
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
+        { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcGrid(hcSelect("illustration_theme", texts("theme_", "auto", "day", "night")), hcSelect("solar", texts("solar_", "auto", "yes", "no"))),
       ),
       hcSection(

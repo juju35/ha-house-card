@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -23,6 +23,11 @@ export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = fals
     add(area, st(`sensor.${area}_temperature`, String(TEMPERATURES[area]), { friendly_name: `${name} Temperature`, device_class: "temperature", unit_of_measurement: "°C" }));
     if (HUMIDITIES[area]) add(area, st(`sensor.${area}_humidity`, String(HUMIDITIES[area]), { friendly_name: `${name} Humidity`, device_class: "humidity", unit_of_measurement: "%" }));
   }
+  // Several lamps of several kinds, on with the light of their room
+  for (const [area, id, name, more = {}] of [
+    ["living", "floor_lamp", "Living room Floor Lamp"], ["living", "strip", "Living room LED Strip", { color_mode: "rgb", rgb_color: [90, 80, 255], brightness: 255 }],
+    ["kitchen", "spot_1", "Kitchen Spot 1"], ["kitchen", "spot_2", "Kitchen Spot 2"], ["bedroom", "bedside_1", "Bedroom Bedside 1"], ["bedroom", "bedside_2", "Bedroom Bedside 2"], ["terrace", "string", "Terrace String Lights"],
+  ]) add(area, st(`light.${area}_${id}`, lit.includes(area) ? "on" : "off", { friendly_name: name, supported_color_modes: ["brightness"], ...(lit.includes(area) ? { brightness: 255, ...more } : {}) }));
   for (const area of ["bedroom", "kids", "living"]) {
     const down = shut[area] ?? 0;
     add(area, st(`cover.${area}_shutter`, down === 100 ? "closed" : "open", { friendly_name: `${AREAS[area][0]} Shutter`, device_class: "shutter", current_position: 100 - down, supported_features: 15 }));
@@ -33,10 +38,24 @@ export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = fals
   add("kitchen", st("sensor.kitchen_pm25", air ? "78" : "6", { friendly_name: "Kitchen PM2.5", device_class: "pm25", unit_of_measurement: "µg/m³" }));
   add("living", st("binary_sensor.living_window", "off", { friendly_name: "Living room Window", device_class: "window" }));
   add("living", st("binary_sensor.living_motion", "on", { friendly_name: "Living room Motion", device_class: "motion" }, 1));
-  add("laundry", st("binary_sensor.laundry_leak", "off", { friendly_name: "Laundry Leak", device_class: "moisture" }));
+  add("laundry", st("binary_sensor.laundry_leak", trouble ? "on" : "off", { friendly_name: "Laundry Leak", device_class: "moisture" }));
   add("living", st("media_player.tv", quiet ? "off" : "playing", { friendly_name: "TV", device_class: "tv", media_title: "Evening news", supported_features: 1 }));
   add("living", st("vacuum.robot", quiet ? "docked" : "cleaning", { friendly_name: "Robot vacuum", supported_features: 16 }));
-  add("garage", st("cover.garage_door", "closed", { friendly_name: "Garage Door", device_class: "garage" }));
+  add("laundry", st("sensor.washer_operation_state", quiet ? "ready" : "run", { friendly_name: "Washing machine Operation state", device_class: "enum" }));
+  add("laundry", st("sensor.washer_finish_time", "2026-06-15T14:15:00Z", { friendly_name: "Washing machine Finish time", device_class: "timestamp" }));
+  add("kitchen", st("sensor.dishwasher_operation_state", "ready", { friendly_name: "Dishwasher Operation state", device_class: "enum" }));
+  entities["sensor.washer_operation_state"].device_id = entities["sensor.washer_finish_time"].device_id = "washer";
+  entities["sensor.dishwasher_operation_state"].device_id = "dishwasher";
+  add("garage", st("cover.garage_door", trouble ? "open" : "closed", { friendly_name: "Garage Door", device_class: "garage" }));
+  if (trouble) {
+    add("kitchen", st("binary_sensor.kitchen_smoke", "on", { friendly_name: "Kitchen Smoke", device_class: "smoke" }, 1));
+    add("kids", st("sensor.kids_noise", "78", { friendly_name: "Kids Noise", device_class: "sound_pressure", unit_of_measurement: "dB" }));
+    Object.assign(states["sensor.attic_temperature"], { state: "31" });
+    Object.assign(states["sensor.bathroom_humidity"], { state: "86" });
+    Object.assign(states["sensor.bedroom_temperature"], { state: "14.5" });
+    add("living", st("lock.front_door", "unlocked", { friendly_name: "Front door" }));
+  }
+  add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));
   add(null, st("person.alex", "home", { friendly_name: "Alex" }, 192));
   add(null, st("person.charlie", "home", { friendly_name: "Charlie" }, 65));
@@ -44,7 +63,7 @@ export const makeHass = ({ lit = ["kitchen", "laundry"], shut = {}, quiet = fals
   add(null, st("sensor.alex_room", "Living room", {}));
   add(null, st("sensor.charlie_room", "Kids", {}));
   return {
-    states, entities, devices: {},
+    states, entities, devices: { washer: { id: "washer", name: "Washing machine" }, dishwasher: { id: "dishwasher", name: "Dishwasher" } },
     areas: Object.fromEntries(Object.entries(AREAS).map(([id, [name, floor]]) => [id, { area_id: id, name, floor_id: floor }])),
     floors: Object.fromEntries(Object.entries(FLOORS).map(([id, level]) => [id, { floor_id: id, name: id, level }])),
     language: "en", locale: { language: "en" },

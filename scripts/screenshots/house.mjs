@@ -21,6 +21,9 @@ const shots = [
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
   ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),
+  ...pair("house-states", { width: 390, mock: { trouble: true, quiet: true } }),
+  ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
+  ...pair("house-snow", { width: 390, mock: { weather: "snowy" } }),
   ...pair("house-mini", { width: 460, tag: "house-mini-card" }),
 ];
 

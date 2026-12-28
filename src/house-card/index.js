@@ -7,6 +7,8 @@ import "./pictures.js";
 import "./people.js";
 import "./room-types.js";
 import "./layout.js";
+import "./lamp-kinds.js";
+import "./appliances.js";
 import "./model.js";
 import "./styles.js";
 import "./card.js";

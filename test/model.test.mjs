@@ -27,18 +27,18 @@ test("the place of a room: its kind, its floor, or the config", () => {
 
 test("the house as it is: lights, open window, temperature, people in their room", () => {
   const m = read(makeHass(), { people: [{ entity: "person.alex", room: "sensor.alex_room" }, "person.robin"] });
-  assert.deepEqual(m.lit, ["light.kitchen", "light.laundry"]);
-  assert.equal(room(m, "bedroom").open, true);
+  assert.deepEqual(m.lit, ["light.kitchen", "light.kitchen_spot_1", "light.kitchen_spot_2", "light.laundry"]);
+  assert.equal(room(m, "bedroom").win, true);
   assert.equal(room(m, "bedroom").alert.text, "Open for 38 min");
   assert.equal(m.temp, "20.6°", "neither the attic, the basement nor the terrace");
   assert.deepEqual(m.people.map((p) => [p.room, p.home]), [["living", true], [null, false]]);
   assert.deepEqual(m.see.map((s) => s.id), ["binary_sensor.bedroom_window"]);
-  assert.deepEqual(m.running.map((s) => s.kind).sort(), ["media", "vacuum"]);
+  assert.deepEqual(m.running.map((s) => s.kind).sort(), ["media", "vacuum", "washer"]);
 });
 
 test("an opening is reported after `open_after` minutes, and drawn open at once", () => {
   assert.equal(read(makeHass(), { open_after: 60 }).see.length, 0);
-  assert.equal(room(read(makeHass(), { open_after: 60 }), "bedroom").open, true);
+  assert.equal(room(read(makeHass(), { open_after: 60 }), "bedroom").win, true);
   assert.equal(read(makeHass(), { open_after: 60 }, now + 22 * 60000).see.length, 1);
   assert.equal(read(makeHass(), { open_after: 0 }).see.length, 1);
 });
@@ -70,7 +70,7 @@ test("hidden entities, configuration entities and groups of lights are left out"
     h.states[id] = { entity_id: id, state: "on", attributes: attributes || {} };
     h.entities[id] = { entity_id: id, area_id: "kitchen", ...extra };
   }
-  assert.deepEqual(read(h).lit, ["light.kitchen"]);
+  assert.deepEqual(read(h).lit, ["light.kitchen", "light.kitchen_spot_1", "light.kitchen_spot_2"]);
 });
 
 test("unavailable entities say nothing", () => {
@@ -158,9 +158,9 @@ const reading = (id, dc, unit, state, area = "kids") => (h) => {
 
 test("the air of a room: a haze and a line from the warning, thicker and red from the alert", () => {
   const co2 = (v, config) => read(update(makeHass({ quiet: true }), { "sensor.kids_co2": { state: String(v) } }), config);
-  assert.equal(room(co2(999), "kids").haze, null);
-  assert.deepEqual(room(co2(1000), "kids").haze, { kind: "stale", level: 1 });
-  assert.deepEqual(room(co2(1500), "kids").haze, { kind: "stale", level: 2 });
+  assert.equal(room(co2(999), "kids").fx, null);
+  assert.deepEqual(room(co2(1000), "kids").fx, { kind: "haze", tint: "stale", level: 1 });
+  assert.deepEqual(room(co2(1500), "kids").fx, { kind: "haze", tint: "stale", level: 2 });
   const [line] = co2(1284).see;
   assert.deepEqual([line.level, line.title, line.state, line.sub], ["amber", "Air the room", "CO₂ 1,280 ppm", "Kids"]);
   assert.equal(room(co2(1284), "kids").alert.short, "CO₂ 1,280");
@@ -171,16 +171,16 @@ test("the air of a room: a haze and a line from the warning, thicker and red fro
 
 test("the air: the worst kind shows, VOC in their unit, nothing outside", () => {
   const air = (...add) => read(add.reduce((h, f) => f(h), makeHass({ quiet: true })));
-  assert.deepEqual(room(air(reading("sensor.a", "pm25", "µg/m³", 60), reading("sensor.b", "carbon_dioxide", "ppm", 1700, "attic")), "kids").haze, { kind: "dusty", level: 2 });
+  assert.deepEqual(room(air(reading("sensor.a", "pm25", "µg/m³", 60), reading("sensor.b", "carbon_dioxide", "ppm", 1700, "attic")), "kids").fx, { kind: "haze", tint: "dusty", level: 2 });
   assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppm", 0.5)), "kids").alert.text, "VOC 0.5");
-  assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppb", 200)), "kids").haze, null);
+  assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppb", 200)), "kids").fx, null);
   assert.equal(room(air(reading("sensor.a", "pm25", "µg/m³", 90, "terrace")), "terrace").alert, null);
 });
 
 test("around its limit, the air does not come and go", () => {
   const h = makeHass({ quiet: true });
   const { inventory } = read(h);
-  const level = (v) => hcRead(update(h, { "sensor.kids_co2": { state: String(v) } }), inventory, {}, { lang: "en", t: (k) => k, now }).rooms.find((r) => r.id === "kids").haze?.level ?? 0;
+  const level = (v) => hcRead(update(h, { "sensor.kids_co2": { state: String(v) } }), inventory, {}, { lang: "en", t: (k) => k, now }).rooms.find((r) => r.id === "kids").fx?.level ?? 0;
   assert.deepEqual([990, 1001, 995, 960, 1002, 949, 990].map(level), [0, 1, 1, 1, 1, 0, 0]);
 });
 
@@ -193,7 +193,7 @@ test("everything guessed can be corrected: an entity, its role, its room, its na
   h.entities["cover.yard"] = { entity_id: "cover.yard", area_id: "living" };
   assert.ok(read(h).shades.includes("cover.yard"));
   const m = read(h, { entities: { "light.kitchen": "hidden", "switch.sideboard": { as: "light" }, "binary_sensor.yaml": { as: "leak", room: "bathroom", name: "Under the bath" }, "cover.yard": { as: "door", room: "garage" } } });
-  assert.deepEqual(m.lit, ["switch.sideboard", "light.laundry"]);
+  assert.deepEqual(m.lit, ["light.kitchen_spot_1", "light.kitchen_spot_2", "switch.sideboard", "light.laundry"]);
   assert.ok(!m.shades.includes("cover.yard"));
   assert.deepEqual(m.see.map((s) => [s.title, s.state, s.room]), [["Under the bath", "Water leak", "bathroom"], ["cover.yard", "Open for 1 hr", "garage"]]);
 });

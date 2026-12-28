@@ -6,6 +6,7 @@ import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } f
 import { hcChanged, hcControls, hcInventory, hcRead } from "./model.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { hcLayout } from "./layout.js";
+import { HC_GLAZED } from "./room-types.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
 const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto" };
@@ -126,6 +127,11 @@ export class HouseCard extends HTMLElement {
     return forced === "night" || (forced !== "day" && this._dark);
   }
 
+  // The weather outside, null under a clear sky
+  get _sky() {
+    return this._model?.weather?.sky ?? null;
+  }
+
   get _dark() {
     return !!this._hass.themes?.darkMode;
   }
@@ -179,7 +185,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _classes(extra = "") {
-    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${extra}`.trim();
+    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${this._sky ? `sky-${this._sky} ` : ""}${extra}`.trim();
     if (this._frame.className !== name) this._frame.className = name;
   }
 
@@ -212,8 +218,11 @@ export class HouseCard extends HTMLElement {
 
   _head(m) {
     const s = this._status(m);
-    const under = [m.temp, this._home(m)].filter(Boolean).join(" · ");
-    return `<span class="badge ${s.level}">${hcIcon("mdi:home-variant")}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._config.title || this._t("title"))}</span><span class="pill ${s.level}">${hcEsc(s.text)}</span></div><div class="under">${hcEsc(under)}</div></div>`;
+    const { weather } = m;
+    const out = weather?.temp ? `<span title="${hcEsc(weather.text)}">${hcIcon(weather.icon)}${hcEsc(weather.temp)}</span>` : "";
+    const inside = m.temp ? `<span>${hcIcon("mdi:home-thermometer-outline")}${hcEsc(m.temp)}</span>` : "";
+    const home = this._home(m);
+    return `<span class="badge ${s.level}">${hcIcon("mdi:home-variant")}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._config.title || this._t("title"))}</span><span class="pill ${s.level}">${hcEsc(s.text)}</span></div><div class="under">${out}${inside}${home ? `<span>${hcIcon("mdi:account")}${hcEsc(home)}</span>` : ""}</div></div>`;
   }
 
   // ── The house ──
@@ -221,14 +230,16 @@ export class HouseCard extends HTMLElement {
     return (this._layouts[mode] ||= hcLayout(this._inventory.rooms, mode));
   }
 
-  _picture(room, pw, ph, outside) {
-    const look = { type: room.type, w: pw, h: ph, on: room.lit.length > 0, night: this._night };
-    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.open, haze: room.haze });
+  _picture(room, pw, ph, outside, low = 0) {
+    // `low`: the lamps hang under the name of the room, written at the top of its picture
+    const look = { type: room.type, w: pw, h: ph, lamps: room.lamps, low, night: this._night, fx: room.fx, weather: HC_GLAZED.has(room.type) ? this._sky : null };
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.win, tv: room.tv, run: room.run });
   }
 
   _shell(plan, m) {
     const loft = plan.places.find((p) => p.loft);
-    return hcShellPicture(plan, { on: !!loft && m.rooms.find((r) => r.id === loft.id).lit.length > 0, night: this._night, solar: this._inventory.solar });
+    const kept = loft && m.rooms.find((r) => r.id === loft.id);
+    return hcShellPicture(plan, { loft: kept ? { lamps: kept.lamps, fx: kept.fx } : null, night: this._night, solar: this._inventory.solar, weather: this._sky });
   }
 
   // The house and the rows outside are laid out once per plan, then filled room by room.
@@ -245,7 +256,7 @@ export class HouseCard extends HTMLElement {
     if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p))]);
     yards.forEach(({ w, h, ids }, i) => {
       const width = 100 / ids.length;
-      hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h }))]);
+      hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h }))]);
     });
   }
 
@@ -253,7 +264,7 @@ export class HouseCard extends HTMLElement {
     const here = m.people.filter((q) => q.room === r.id);
     const label = [r.name, r.temp, r.alert?.text, r.lit.length ? this._tn("lights_on", r.lit.length) : "", ...here.map((q) => q.name)].filter(Boolean).join(", ");
     const at = [p.left, p.top, p.width, p.height].map((v) => v.toFixed(3));
-    return `<button class="room${p.loft ? " loft" : ""}${r.alert ? ` at-${r.alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard)}">`}<span class="tag ${r.alert?.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${r.temp ? `<i>${hcEsc(r.temp)}</i>` : ""}</span>${r.alert ? `<b>${hcEsc(this._wide ? r.alert.text : r.alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${r.chip && !p.loft ? `<span class="chip ${r.chip.level}">${hcIcon(r.chip.icon)}</span>` : ""}</button>`;
+    return `<button class="room${p.loft ? " loft" : ""}${r.alert ? ` at-${r.alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}<span class="tag ${r.alert?.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${r.temp ? `<i>${hcEsc(r.temp)}</i>` : ""}</span>${r.alert ? `<b>${hcEsc(this._wide ? r.alert.text : r.alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${r.chip && !p.loft ? `<span class="chip ${r.chip.level}">${hcIcon(r.chip.icon)}</span>` : ""}</button>`;
   }
 
   // ── The people ──
@@ -296,14 +307,14 @@ export class HouseCard extends HTMLElement {
     const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
     // The Room card has no section for the robots: they are shown here
     const rows = [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")].filter((s) => s.room === r.id);
-    const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true })}">` : "";
+    const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky })}">` : "";
     return `<div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button></div><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div>${rows.length ? `<div class="rows">${rows.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._controls(m.controls)}`;
   }
 
   // The Room card shows and controls what the room holds; without it, a short list does.
   _controls(list) {
     if (!list) return "";
-    const icons = { light: ["mdi:lightbulb", "amber"], shade: ["mdi:window-shutter", "blue"], climate: ["mdi:radiator", "amber"], media: ["mdi:speaker", "violet"], lock: ["mdi:lock", "green"] };
+    const icons = { light: ["mdi:lightbulb", "amber"], shade: ["mdi:window-shutter", "blue"], climate: ["mdi:radiator", "amber"], media: ["mdi:speaker", "violet"], tv: ["mdi:television", "violet"], lock: ["mdi:lock", "green"], unlocked: ["mdi:lock-open-variant", "amber"] };
     const round = (act, icon, id, lit = false) => `<button class="round ghost${lit ? " lit" : ""}" data-act="${act}" data-entity="${hcEsc(id)}" aria-label="${hcEsc(this._t(act))}">${hcIcon(icon)}</button>`;
     const rows = list.map((c) => `<div class="row ${c.on || c.kind !== "light" ? icons[c.kind][1] : "grey"}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon(icons[c.kind][0])}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span></button>${c.kind === "light" ? round("toggle", "mdi:power", c.id, c.on) : c.kind === "shade" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : ""}</div>`);
     return `${rows.length ? `<div class="rows">${rows.join("")}</div>` : `<div class="empty">${hcEsc(this._t("no_entities"))}</div>`}<div class="hint">${hcEsc(this._t("need_room_card"))}</div>`;

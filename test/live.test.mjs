@@ -76,7 +76,7 @@ for (const tag of ["house-card", "house-mini-card"]) {
   live(`${tag}: a number that moves by a decimal nobody sees writes nothing`, { tag }, async (page) => {
     const r = await page.evaluate(async () => {
       const end = watch();
-      for (let i = 1; i <= 50; i++) set({ "sensor.kitchen_temperature": { state: String(21.4 + i * 1e-5) }, "light.kitchen": { attributes: { brightness: 100 + i } }, "cover.living_shutter": { attributes: { current_position: 100 } } });
+      for (let i = 1; i <= 50; i++) set({ "sensor.kitchen_temperature": { state: String(21.4 + i * 1e-5) }, "light.kitchen": { attributes: { brightness: 130 + i } }, "cover.living_shutter": { attributes: { current_position: 100 } } });
       return end();
     });
     assert.deepEqual(r, { nodes: 0, attributes: [], texts: 0 });
@@ -285,7 +285,7 @@ live("the buttons act on what is shown at the time of the press", {}, async (pag
     $('[data-act="shades"]').click();
     return calls;
   });
-  assert.deepEqual(r[0], ["homeassistant", "turn_off", { entity_id: ["light.kitchen", "light.living", "light.laundry"] }]);
+  assert.deepEqual(r[0], ["homeassistant", "turn_off", { entity_id: ["light.kitchen", "light.kitchen_spot_1", "light.kitchen_spot_2", "light.living", "light.laundry"] }]);
   assert.deepEqual(r.slice(1).map((c) => c[1]), ["close_cover", "open_cover"]);
 });
 
@@ -388,4 +388,37 @@ live("the editor: each room says what was guessed, and only a correction is writ
   assert.deepEqual(r.outs[0], { type: "custom:house-card", rooms: { living: { card: false, cards: [{ type: "x" }] } }, entities: { "light.attic": "hidden", "switch.a": { as: "light" } } }, "nothing touched, nothing written");
   assert.deepEqual(r.outs[1].rooms.kitchen, { type: "office" });
   assert.deepEqual(r.outs[1].entities, { "light.kids": "hidden", "switch.a": { as: "light" } });
+});
+
+live("the weather changes the sky, the windows and the garden, not the other rooms; its temperature one word", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const pictures = () => Object.fromEntries([...document.querySelector("#root > *").shadowRoot.querySelectorAll(".room")].map((el) => [el.dataset.id, el.querySelector("img")?.src]));
+    const before = pictures();
+    const shell = $(".shell").src;
+    set({ "weather.home": { state: "rainy" } });
+    const after = pictures();
+    const end = watch();
+    set({ "weather.home": { attributes: { temperature: 14.2, humidity: 80, wind_speed: 12 } } });
+    return { changed: Object.keys(before).filter((id) => before[id] !== after[id]).sort(), shell: shell !== $(".shell").src, quiet: await end(), sky: $("ha-card").className };
+  });
+  assert.deepEqual(r.changed, ["bedroom", "kids", "living", "terrace"]);
+  assert.equal(r.shell, true);
+  assert.match(r.sky, /sky-rain/);
+  assert.deepEqual(r.quiet, { nodes: 0, attributes: [], texts: 0 });
+});
+
+live("a slow change of colour, a player that advances, a machine that counts down: few pictures, no node", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    set({ "light.living": { state: "on", attributes: { rgb_color: [255, 0, 0] } } });
+    const seen = new Set();
+    const end = watch();
+    for (let i = 0; i < 256; i++) {
+      set({ "light.living": { attributes: { rgb_color: [255, i, 0], brightness: 255 } }, "media_player.tv": { attributes: { media_position: i } }, "sensor.washer_finish_time": { state: new Date(Date.parse("2026-06-15T14:15:00Z") + i * 200).toISOString() } });
+      seen.add($('.room[data-id="living"] img').src);
+    }
+    return { pictures: seen.size, ...(await end()) };
+  });
+  assert.ok(r.pictures <= 4, `${r.pictures} pictures`);
+  assert.equal(r.nodes, 0);
+  assert.equal(r.texts, 0);
 });

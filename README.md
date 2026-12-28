@@ -28,10 +28,14 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 ### House
 
 - **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
-- **Alive**: a lamp lights its room up, a shutter comes down by quarters, a window opens, a radiator glows, a haze settles in a room whose air wants changing, the house goes to night with the dark theme. The roof has solar panels when your home does.
+- **Alive**: a shutter comes down by quarters, a window opens, a radiator glows, the house goes to night with the dark theme. The roof has solar panels when your home does.
+- **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
+- **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, a door or a window open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
+- **Televisions and appliances**: the television on or off, the washing machine, the dryer, the dishwasher, the oven, the hob and the coffee maker at work.
+- **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
-- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes.
-- **Running now**: the robots and the media players, with a button to send one home or pause the other.
+- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
+- **Running now**: the robots, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
 - **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
 - **A room opens at a tap**: with the [Room card](https://github.com/juju35/ha-room-card) installed, it holds all its controls there, and you can add any other card to it. Without it, the lights, the shutters, the heating and the players of the room are listed.
@@ -136,7 +140,8 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_actions` | `true` | Show the buttons |
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
-| `thresholds` | see below | Limits of the air readings: a warning, then an alert. **YAML only** |
+| `thresholds` | see below | Limits of the air and of the comfort of the rooms. **YAML only** |
+| `weather` | the first one | The weather entity, `false` for a clear sky (**YAML only**) |
 | `solar` | automatic | Solar panels on the roof: `true` or `false` |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `language` | Home Assistant's | The language of the card |
@@ -155,6 +160,15 @@ thresholds:
   pm10: [45, 100]     # µg/m³
   voc: [300, 1000]    # µg/m³ (220 and 660 ppb)
   aqi: [100, 150]
+```
+
+And those of its comfort: too low, too high (the four values of the Environment card are read too). They are drawn in the room, without a line in *To see to*.
+
+```yaml
+thresholds:
+  temperature: [16, 28]   # in the unit of the sensor; the cold only where people live
+  humidity: [25, 70]      # %, 80 in a bathroom or a laundry room
+  noise: [70, 85]         # dB
 ```
 
 ### People
@@ -198,7 +212,8 @@ Nothing the card works out by itself is final. In the visual editor, **Correct t
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `player`, `robot` or `lock` |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
 | `name` | Another name |
 
@@ -213,6 +228,9 @@ entities:
   sensor.boiler_room_probe: hidden
   switch.sideboard:
     as: light
+    lamp: floor
+  sensor.plug_3_power:
+    as: washer
   cover.yard:
     as: door
     room: garage
@@ -235,6 +253,16 @@ entities:
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air.png" alt="Stale air in a bedroom, fine particles in the kitchen" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air-dark.png" alt="Stale air in a bedroom, fine particles in the kitchen, dark theme" width="260">
 
+### What goes on in the rooms
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-states.png" alt="Heat, cold, damp, noise, smoke, a leak, a door unlocked, a garage open" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-states-dark.png" alt="Heat, cold, damp, noise, smoke, a leak, a door unlocked, a garage open, dark theme" width="260">
+
+### The weather
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-rain.png" alt="Rain over the house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-rain-dark.png" alt="Rain over the house, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-snow.png" alt="Snow over the house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-snow-dark.png" alt="Snow over the house, dark theme" width="260">
+
 ### The mini card
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-mini.png" alt="The mini card" width="360"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-mini-dark.png" alt="The mini card, dark theme" width="360">
@@ -244,6 +272,9 @@ entities:
 - **Rooms**: the areas with at least one light, cover, opening, detector, thermostat, media player, robot, lock, temperature or humidity in them. Hidden entities and configuration or diagnostic entities are skipped. Without floors in Home Assistant, the bedrooms go upstairs when one level is not enough.
 - **Kind of room**: from the name of the area in any of the languages of the card, else from its icon, else a plain sitting room. Every guess [can be corrected](#correct-what-the-card-guesses).
 - **Temperature**: the sensor chosen for the area in Home Assistant, else the middle one of its sensors, the inside of a fridge or an oven left out, else the thermostat. The header gives the mean of the rooms people live in, without the attic, the basement nor the garden.
+- **Lamps**: the kind comes from the icon of the light, else from its name, else it hangs from the ceiling. A group is left out when its lamps are there by themselves; eight are drawn at most in a room.
+- **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
+- **Motion**: not shown in a room where someone known is.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.
 

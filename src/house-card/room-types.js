@@ -68,6 +68,9 @@ export const hcRoomType = (area, wanted) => {
   return known ? known[1] : "lounge";
 };
 
+// Those whose picture shows the sky or the hills: they are drawn again when the weather changes, the others not
+export const HC_GLAZED = new Set(["living", "lounge", "dining", "bedroom", "baby", "kids", "guest", "toilet", "attic", "facade", "garden", "pool", "terrace", "balcony", "veranda"]);
+
 export const HC_PLACES = ["house", "attic", "basement", "outside"];
 // Where a room stands: as set, else outside for what is in the open air, under the roof for the attic, under the ground
 // on a floor below 0, or for a cellar without a floor.

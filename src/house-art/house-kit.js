@@ -1,6 +1,8 @@
 // ── The pieces the rooms of the house are made of ──
 // Small SVG helpers: a room is drawn on a wall of 280 with its floor at the bottom, then scaled into its box
 // (rooms.js). `a()` takes what stands in the room, `l()` what lights up, drawn over it.
+import { haOutside, haPane } from "./weather.js";
+
 export const HR_FLOOR = 280;
 export const hrN = (n) => Array.from({ length: n }, (_, i) => i);
 const hrAt = (extra) => (extra ? ` ${extra}` : "");
@@ -34,7 +36,7 @@ export const hrPaint = (art, lit, { on, night, heat }) => {
   const lamps = on ? lit : lit.replace(/<circle [^>]*class="h-glow"\/>|<rect [^>]*class="h-glow"\/>/g, "").replaceAll("url(#gr-lamp)", "url(#gr-unlit)").replaceAll('"#fff3c4"', '"#e9dfc6"');
   return (art + lamps)
     .replace(heat ? /^$/ : /<g class="h-warm">.*?<\/g>/g, "")
-    .replace(/fill="[^"]*" class="(h-sky|h-hill2?)"/g, (_, k) => `fill="${HR_OUTSIDE[k][night ? 1 : 0]}"`)
+    .replace(/fill="[^"]*" class="(h-sky|h-hill2?)"/g, (_, k) => `fill="${haOutside(k, HR_STATE.weather, night) ?? HR_OUTSIDE[k][night ? 1 : 0]}"`)
     .replace(night ? /<g class="h-day">.*?<\/g>/g : /<g class="h-night">.*?<\/g>/g, "")
     .replaceAll('class="h-glow"', `opacity="${night ? 1 : 0.35}"`)
     .replace(/ class="h-[a-z0-9]+"/g, "")
@@ -57,12 +59,15 @@ export const hrBooks = (x, y, items) => {
 export const hrFrame = (x, y, w, h, inner, c = "wood") => {
   return hrL(`M${x + w * .3} ${y}L${x + w / 2} ${y - 9}L${x + w * .7} ${y}`, "#7d6a58", 1) + hrR(x + 2, y + 3, w, h, "#000", 2, 'opacity=".16"') + hrR(x, y, w, h, hrU(c), 2) + hrR(x + 4, y + 4, w - 8, h - 8, "#fffaf0") + hrG(x + 7, y + 7, inner);
 };
-/** The state of the room being drawn: its shutter (0 open, 1 closed), its window. */
-export const HR_STATE = { shut: 0, open: false, over: "" };
+/** The state of the room being drawn: its shutter (0 open, 1 closed), its window, the weather outside. */
+export const HR_STATE = { shut: 0, open: false, over: "", weather: null, run: [] };
 export const hrWindow = (x, y, w, h, bars = true, sill = true) => {
   let o = hrR(x - 6, y - 6, w + 12, h + 12, hrU("white"), 4) + hrR(x, y, w, h, "#aedafe", 0, 'class="h-sky"');
+  if (HR_STATE.weather) o += haPane(HR_STATE.weather, x, y, w, h);
+  else {
   o += `<g class="h-day">${hrC(x + w * .76, y + h * .24, h * .09, "#ffc02e")}${hrE(x + w * .3, y + h * .26, w * .13, h * .05, "#fff")}${hrE(x + w * .38, y + h * .22, w * .09, h * .05, "#fff")}</g>`;
   o += `<g class="h-night">${hrC(x + w * .74, y + h * .24, h * .085, "#fff4c9")}` + [[.12, .16], [.3, .34], [.45, .12], [.56, .38], [.9, .44], [.2, .5]].map(([a, b]) => hrC(x + w * a, y + h * b, 1.1, "#fff")).join("") + "</g>";
+  }
   o += hrP(`M${x} ${y + h}v${-h * .3}q${w * .22} ${-h * .2} ${w * .5} ${-h * .04}t${w * .5} ${-h * .06}V${y + h}z`, "#8ccf6b", 'class="h-hill"') + hrP(`M${x} ${y + h}v${-h * .14}q${w * .3} ${-h * .12} ${w * .6} 0t${w * .4} ${-h * .02}V${y + h}z`, "#5ba83f", 'class="h-hill2"');
   if (bars) {
     o += hrR(x + w / 2 - 2, y, 4, h, "#fff") + hrR(x, y + h * .42, w, 3, "#fff");

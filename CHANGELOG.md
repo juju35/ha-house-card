@@ -3,8 +3,12 @@
 ## 1.0.0 - 2026-12-28
 
 ### Features
-- **House card**: your home cut in half, a floor and a room per area of Home Assistant, with its lamps, its shutters, its open windows and its radiators as they are, by day and by night.
-- **To see to** and **Running now**: leaks, smoke, jammed locks and openings left open; robots and media players, with a button to stop them.
+- **House card**: your home cut in half, a floor and a room per area of Home Assistant, with its shutters, its open windows and its radiators as they are, by day and by night.
+- **The lamps of each room**: their number, their kind, their brightness and their colour.
+- **What goes on, drawn in the room**: smoke, gas, leaks, locks, the electrical panel, doors and windows, air, heat, cold, damp, dry air, noise and motion.
+- **Televisions and appliances**: on or off, at work, and until when.
+- **The weather** over the house, in its windows and in the garden, with the temperature outside.
+- **To see to** and **Running now**: leaks, smoke, jammed locks and openings left open; robots, media players and appliances, with a button to stop the first two.
 - **The air of the rooms**: a haze in a room to air (CO₂, fine particles, VOC, air quality index), with its value and a line in **To see to**. The limits can be set (`thresholds`).
 - **People**: who is home and in which room, with their picture or a drawn face.
 - **Buttons**: every light off, the shutters, and your own scripts, scenes and actions.

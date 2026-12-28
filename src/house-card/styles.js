@@ -1,4 +1,8 @@
 // ── Styles ──
+import { HA_WEATHER, haAir } from "../house-art/weather.js";
+
+// The header goes on from the sky of the house, whatever the weather
+const HC_SKY_STYLES = HA_WEATHER.map((w) => `ha-card.sky-${w} { --sky: ${haAir(w, false)[0]}; } ha-card.night.sky-${w} { --sky: ${haAir(w, true)[0]}; }`).join("\n  ");
 export const HC_STYLES = `
   /* scroll-margin: the bar of Home Assistant covers the top of the page */
   :host { display: block; min-width: 0; scroll-margin-top: calc(var(--header-height, 56px) + 8px); }
@@ -18,6 +22,8 @@ export const HC_STYLES = `
     --glass: rgba(20,26,40,.9); --onglass: #f1f4f9;
   }
   ha-card.night { --onsky: #fff; --sky: #0b1a44; --grass: #357028; }
+  ${HC_SKY_STYLES}
+  ha-card.sky-storm { --onsky: #fff; }
   .amber { --k: var(--amber); } .green { --k: var(--green); } .blue { --k: var(--blue); } .violet { --k: var(--violet); }
   .cyan { --k: var(--cyan); } .grey { --k: var(--grey); } .red { --k: var(--red); }
   [hidden] { display: none !important; }
@@ -32,7 +38,9 @@ export const HC_STYLES = `
   .line { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .title { font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pill { flex: none; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--glass); color: var(--k); font-size: 13px; font-weight: 600; line-height: 24px; white-space: nowrap; }
-  .under { font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .under { display: flex; gap: 10px; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+  .under span { display: inline-flex; align-items: center; gap: 3px; }
+  .under ha-icon { --mdc-icon-size: 16px; }
 
   /* The house: its place is kept by its ratio, whatever is still loading */
   .house, .yard { position: relative; width: 100%; background: var(--sky); }
@@ -42,6 +50,7 @@ export const HC_STYLES = `
   .room::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
   .room:hover::after { box-shadow: inset 0 0 0 2px rgba(255,255,255,.9); }
   .room.at-amber::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
+  .room.at-blue::after { box-shadow: inset 0 0 0 2px var(--edge-blue); }
   .room.at-red::after { box-shadow: inset 0 0 0 3px var(--edge-red); }
   .room:focus-visible { outline: none; }
   .room:focus-visible::after, .room.loft:focus-visible::after { box-shadow: inset 0 0 0 4px var(--edge-blue); }

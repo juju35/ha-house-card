@@ -21,8 +21,8 @@ test("every room, day and night, its light on and off, its shutter and its windo
   for (const type of HC_ROOM_TYPES) {
     for (const night of [false, true]) {
       for (const on of [false, true]) {
-        for (const more of [{}, { shut: 0.5 }, { shut: 1, heat: true }, { win: true }, { haze: { kind: "stale", level: 1 } }, { haze: { kind: "dusty", level: 2 } }]) check(hmRoomPicture({ type, w: 130, h: 120, on, night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
-        check(hmOutsidePicture({ type, w: 212, h: 128, on, night }), `${type} outside`);
+        for (const more of [{}, { shut: 0.5 }, { shut: 1, heat: true }, { win: true }, { fx: { kind: "haze", tint: "stale", level: 1 } }]) check(hmRoomPicture({ type, w: 130, h: 120, lamps: [{ k: "ceiling", b: on ? 1 : 0 }], night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
+        check(hmOutsidePicture({ type, w: 212, h: 128, lamps: [{ k: "outdoor", b: on ? 1 : 0 }], night }), `${type} outside`);
       }
     }
   }
@@ -30,14 +30,14 @@ test("every room, day and night, its light on and off, its shutter and its windo
 
 test("a drawing depends on its state alone, not on the one before", () => {
   const plain = hmRoomPicture({ type: "living", w: 130, h: 120 });
-  hmRoomPicture({ type: "bedroom", w: 130, h: 120, win: true, shut: 1, on: true });
+  hmRoomPicture({ type: "bedroom", w: 130, h: 120, win: true, shut: 1, lamps: [{ k: "ceiling", b: 1 }] });
   assert.equal(hmRoomPicture({ type: "living", w: 130, h: 120 }), plain);
 });
 
 test("the shell and the yard", () => {
   const plan = hmPlan({ floors: [{ rooms: ["a", "b"] }, { under: true, rooms: ["c"] }], loft: "d", yard: { id: "e", x: 580, w: 212, h: 128 }, w: 800, x0: 96, x1: 566, rh: 136 });
   for (const night of [false, true]) {
-    for (const on of [false, true]) check(hmShellPicture(plan, { night, on, solar: on }), `shell ${night} ${on}`);
+    for (const on of [false, true]) check(hmShellPicture(plan, { night, loft: { lamps: [{ k: "pendant", b: on ? 1 : 0 }], fx: null }, solar: on }), `shell ${night} ${on}`);
     for (const count of [1, 4]) check(hmYardPicture({ count, w: 390, h: 104, night, sun: count === 1 }), "yard");
   }
 });
