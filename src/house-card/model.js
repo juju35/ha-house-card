@@ -109,6 +109,7 @@ export const hcInventory = (hass, config) => {
     watched.add(p.entity);
     if (p.room) watched.add(p.room);
   }
+  for (const a of hcList(config.actions)) if (typeof a === "string" || a?.entity) watched.add(a.entity ?? a);
   const solar = config.solar ?? Object.keys(hass.states).some((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "power" && /solar|solaire|photovolta|(^|[._])pv([._]|$)/i.test(id));
   return { rooms: list, people, loose, classed, watched, solar: !!solar };
 };
@@ -203,6 +204,8 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
   const measured = rooms.filter((r) => r.place !== "outside" && r.degrees != null);
   const lived = measured.filter((r) => r.place === "house" && r.type !== "garage");
   const inside = (lived.length ? lived : measured).map((r) => r.degrees);
+  // Kept to its shown value: a decimal nobody sees is not a change
+  for (const r of rooms) delete r.degrees;
   const shades = live(inventory.rooms.flatMap((r) => r.shades));
   see.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
   return {

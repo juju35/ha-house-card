@@ -32,6 +32,7 @@ export class HouseMiniCard extends HouseCard {
     this._open = null;
     this._mounted = "";
     this._cards = null;
+    this._roomCard = null;
     document[open ? "addEventListener" : "removeEventListener"]("click", this._outside);
     this._render();
   }

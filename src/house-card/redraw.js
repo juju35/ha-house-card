@@ -46,3 +46,22 @@ export const hcFill = (el, html) => {
   hcPatchChildren(el, t.content);
   return true;
 };
+
+/**
+ * The same for a long row of elements, one html each (`parts`): only those that changed are read again. The house has some
+ * twenty rooms, and a light changes one.
+ */
+export const hcFillParts = (el, parts) => {
+  const last = el.hcParts;
+  el.hcParts = parts;
+  if (last?.length !== parts.length) {
+    hcFill(el, parts.join(""));
+    return;
+  }
+  parts.forEach((html, i) => {
+    if (html === last[i]) return;
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    hcPatch(el.children[i], t.content.firstChild);
+  });
+};

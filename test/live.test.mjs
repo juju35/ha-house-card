@@ -169,6 +169,44 @@ live("the time goes by: one timer, only while an opening is shown, stopped when 
   assert.deepEqual(r, [true, false, true, false, true]);
 });
 
+live("the Room card hears at once from its room, once a second from the rest of the house", { setup: ROOM_CARD }, async (page) => {
+  const r = await page.evaluate(async () => {
+    $('.room[data-id="living"]').click();
+    const kid = $("room-card");
+    const out = [kid.updates];
+    for (let i = 0; i < 40; i++) set({ "sensor.solar_power": { state: String(i) } });
+    out.push(kid.updates);
+    set({ "sensor.living_humidity": { state: "46" } });
+    out.push(kid.updates);
+    set({}, { themes: { darkMode: true } });
+    out.push(kid.updates);
+    for (let i = 0; i < 40; i++) set({ "sensor.solar_power": { state: String(100 + i) } });
+    await new Promise((d) => setTimeout(d, 1100));
+    out.push(kid.updates);
+    set({ "sensor.solar_power": { state: "1" } });
+    $(".back").click();
+    return { out, late: card()._late };
+  });
+  assert.deepEqual(r, { out: [1, 1, 2, 3, 4], late: null });
+});
+
+for (const [width, wide] of [[390, false], [1200, true]]) {
+  live(`at ${width} px the house is drawn once, at its width`, { width }, async (page) => {
+    const r = await page.evaluate(async () => {
+      let draws = 0;
+      const el = document.createElement("house-card"), draw = el._draw;
+      el._draw = function () { draws++; return draw.call(this); };
+      el.setConfig({ type: "custom:house-card" });
+      el.hass = card().hass;
+      const before = draws;
+      document.getElementById("root").appendChild(el);
+      await frame();
+      return { before, draws, wide: $("ha-card").classList.contains("wide") };
+    });
+    assert.deepEqual(r, { before: 0, draws: 1, wide });
+  });
+}
+
 live("a room opens with the Room card, made once and kept while the house goes on", { setup: ROOM_CARD }, async (page) => {
   const r = await page.evaluate(async () => {
     $('.room[data-id="living"]').click();
@@ -180,7 +218,7 @@ live("a room opens with the Room card, made once and kept while the house goes o
     $(".back").click();
     return { made: window.made, updates: kid.updates, config: kid.config, same, nodes: seen.nodes, gone: !$("room-card"), kept: card()._cards.length };
   });
-  assert.deepEqual([r.made, r.updates, r.same, r.nodes, r.gone, r.kept], [1, 11, true, 0, true, 0]);
+  assert.deepEqual([r.made, r.updates, r.same, r.nodes, r.gone, r.kept], [1, 1, true, 0, true, 0]);
   assert.equal(r.config.embedded, true);
   assert.equal(r.config.area, "living");
 });
@@ -291,4 +329,23 @@ live("the editor writes only what differs from the defaults, and keeps the optio
   }, PEOPLE);
   assert.deepEqual(r.out, { type: "custom:house-card", people: [PEOPLE[2], PEOPLE[0]], rooms: { kitchen: { order: 1 } }, solar: false });
   assert.ok(!r.labels.some((l) => l.startsWith("ed_")));
+});
+
+live("a room renamed, hidden or moved: the house follows, no room left in the place of another", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const names = () => [...card().shadowRoot.querySelectorAll(".room")].map((b) => [b.dataset.id, b.querySelector(".what span").textContent]);
+    const out = [];
+    for (const rooms of [{ kitchen: { order: 2 }, living: { order: 1 } }, { kitchen: { name: "Galley" } }, { kitchen: { hidden: true } }, { terrace: { hidden: true } }, {}]) {
+      card().setConfig({ type: "custom:house-card", rooms });
+      out.push(names());
+    }
+    return out;
+  });
+  const ids = (list) => list.map(([id]) => id);
+  assert.ok(ids(r[0]).indexOf("living") < ids(r[0]).indexOf("kitchen"));
+  assert.equal(r[1].find(([id]) => id === "kitchen")[1], "Galley");
+  assert.ok(!ids(r[2]).includes("kitchen") && ids(r[2]).length === 8);
+  assert.ok(!ids(r[3]).includes("terrace"));
+  assert.deepEqual(r[4].find(([id]) => id === "kitchen"), ["kitchen", "Kitchen"]);
+  for (const list of r) assert.equal(new Set(ids(list)).size, list.length);
 });
