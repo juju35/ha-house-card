@@ -64,3 +64,17 @@ jobs:
         run: |
           file=$(node -p "require('./hacs.json').filename")
           test -f "dist/$file" || { echo "dist/$file not built"; exit 1; }
+
+      # The card and its editor in the engine of Safari. Without its browser every test would be skipped, and the job
+      # green for nothing.
+      - name: Install WebKit
+        timeout-minutes: 10
+        run: npx playwright install --with-deps webkit
+
+      - name: Live tests in WebKit
+        env:
+          BROWSER: webkit
+        run: |
+          node --test --test-reporter=tap test/live.test.mjs | tee live.tap
+          ! grep -q "# SKIP" live.tap
+        shell: bash

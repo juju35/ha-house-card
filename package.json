@@ -15,7 +15,7 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs && node --check dist/ha-house-card.js",
     "test": "node --test test/*.test.mjs",
-    "screenshots": "npm run build && node scripts/screenshots/house.mjs"
+    "screenshots": "npm run build && node scripts/screenshots/house.mjs && node scripts/screenshots/animation.mjs"
   },
   "license": "MIT",
   "devDependencies": {

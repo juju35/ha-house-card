@@ -84,7 +84,7 @@ test("the places of each room: within its picture, apart, and the pieces they re
     for (const i of [...drop, ...windows, ...doors].flatMap((s) => s.drop ?? s)) assert.ok(art[i], `${type}: piece ${i}`);
     const { placed, more } = haPlaced(type, [...windows.map(() => o("window")), ...doors.map(() => o("entry"))]);
     assert.equal(more, 0, type);
-    for (const p of placed) assert.ok(p.x >= k.x && p.x + p.w <= k.x + k.w && p.y + p.h <= 280, `${type}: ${p.t} at ${p.x}`);
+    for (const p of placed) assert.ok(p.x >= k.x && p.x + p.w <= k.x + k.w + (p.extra || 0) && p.y + p.h <= 280, `${type}: ${p.t} at ${p.x}`);
     const seen = placed.filter((p) => p.t === "window").sort((a, b) => a.x - b.x);
     for (let i = 1; i < seen.length; i++) assert.ok(seen[i - 1].x + seen[i - 1].w < seen[i].x, `${type}: two windows overlap`);
   }

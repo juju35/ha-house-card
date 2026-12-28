@@ -324,6 +324,8 @@ entities:
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-openings.png" alt="Several windows and doors in a room, their shutters, the fans" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-openings-dark.png" alt="Several windows and doors in a room, their shutters, the fans, dark theme" width="260">
 
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-fans.gif" alt="The ceiling fan and the standing fan of a bedroom turning" width="400"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-fans-dark.gif" alt="The ceiling fan and the standing fan of a bedroom turning, by night" width="400">
+
 ### The rooms in the visual editor
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-editor.png" alt="The openings of a room, each with its kind to correct" width="300"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-editor-dark.png" alt="The openings of a room, each with its kind to correct, dark theme" width="300">

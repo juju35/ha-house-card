@@ -7,7 +7,7 @@ const haBlades = hrN(3).map((i) => `<path transform="rotate(${i * 120})" d="M0 -
 const haWind = (x, y) => hrL(`M${x} ${y}q14 -9 28 0t28 0M${x + 6} ${y + 16}q14 -9 28 0t24 0M${x} ${y + 32}q14 -9 28 0t28 0`, "#fff", 4, 'opacity=".9"');
 
 /** In a picture that shows one at work, unless it has to stay still: a picture does not know what the device asks for. */
-export const HA_FAN_STYLE = `<style>.ha-turn{animation:ha-turn 1.1s linear infinite}.ha-spin{animation:ha-spin .9s ease-in-out infinite alternate}@keyframes ha-turn{to{transform:rotate(360deg)}}@keyframes ha-spin{to{transform:scaleX(.35)}}</style>`;
+export const HA_FAN_STYLE = `<style>.ha-turn{animation:ha-turn 1.2s linear infinite}.ha-spin{animation:ha-spin .6s ease-in-out infinite alternate}@keyframes ha-turn{to{transform:rotate(360deg)}}@keyframes ha-spin{to{transform:scaleX(.35)}}</style>`;
 
 const HA_FAN_ART = {
   // `top`: the ceiling, `y`: where it hangs

@@ -6,14 +6,14 @@ import { hrR, hrT } from "./house-kit.js";
 
 const haTo = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const haWin = (x, y, w, h, drop = []) => ({ x, y, w, h, drop });
-/** A place on the floor, by its middle. `front`: before the furniture, where a door would be hidden. */
+/** A place on the floor, by its middle. `extra`: how much wider the picture gets for it, in a room without a free wall. */
 const haWay = (x, w, drop = [], more = {}) => ({ x, w, drop, ...more });
 // `windows` and `doors`: in the order they are taken; `pair`: the windows of a room with several, instead; `behind`: the first pieces of the
 // drawing, which are its wall
 export const HA_WALLS_OF = {
   living: { windows: [haWin(88, 20, 196, 96, haTo(0, 3))], pair: [haWin(30, 28, 76, 88, haTo(0, 3)), haWin(158, 28, 76, 88, haTo(0, 3))], doors: [haWay(404, 96), haWay(508, 60, [34, 35])] },
   lounge: { windows: [haWin(19, 70, 74, 74, [0]), haWin(362, 78, 84, 78, [8, 9]), haWin(136, 70, 74, 74)], doors: [haWay(256, 74)] },
-  kitchen: { behind: 1, windows: [haWin(40, 24, 110, 86, haTo(46, 53)), haWin(222, 24, 66, 86, haTo(46, 53))], doors: [haWay(456, 60, [...haTo(43, 45), 54, 55, 76, 77, 78], { front: true })] },
+  kitchen: { behind: 1, windows: [haWin(40, 24, 110, 86, haTo(46, 53)), haWin(222, 24, 66, 86, haTo(46, 53))], doors: [haWay(656, 92, [], { extra: 104 })] },
   dining: { windows: [haWin(37, 74, 68, 86, haTo(0, 3)), haWin(206, 70, 78, 82, [13])], doors: [haWay(402, 92, [14])] },
   office: { windows: [haWin(376, 58, 86, 82, haTo(1, 9)), haWin(560, 58, 82, 82)], doors: [haWay(736, 72)] },
   games: { behind: 1, windows: [haWin(212, 66, 84, 82), haWin(374, 52, 78, 78, haTo(25, 32))], doors: [haWay(146, 68)] },
@@ -67,11 +67,14 @@ export const haPlaced = (type, openings) => {
     rest.filter((o) => taken[kind].includes(o)).forEach((o, i) => {
       const spot = spots[i];
       if (kind === "windows") placed.push({ ...spot, ...o, t: haTall(o.t) ? "window" : o.t });
-      else placed.push(haTall(o.t) ? { ...haStand(o.t, spot), ...o } : { ...spot, x: spot.x - Math.min(spot.w, 74) / 2, y: 74, w: Math.min(spot.w, 74), h: 84, front: false, ...o });
+      else placed.push(haTall(o.t) ? { ...haStand(o.t, spot), ...o } : { ...spot, x: spot.x - Math.min(spot.w, 74) / 2, y: 74, w: Math.min(spot.w, 74), h: 84, ...o });
     });
   }
   return { placed, more };
 };
+
+/** How much wider the picture of a room gets for its openings. */
+export const haWider = (type, openings) => haPlaced(type, openings).placed.find((o) => o.extra)?.extra || 0;
 
 /** The drawing of a room with its own openings, and without the pieces of `drop`. */
 export const haDressed = (type, draw, openings, drop = []) => {
@@ -83,9 +86,7 @@ export const haDressed = (type, draw, openings, drop = []) => {
     const out = new Set([...drop, ...placed.flatMap((o) => o.drop)]);
     const keep = (from, to) => art.slice(from, to).filter((_, i) => !out.has(from + i));
     const behind = HA_WALLS_OF[type]?.behind || 0;
-    const drawn = placed.map((o) => ({ front: o.front, art: haOpening(o) }));
-    const layer = (front) => drawn.filter((o) => !!o.front === front).flatMap((o) => o.art);
-    a(...keep(0, behind), ...layer(false), ...keep(behind), ...layer(true));
+    a(...keep(0, behind), ...placed.flatMap(haOpening), ...keep(behind));
     const last = placed.at(-1);
     if (more) a(hrR(last.x + last.w - 14, last.y - 4, 44, 26, "#1c2636", 13, 'opacity=".88"') + hrT(last.x + last.w + 8, last.y + 15, `+${more}`, 17, "#fff"));
   };
