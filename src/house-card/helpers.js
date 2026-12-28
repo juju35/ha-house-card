@@ -3,7 +3,7 @@
 export const hcLang = (i18n, hass, config) => {
   const l = config?.language || hass?.locale?.language || hass?.language || "en";
   const base = l.split("-")[0];
-  return i18n[l] ? l : i18n[base] ? base : "en";
+  return Object.hasOwn(i18n, l) ? l : Object.hasOwn(i18n, base) ? base : "en";
 };
 
 export const hcT = (i18n, lang, key, vars = {}) => (i18n[lang]?.[key] ?? i18n.en[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
@@ -21,6 +21,9 @@ export const hcEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => HC_ESCAPE
 
 // For matching names: lower case, the separators of an entity ID as spaces
 export const hcFolded = (s) => String(s || "").toLowerCase().replace(/[._-]+/g, " ");
+
+// The same without its accents
+export const hcPlain = (s) => hcFolded(s).normalize("NFD").replace(/\p{M}/gu, "");
 
 export const hcList = (v) => (Array.isArray(v) ? v : v == null || v === "" ? [] : [v]);
 
@@ -40,7 +43,8 @@ const hcFormat = (lang, options) => {
   if (!HC_FORMATS.has(key)) HC_FORMATS.set(key, new Intl.NumberFormat(lang, options));
   return HC_FORMATS.get(key);
 };
-export const hcNumber = (n, lang, digits = 1) => hcFormat(lang, { maximumFractionDigits: digits }).format(n);
+// `+ 0`: -0.3 rounds to minus zero, shown "-0"
+export const hcNumber = (n, lang, digits = 1) => hcFormat(lang, { maximumFractionDigits: digits }).format(Math.round(n * 10 ** digits) / 10 ** digits + 0);
 
 // A time gone by as it is shown, to the minute: "38 min", "2 h", "3 d".
 export const hcDuration = (ms, lang) => {

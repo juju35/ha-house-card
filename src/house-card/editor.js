@@ -95,7 +95,7 @@ export class HouseCardEditor extends HTMLElement {
     const kept = Object.entries(rooms).map(([id, room]) => [id, Object.fromEntries(Object.entries(room).filter(([k, v]) => v !== "auto" && v !== "" && v != null && (v !== false || k === "card")))]);
     config.rooms = Object.fromEntries(kept.filter(([, room]) => Object.keys(room).length));
     const others = Object.entries(this._config.entities || {}).filter(([, v]) => !hcHidden(v));
-    config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, "hidden"])) };
+    config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, hcHidden(this._config.entities?.[id]) ? this._config.entities[id] : "hidden"])) };
     for (const k of ["rooms", "entities"]) if (!Object.keys(config[k]).length) delete config[k];
     if (config.people) config.people = config.people.map((id) => hcList(this._config.people).find((p) => p?.entity === id) ?? id);
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";

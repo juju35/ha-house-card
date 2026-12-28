@@ -422,3 +422,66 @@ live("a slow change of colour, a player that advances, a machine that counts dow
   assert.equal(r.nodes, 0);
   assert.equal(r.texts, 0);
 });
+
+live("a line that goes from the lists does not move what is read under the card, in a browser that does not hold it", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const root = document.getElementById("root");
+    const under = document.createElement("div");
+    under.style.height = "4000px";
+    root.after(under);
+    Object.getPrototypeOf(customElements.get("house-card")).anchored = false;
+    const moved = async (y, change) => {
+      scrollTo(0, y);
+      await frame();
+      const [before, height] = [under.getBoundingClientRect().top, card().offsetHeight];
+      set(change);
+      await frame();
+      return [Math.round(under.getBoundingClientRect().top - before), card().offsetHeight !== height];
+    };
+    const past = card().getBoundingClientRect().bottom + 300;
+    const gone = await moved(past, { "media_player.tv": { state: "off" } });
+    const back = await moved(past, { "media_player.tv": { state: "playing" } });
+    scrollTo(0, 0);
+    await frame();
+    set({ "media_player.tv": { state: "off" } });
+    await frame();
+    return { gone, back, seen: scrollY };
+  });
+  assert.deepEqual(r, { gone: [0, true], back: [0, true], seen: 0 });
+});
+
+live("the focus goes back to the room that closes", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    $('.room[data-id="kids"]').click();
+    const inside = card().shadowRoot.activeElement.className;
+    $(".back").click();
+    return [inside, card().shadowRoot.activeElement.dataset.id];
+  });
+  assert.deepEqual(r, ["back", "kids"]);
+});
+
+live("a card of the config whose code comes late is made again, once", { config: { rooms: { kids: { cards: [{ type: "custom:late" }] } } }, setup: `window.loadCardHelpers = async () => ({ createCardElement: () => { window.tries = (window.tries || 0) + 1; return document.createElement(window.tries > 1 ? "b" : "i"); } });` }, async (page) => {
+  const r = await page.evaluate(async () => {
+    $('.room[data-id="kids"]').click();
+    await frame();
+    $(".extra i").dispatchEvent(new CustomEvent("ll-rebuild", { bubbles: true, composed: true }));
+    await frame();
+    set({ "light.kids": { state: "on" } });
+    return [$(".extra").innerHTML, window.tries, !!$(".extra b").hass];
+  });
+  assert.deepEqual(r, ["<b></b>", 2, true]);
+});
+
+live("the editor keeps the options of a hidden entity", { setup: `${FIELDS}customElements.define("ha-form", class extends HTMLElement {});` }, async (page) => {
+  const r = await page.evaluate(() => {
+    const el = document.createElement("house-card-editor");
+    let out;
+    el.addEventListener("config-changed", (ev) => { out = ev.detail.config; });
+    el.setConfig({ type: "custom:house-card", entities: { "light.a": { as: "light", hidden: true }, "light.b": "hidden" } });
+    el.hass = card().hass;
+    const form = el.querySelector("ha-form");
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, title: "Home" } } }));
+    return out.entities;
+  });
+  assert.deepEqual(r, { "light.a": { as: "light", hidden: true }, "light.b": "hidden" });
+});

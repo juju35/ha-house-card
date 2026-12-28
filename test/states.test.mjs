@@ -9,7 +9,8 @@ import { HA_WEATHER } from "../src/house-art/weather.js";
 import { hcAppliance, hcAtWork } from "../src/house-card/appliances.js";
 import { hcGlow, hcLampKind } from "../src/house-card/lamp-kinds.js";
 import { hcLayout } from "../src/house-card/layout.js";
-import { hcRead } from "../src/house-card/model.js";
+import { HC_LOOKS, hcFace } from "../src/house-card/people.js";
+import { hcChanged, hcRead } from "../src/house-card/model.js";
 import { HC_ROOM_TYPES } from "../src/house-card/room-types.js";
 import { makeHass, now, read, update } from "./home.mjs";
 
@@ -164,4 +165,46 @@ test("the weather: what it looks like, with its temperature; a chosen entity, or
   assert.equal(sky("rainy").temp, "14°");
   assert.equal(sky("rainy", { weather: false }), null);
   assert.equal(sky("unavailable"), null);
+});
+
+test("the shutters button never moves a door nor a gate, even without a class", () => {
+  const shade = (name) => read(put(makeHass({ quiet: true }), "cover.x", "closed", { friendly_name: name })).shades.includes("cover.x");
+  for (const name of ["Garage roller shutter door", "Storeroom Door", "Store room", "Porte rideau garage", "Portail volet", "Gate shutter", "Rolladen Tor"]) assert.equal(shade(name), false, name);
+  for (const name of ["Volet salon", "Store banne", "Volet porte-fenêtre", "Patio door blind", "Rideau", "Rollladen Küche"]) assert.equal(shade(name), true, name);
+});
+
+test("a cellar has its temperature, not that of the wine nor of the fridge in it", () => {
+  const at = (name) => {
+    const h = makeHass({ quiet: true });
+    h.areas.cellar = { area_id: "cellar", name: "Cave", floor_id: null };
+    return room(read(put(h, "sensor.x", "13", { device_class: "temperature", friendly_name: name }, "cellar")), "cellar")?.temp ?? null;
+  };
+  assert.deepEqual(["Cave Température", "Cave à vin Température", "Cave Congélateur"].map(at), ["13°", null, null]);
+});
+
+test("no minus zero, no unknown word that breaks the card", () => {
+  assert.equal(read(update(makeHass(), { "weather.home": { attributes: { temperature: -0.3 } } })).weather.temp, "0°");
+  assert.ok(read(makeHass(), { entities: { "light.kitchen": { as: "constructor" } } }).rooms.length);
+});
+
+test("a group of lights: its hidden lamps stay out, and it is counted again when its lamps change", () => {
+  let h = put(makeHass({ quiet: true }), "light.group", "on", { entity_id: ["light.a", "light.b"] });
+  h = update(h, { "light.a": { state: "on", attributes: {} }, "light.b": { state: "on", attributes: {} } });
+  assert.equal(room(read(h, { entities: { "light.b": "hidden" } }), "kids").lamps.length, 2);
+  const { inventory } = read(h);
+  assert.equal(hcChanged(inventory, h.states, update(h, { "light.group": { attributes: { brightness: 3 } } }).states), "states");
+  assert.equal(hcChanged(inventory, h.states, update(h, { "light.group": { attributes: { entity_id: ["light.a"] } } }).states), "inventory");
+});
+
+test("a weather that comes after the card is found", () => {
+  const h = makeHass();
+  h.entities["weather.home"] = { entity_id: "weather.home" };
+  const { "weather.home": later, ...states } = h.states;
+  const { inventory } = read({ ...h, states });
+  assert.equal(inventory.weather, null);
+  assert.equal(hcChanged(inventory, states, { ...states, "weather.home": later }), "inventory");
+});
+
+test("the drawn faces have their eyes: nothing but SVG elements", () => {
+  for (const look of HC_LOOKS) assert.deepEqual([...new Set([...hcFace(look).matchAll(/<([a-zA-Z]+)/g)].map((m) => m[1]))].filter((n) => !["svg", "rect", "path", "circle", "ellipse"].includes(n)), [], look);
 });

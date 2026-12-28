@@ -2,7 +2,7 @@
 // Its icon says it, else its name in the languages of the card; a light that says nothing hangs from the ceiling, or
 // stands outside. `entities.<id>.lamp` corrects it.
 import { HA_LAMPS } from "../house-art/lamps.js";
-import { hcFolded } from "./helpers.js";
+import { hcPlain } from "./helpers.js";
 
 export const HC_LAMPS = HA_LAMPS;
 const HC_LAMP_ICONS = [
@@ -31,7 +31,7 @@ const HC_LAMP_NAMES = [
 ];
 export const hcLampKind = ({ name, icon, outside, wanted }) => {
   if (HA_LAMPS.includes(wanted)) return wanted;
-  const words = hcFolded(name).normalize("NFD").replace(/\p{M}/gu, "");
+  const words = hcPlain(name);
   const found = (icon && HC_LAMP_ICONS.find(([re]) => re.test(icon))) || HC_LAMP_NAMES.find(([re]) => re.test(words));
   if (!found) return outside ? "outdoor" : "ceiling";
   // A bedside lamp on the lawn is a lamp outside

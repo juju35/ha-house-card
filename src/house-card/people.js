@@ -8,7 +8,7 @@ const hcMix = (a, b, t) => {
   return `#${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, "0")).join("")}`;
 };
 const HC_EYES = "#3b2720";
-const hcOval = (x, y, rx, ry, f, e = "") => `<hcOval cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${e}/>`;
+const hcOval = (x, y, rx, ry, f, e = "") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${e}/>`;
 const hcLine = (d, c, w, e) => hcShape(d, "none", c, w, e);
 const hcBoth = (draw) => draw(-1) + draw(1);
 

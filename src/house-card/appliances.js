@@ -1,7 +1,7 @@
 // ── The appliances ──
 // Home Assistant has no kind of entity for them: they are known by the name of their device, and at work by the state of
 // their sensor (the word differs with the maker), or by the power they draw.
-import { hcFolded } from "./helpers.js";
+import { hcFolded, hcPlain } from "./helpers.js";
 
 export const HC_APPLIANCES = {
   washer: { icon: "mdi:washing-machine", re: /wash(er|ing machine)|lave linge|machine a laver|waschmaschine|lavatrice|lavadora|wasmachine|maquina de lavar roupa|pralk|vaskemaskine|tvattmaskin|mosogep|prack|pralni|masina de spalat|стиральн|пральн|перальн|πλυντηριο ρουχων/ },
@@ -16,7 +16,7 @@ export const HC_APPLIANCES = {
 // Tested in this order: a dishwasher is not a washer
 const HC_ORDER = ["dishwasher", "dryer", "washer", "microwave", "hob", "oven", "coffee", "fridge"];
 export const hcAppliance = (...names) => {
-  const words = names.map((n) => hcFolded(n).normalize("NFD").replace(/\p{M}/gu, "")).join(" ");
+  const words = names.map(hcPlain).join(" ");
   return HC_ORDER.find((k) => HC_APPLIANCES[k].re.test(words)) || null;
 };
 

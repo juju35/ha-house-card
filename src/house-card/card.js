@@ -27,6 +27,7 @@ export class HouseCard extends HTMLElement {
   static i18n = HC_I18N;
   static tag = "house-card";
   static defaults = HC_DEFAULTS;
+  static anchored = globalThis.CSS?.supports?.("overflow-anchor", "auto") ?? true;
 
   static getStubConfig() {
     return {};
@@ -201,10 +202,20 @@ export class HouseCard extends HTMLElement {
     hcFill(el.actions, c.show_actions === false ? "" : this._actions(m));
     hcHide(el.actions, c.show_actions === false);
     const room = this._open && m.rooms.find((r) => r.id === this._open);
-    hcFill(el.lists, room || c.show_lists === false ? "" : this._lists(m));
+    this._steady(el.lists, room || c.show_lists === false ? "" : this._lists(m));
     hcFill(el.about, room ? this._about(m, room) : "");
     hcHide(el.sheet, !room);
     this._mount(room);
+  }
+
+  // A line of the lists comes or goes while the page is read under the card: what is read must not move. Browsers hold it
+  // themselves (overflow-anchor), but not every Safari: there the page is moved by as much, when the card is above it.
+  _steady(el, html) {
+    if (HouseCard.anchored || el.hcHtml === html || this.getBoundingClientRect().bottom > 0) return hcFill(el, html);
+    const before = this.offsetHeight;
+    hcFill(el, html);
+    const moved = this.offsetHeight - before;
+    if (moved) window.scrollBy(0, moved);
   }
 
   _status(m) {
@@ -358,8 +369,20 @@ export class HouseCard extends HTMLElement {
       Promise.resolve(window.loadCardHelpers?.()).then((helpers) => {
         // The room was closed, or another opened, meanwhile
         if (!helpers || this._mounted !== key) return;
-        this._keep(helpers.createCardElement(config), slot);
-      });
+        // A card whose code comes late asks to be made again
+        const make = () => {
+          const el = helpers.createCardElement(config);
+          el.addEventListener("ll-rebuild", (ev) => {
+            ev.stopPropagation();
+            if (this._mounted !== key) return;
+            this._cards = this._cards.filter((c) => c !== el);
+            slot.replaceChildren();
+            make();
+          }, { once: true });
+          this._keep(el, slot);
+        };
+        make();
+      }).catch((err) => console.error("ha-house-card: a card of the room failed:", err.message));
     });
   }
 
@@ -439,9 +462,12 @@ export class HouseCard extends HTMLElement {
   // On a phone the room takes the place of the house: when the top of the card is above the screen, it is brought back,
   // or the room would open on its middle. Only then, and only on a press: an update never moves the page.
   _go(id) {
+    const left = this._open;
     this._show(id);
     if (!this._wide && this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
-    this.shadowRoot.querySelector(id ? ".back" : ".room")?.focus({ preventScroll: true });
+    // The focus goes in the room, then back to it
+    const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
+    to?.focus({ preventScroll: true });
   }
 
   // The buttons of the config: an entity (a script, a scene…) or an action.
