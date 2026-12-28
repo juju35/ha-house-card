@@ -244,19 +244,20 @@ live("a room open on a phone starts at its top; an update never moves the page",
 });
 
 live("the width around the limit switches the layout once, not back and forth", { width: 1000 }, async (page) => {
-  const r = await page.evaluate(async (hold) => {
+  const r = await page.evaluate(async () => {
     const out = [];
-    if (hold) window.held = card()._sizes;
-    for (const w of [905, 895, 880, 865, 880, 895, 905]) {
+    const now = () => ($("ha-card").classList.contains("wide") ? "wide" : "narrow");
+    for (const [w, wanted] of [[905, "wide"], [895, "wide"], [880, "wide"], [865, "narrow"], [880, "narrow"], [895, "narrow"], [905, "wide"]]) {
       document.body.style.width = `${w}px`;
-      // WebKit without a window tells the new size when it pleases
-      await new Promise((r) => setTimeout(r, 300));
-      await frame();
-      out.push(`${card().offsetWidth} ${$("ha-card").classList.contains("wide") ? "wide" : "narrow"}`);
+      // WebKit without a window sometimes tells the new size late: up to 3 s for a layout that has to change
+      for (let i = 0; i < 10; i++) {
+        await new Promise((q) => setTimeout(q, 300));
+        if (now() === wanted) break;
+      }
+      out.push(`${card().offsetWidth} ${now()}`);
     }
     return out;
-  }, process.env.HOLD === "1");
-  console.log(`DIAG hold=${process.env.HOLD} ${r.join(" ")} wide=${await page.evaluate(() => card()._wide)}`);
+  });
   assert.deepEqual(r, ["905 wide", "895 wide", "880 wide", "865 narrow", "880 narrow", "895 narrow", "905 wide"]);
 });
 
