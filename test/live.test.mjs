@@ -770,3 +770,28 @@ live("every card but the mower's draws the room it is told, a neutral one, or no
   assert.deepEqual(r.scene.types, ["climate-air-fan", "cover", "heating", "opening", "smartlock"]);
   assert.deepEqual([r.scene.dress, r.neutral.dress, r.none.dress], [["living,"], ["none,"], [",false"]]);
 });
+
+for (let turn = 0; turn < 6; turn++)
+  live(`DIAG ${turn}`, { width: 1000 }, async (page) => {
+    const r = await page.evaluate(async () => {
+      const log = [];
+      const t0 = performance.now();
+      const say = (x) => log.push(`${Math.round(performance.now() - t0)}:${x}`);
+      const el = card(), sized = el._sized, render = el._render;
+      el._sized = function (w) { say(`sized${w}/${this._wide}`); return sized.call(this, w); };
+      el._render = function () { say(`render/${this._wide}`); return render.call(this); };
+      const mine = new ResizeObserver((e) => say(`mine${e.at(-1).contentRect.width}`));
+      mine.observe(el);
+      let frames = 0;
+      const count = () => { frames++; requestAnimationFrame(count); };
+      count();
+      for (const w of [905, 895, 880, 865, 880, 895, 905]) {
+        document.body.style.width = `${w}px`;
+        say(`set${w}`);
+        await new Promise((q) => setTimeout(q, 300));
+        say(`${el.offsetWidth}/${$("ha-card").classList.contains("wide")}/f${frames}/${document.visibilityState}`);
+      }
+      return log;
+    });
+    console.log(`DIAG ${turn} ${r.join(" ")}`);
+  });
