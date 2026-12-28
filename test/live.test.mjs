@@ -991,3 +991,28 @@ live("a wet-dry vacuum, a diagnostic sensor and no more, is among the robots", {
   assert.deepEqual([r.rest, r.work, r.dock], [false, true, false]);
   assert.deepEqual(r.cards, [{ type: "custom:vacuum-mini-card", device: "f25", title: "F25 Ultra", illustration: false }]);
 });
+const TALL = { config: { house_style: "apartment" }, width: 1000 };
+live("on a computer, the building loses its other floors when they push the card out of the screen, and has them back", { ...TALL, height: 640 }, async (page) => {
+  const read = () =>
+    page.evaluate(async () => {
+      await frame();
+      await frame();
+      const at = (s) => $(s).getBoundingClientRect();
+      return { house: at(".house").height, room: at(".room").height, home: at(".home").bottom, beside: at(".people").left > at(".home").right - 1 && at(".actions").top >= at(".people").bottom - 1 };
+    });
+  const short = await read();
+  await page.setViewportSize({ width: 1032, height: 1400 });
+  const full = await read();
+  await page.setViewportSize({ width: 1032, height: 640 });
+  const again = await read();
+  assert.ok(short.house < full.house - 100, `${short.house} / ${full.house}`);
+  assert.ok(Math.abs(short.room - full.room) < 1, "the rooms keep their size");
+  assert.equal(again.house, short.house);
+  assert.ok(short.beside && full.beside, "the people, then the buttons, beside the house");
+});
+live("on a phone the people and the buttons stay between the house and the lists, and leave with it when a room is open", { config: { house_style: "apartment" }, height: 500 }, async (page) => {
+  const order = await page.evaluate(() => [".house", ".people", ".actions", ".lists"].map((s) => $(s).getBoundingClientRect().top));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  await page.evaluate(() => $('.room[data-id="living"]').click());
+  assert.deepEqual(await page.evaluate(() => [".home", ".people", ".actions"].map((s) => getComputedStyle($(s)).display)), ["none", "none", "none"]);
+});

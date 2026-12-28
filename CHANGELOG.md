@@ -4,6 +4,7 @@
 
 ### Features
 - **Wet-dry vacuums** (Roborock F25, Dyad…): they have no vacuum entity in Home Assistant, only sensors. Their state now places them in the devices of their room, with the Vacuum card when it is installed, and among what is running while they wash or clean themselves.
+- **The whole card on the screen of a computer**: the people and the buttons go beside the house, at the bottom of the column, and the apartment building loses the floors of its neighbours when they would push the rest out of the screen. The rooms keep their size, and the floors are back on a taller screen.
 
 ## 1.6.0 - 2026-12-28
 

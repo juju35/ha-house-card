@@ -60,13 +60,13 @@ export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = fals
 /**
  * Where everything stands, without drawing it: `look` the kind of house; `floors` from top to bottom, `{ under, rooms: [id] }`; `loft` the id of the
  * attic, under the roof; `w`, `x0`, `x1` the width of the picture and the outside of the walls, `rh` the height of a level;
- * `yard` the place beside the house, `{ id, x, w, h }`. The places are in percents of the picture, `pw` and `ph` their size in it.
+ * `yard` the place beside the house, `{ id, x, w, h }`; `short` a building without its other floors. The places are in percents of the picture, `pw` and `ph` their size in it.
  */
-export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x0, x1, rh }) => {
+export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x0, x1, rh, short = false }) => {
   const placed = (boxes, height) => boxes.map((b) => ({ id: b.id, loft: !!b.loft, yard: !!b.yard, pw: haR(b.w), ph: haR(b.h), left: (b.x / w) * 100, top: (b.y / height) * 100, width: (b.w / w) * 100, height: (b.h / height) * 100 }));
   const beside = (grass) => (yard ? [{ id: yard.id, yard: true, x: yard.x, y: grass - yard.h + 6, w: yard.w, h: yard.h }] : []);
   if (look !== "juju35") {
-    const { boxes, ...rest } = haLookPlan({ look, floors, x0, x1, rh });
+    const { boxes, ...rest } = haLookPlan({ look, floors, x0, x1, rh, short });
     return { ...rest, look, w, x0, x1, beside: !!yard, ratio: w / rest.height, places: placed([...boxes, ...beside(rest.grass)], rest.height) };
   }
   const bw = x1 - x0;
