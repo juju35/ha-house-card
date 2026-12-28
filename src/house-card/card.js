@@ -13,7 +13,7 @@ import { ccCarKey } from "./catalogue.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
 import { hcBell, hcViewBar, hcViewList } from "./view-parts.js";
-import { hcCable, hcHouseOver, hcYardOver } from "./signs-art.js";
+import { hcCable, hcCamera, hcHouseOver, hcYardOver } from "./signs-art.js";
 import { HcFeeds } from "./feeds.js";
 import { HC_VIEWS, hcViewRead } from "./views.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
@@ -72,7 +72,7 @@ export class HouseCard extends HTMLElement {
     const h = this._hass;
     if (!this._config || !h) return false;
     if (!before || !this._inventory) return true;
-    if (["entities", "devices", "areas", "floors"].some((k) => before[k] !== h[k])) {
+    if (["entities", "devices", "areas", "floors", "panels"].some((k) => before[k] !== h[k])) {
       this._inventory = null;
       return true;
     }
@@ -182,7 +182,13 @@ export class HouseCard extends HTMLElement {
       this._layouts = {};
     }
     const t = (key, vars) => this._t(key, vars);
-    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now() });
+    const { family } = this._inventory.views.found || {};
+    if (family) {
+      this._feeds ||= new HcFeeds(() => this.isConnected && this._render());
+      this._feeds.know(h);
+    }
+    this._inventory.family = family && this._feeds.familyIds;
+    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now(), family: family && this._feeds.family });
     if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
@@ -204,7 +210,7 @@ export class HouseCard extends HTMLElement {
   // What the view follows, only while it is shown
   _listen(t, now) {
     if (!this._view && !this._feeds) return;
-    this._feeds ||= new HcFeeds(() => this.isConnected && this._view && this._render());
+    this._feeds ||= new HcFeeds(() => this.isConnected && this._render());
     const degrees = (test) => this._inventory.rooms.filter(test).flatMap((r) => r.temperatures.slice(0, 1));
     this._feeds.follow(this._view, this._hass, { t, now, lang: this._lang, inside: degrees((r) => r.place === "house" && r.type !== "garage"), outside: degrees((r) => r.place === "outside") });
   }
@@ -317,11 +323,17 @@ export class HouseCard extends HTMLElement {
     }
     const shell = (src) => `<img class="shell" alt="" src="${src}">`;
     const boxes = [...this._el.scene.children];
-    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length })]);
+    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), this._coming(m, !yards.length)]);
     yards.forEach(({ w, h, ids }, i) => {
       const width = 100 / ids.length;
-      hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs)]);
+      hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs), this._coming(m, !i)]);
     });
+  }
+
+  // Those away, on their way or not: outside, in the view of the family. On a phone in the first row under the house.
+  _coming(m, here) {
+    const list = here ? m.people.filter((p) => m.view?.coming?.includes(p.id)) : [];
+    return `<div class="coming"${list.length ? "" : " hidden"}>${list.map((p) => `<span>${this._face(p)}<span><b>${hcEsc(p.name)}</b>${hcEsc(p.place)}</span></span>`).join("")}</div>`;
   }
 
   // What a room says: of the house, or of the view shown.
@@ -337,12 +349,13 @@ export class HouseCard extends HTMLElement {
 
   _room(m, r, p) {
     const says = this._says(m, r);
-    const here = m.view ? [] : m.people.filter((q) => q.room === r.id);
+    const here = m.view && !["family", "security"].includes(m.view.id) ? [] : m.people.filter((q) => q.room === r.id);
     const label = [r.name, says.value, says.alert?.text, says.chip?.text, r.lit.length ? this._tn("lights_on", r.lit.length) : "", ...here.map((q) => q.name)].filter(Boolean).join(", ");
     const at = [p.left, p.top, p.width, p.height].map((v) => v.toFixed(3));
     const { alert, chip } = says;
     const cable = r.parked?.how === "charging" && !p.loft && !p.yard ? hcCable(r.type, p.pw, p.ph, r.openings) : "";
-    return `<button class="room${p.loft ? " loft" : ""}${alert ? ` at-${alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}${says.wash && !p.loft && !p.yard ? `<span class="wash ${says.wash}"></span>` : ""}${cable}<span class="tag ${alert?.level ?? says.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${says.value ? `<i${says.level && !alert ? ' class="said"' : ""}>${hcEsc(says.value)}</i>` : ""}</span>${alert ? `<b>${hcEsc(this._wide ? alert.text : alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${chip && !p.loft ? `<span class="chip ${chip.level}${chip.text ? " said" : ""}">${hcIcon(chip.icon)}${chip.text ? `<b>${hcEsc(chip.text)}</b>` : ""}</span>` : ""}</button>`;
+    const camera = p.yard && m.view?.says[r.id]?.camera ? hcCamera(p.pw, p.ph, says.chip?.level === "red") : "";
+    return `<button class="room${p.loft ? " loft" : ""}${alert ? ` at-${alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}${says.wash && !p.loft && !p.yard ? `<span class="wash ${says.wash}"></span>` : ""}${cable}${camera}<span class="tag ${alert?.level ?? says.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${says.value ? `<i${says.level && !alert ? ' class="said"' : ""}>${hcEsc(says.value)}</i>` : ""}</span>${alert ? `<b>${hcEsc(this._wide ? alert.text : alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${chip && !p.loft ? `<span class="chip ${chip.level}${chip.text ? " said" : ""}">${hcIcon(chip.icon)}${chip.text ? `<b>${hcEsc(chip.text)}</b>` : ""}</span>` : ""}</button>`;
   }
 
   // ── The people ──
@@ -377,6 +390,12 @@ export class HouseCard extends HTMLElement {
     return `<div class="row ${r.level}" data-id="${hcEsc(r.id)}">${press}${known ? `<button class="round ghost" data-act="${known.id}" data-entity="${hcEsc(r.notice ?? r.id)}" aria-label="${hcEsc(known.label ?? this._t(known.id))}">${hcIcon(known.icon)}</button>` : ""}</div>`;
   }
 
+  // Under the lists, what Starter would add to this home.
+  _foot(m) {
+    const path = m.more.length && this._link("starter");
+    return path ? `<section class="list" data-id="starter"><div class="line viewhead"><h2>${hcEsc(this._t("more_for_house"))}</h2><a class="goto ghost" href="/${path}" data-act="goto">${hcIcon(HC_VIEWS.starter.icon)}${HC_VIEWS.starter.project}</a></div><div class="rows">${m.more.map((r) => this._row(r, r.sub)).join("")}</div></section>` : "";
+  }
+
   // The panel of a project, when it is in the sidebar of this user.
   _link(view) {
     const { path } = HC_VIEWS[view] || {};
@@ -386,7 +405,7 @@ export class HouseCard extends HTMLElement {
   _lists(m) {
     if (m.view) return hcViewList(m.view, { t: (key, vars) => this._t(key, vars), row: (r) => this._row(r, r.sub), open: !!this._link(m.view.id) });
     const list = (id, title, rows, none) => `<section class="list" data-id="${id}"><div class="line"><h2>${hcEsc(this._t(title))}</h2>${rows.length ? "" : `<span class="note ${id === "see" ? "green" : "grey"}">${hcEsc(this._t(none))}</span>`}</div>${rows.length ? `<div class="rows">${rows.map((r) => this._row(r, r.sub)).join("")}</div>` : ""}</section>`;
-    return list("see", "see_to", m.see, "nothing_to_see") + list("running", "running", m.running, "nothing_running") + (m.today.length ? list("today", "today", m.today) : "");
+    return list("see", "see_to", m.see, "nothing_to_see") + list("running", "running", m.running, "nothing_running") + (m.today.length ? list("today", "today", m.today) : "") + this._foot(m);
   }
 
   // ── A room, open ──
@@ -544,6 +563,8 @@ export class HouseCard extends HTMLElement {
         return this._turn(id === "home" || (id === this._view && HC_VIEWS[id].bell) ? null : id);
       case "done":
         return hcCall(h, "maintenance", "done", { item: entity });
+      case "lock":
+        return hcCall(h, "lock", "lock", { entity_id: entity });
       case "seen":
         return hcCall(h, "notify_hub", "acknowledge", { id: entity });
       case "back":

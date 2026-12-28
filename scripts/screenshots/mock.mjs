@@ -92,6 +92,7 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     states, entities, devices: { washer: { id: "washer", name: "Washing machine" }, dishwasher: { id: "dishwasher", name: "Dishwasher" } },
     areas: Object.fromEntries(Object.entries(AREAS).map(([id, [name, floor]]) => [id, { area_id: id, name, floor_id: floor }])),
     floors: Object.fromEntries(Object.entries(FLOORS).map(([id, level]) => [id, { floor_id: id, name: id, level }])),
+    ...(projects ? { config: { components: ["security_panel", "family_panel"] } } : {}),
     language: "en", locale: { language: "en" },
   };
 };
@@ -142,6 +143,18 @@ const addProjects = (add, entities, states, { car, bins, alarm }) => {
     notice("a5", -70, "Coffee beans at 20 %", "", "digest", "Kitchen", "grouped"),
     notice("a6", -310, "Good morning", "14° today, sunny", "info", "Weather"),
   ] }));
+  // Starter, the cameras, a lock, and what Family Panel reads (its inventory: FEEDS)
+  own("starter", null, st("sensor.starter_projects_to_install", "3", { friendly_name: "Starter Projects to install", projects: [{ slug: "ha-battery-monitor", title: "Battery Monitor" }, { slug: "ha-plant-card", title: "Plant Card" }, { slug: "ha-waste-card", title: "Waste Card" }] }), { translation_key: "recommended" });
+  own("tapo", "terrace", st("camera.terrace", "streaming", { friendly_name: "Terrace Camera" }, 200));
+  own("tapo", "garage", st("camera.garage", "idle", { friendly_name: "Garage Camera" }, 200));
+  own("nuki", "living", st("lock.front_door", "locked", { friendly_name: "Front door" }, 43));
+  own("pronote", null, st("sensor.charlie_to_sign", "1", { friendly_name: "Charlie To sign" }));
+  own("pronote", null, st("sensor.charlie_homework", "2", { friendly_name: "Charlie Homework" }));
+  own("pronote", null, st("sensor.charlie_tomorrow", "4", { friendly_name: "Charlie Tomorrow", lessons: [{ start_at: at(1020), lesson: "Maths" }] }));
+  own("family_link", null, st("sensor.charlie_remaining", "20", { friendly_name: "Charlie Remaining time", unit_of_measurement: "min" }));
+  own("caldav", null, st("calendar.family", "off", { friendly_name: "Family" }));
+  own("mealie", null, st("calendar.dinner", "off", { friendly_name: "Dinner" }));
+  own("waze_travel_time", null, st("sensor.robin_way_home", "18", { friendly_name: "Robin way home", unit_of_measurement: "min" }));
   // The car, the bins, the alarm
   const ride = { device_id: "car" };
   own("renault", null, st("sensor.car_mileage", "18250", { friendly_name: "Car Mileage", device_class: "distance", state_class: "total_increasing", unit_of_measurement: "km" }), ride);
@@ -159,13 +172,24 @@ const start = new Date(${JSON.stringify(NOW)}).setHours(0, 0, 0, 0), hour = 3600
 const now = Date.parse(${JSON.stringify(NOW)});
 const bell = (t, c, w, a) => a * Math.exp(-(((t - c) / w) ** 2));
 window.__connection = { subscribeMessage: async (told, { type }) => {
+  if (type === "family_panel/vote/subscribe") {
+    window.voting = (window.voting || 0) + 1;
+    setTimeout(() => told({ vote: { id: "v", question: "Film tonight or board game?", choices: ["Film", "Board game"], counts: [0, 2], total: 3, ended: null } }), 0);
+    return () => { window.voting--; };
+  }
   window.followed = (window.followed || 0) + 1;
   const curve = [];
   for (let at = start; at <= now; at += hour / 4) { const t = (at - start) / hour; curve.push({ t: at / 1000, pv: t > 6 ? bell(t, 14, 3.6, 4.1) : 0, load: 0.4 + bell(t, 8, 0.8, 1.4) + bell(t, 13, 1.1, 2) }); }
   setTimeout(() => told({ live: { pv_kw: 3.9, load_kw: 3.3, grid_kw: 0, battery_kw: 0.6 }, today: { pv_kwh: 14.6, load_kwh: 9.2, self_consumption: 0.91 }, batteries: { fleet: { soc: 64 } }, curve }), 0);
   return () => { window.followed--; };
 } };
-window.__ws = async ({ type, statistic_ids = [] }) => type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {};
+const at = (minutes) => new Date(now + minutes * 60000).toISOString();
+const ANSWERS = {
+  "family_panel/inventory": { children: [{ id: "charlie", name: "Charlie", school: { source: "pronote", entities: { to_sign: "sensor.charlie_to_sign", homework: "sensor.charlie_homework", lessons_tomorrow: "sensor.charlie_tomorrow" } }, family_link: { source: "family_link", entities: { remaining_time: "sensor.charlie_remaining" } } }], calendars: ["calendar.family"], meals: ["calendar.dinner"], chores: [] },
+  call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] } } },
+};
+window.asked = [];
+window.__ws = async ({ type, statistic_ids = [] }) => (window.asked.push(type), ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
 `;
-export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman" }];
+export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman", eta: "sensor.robin_way_home" }];
 export const ACTIONS = [{ name: "Leaving", icon: "mdi:exit-run", entity: "script.leaving" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];

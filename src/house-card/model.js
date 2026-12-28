@@ -228,6 +228,7 @@ export const hcInventory = (hass, config) => {
   for (const p of people) {
     watched.add(p.entity);
     if (p.room) watched.add(p.room);
+    if (p.eta) watched.add(p.eta);
   }
   for (const a of hcList(config.actions)) if (typeof a === "string" || a?.entity) watched.add(a.entity ?? a);
   const solar = config.solar ?? Object.keys(hass.states).some((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "power" && /solar|solaire|photovolta|(^|[._])pv([._]|$)/i.test(id));
@@ -253,6 +254,7 @@ export const hcChanged = (inventory, before, after, view) => {
     if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class || hcMembers(a) !== hcMembers(b) || hcCools(a) !== hcCools(b))) return "inventory";
   }
   for (const id of inventory.watched) if (before[id] !== after[id]) return "states";
+  for (const id of inventory.family || []) if (before[id] !== after[id]) return "states";
   for (const id of inventory.views.watched?.[view] || []) if (before[id] !== after[id]) return "states";
   return null;
 };
@@ -349,9 +351,9 @@ const hcOpenings = (hass, room) => {
 };
 
 /** The house as it is shown: rounded, worded, so that comparing two readings is comparing what is seen. */
-export const hcRead = (hass, inventory, config, { lang, t, now }) => {
+export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
   const signs = hcSignsRead(hass, inventory.signs, { lang, now });
-  const brief = hcViewsBrief(hass, inventory, { rooms: inventory.rooms, t, lang, now });
+  const brief = hcViewsBrief(hass, inventory, { rooms: inventory.rooms, t, lang, now, family });
   const seen = (ids) => ids.map((id) => [id, hcAs(inventory.fixes.get(id), hass.states[id])]).filter(([, st]) => st);
   const live = (ids) => seen(ids).filter(([, st]) => !HC_GONE.has(st.state));
   const after = (config.open_after ?? 10) * 60000;
@@ -370,7 +372,10 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     const own = inventory.people.find((p) => p.entity === id);
     const home = st.state === "home";
     const room = home && own.room ? byName.get(String(hass.states[own.room]?.state).toLowerCase()) : null;
-    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? hcStateText(hass, st), level: home ? "green" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
+    // On the way: the minutes of a travel time sensor
+    const minutes = home || !own.eta ? Number.NaN : Number.parseFloat(hass.states[own.eta]?.state);
+    const eta = Number.isFinite(minutes) ? t("back_in", { t: hcDuration(minutes * 60000, lang) }) : null;
+    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? eta ?? hcStateText(hass, st), eta: !!eta, level: home ? "green" : eta ? "blue" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
   });
 
   const rooms = inventory.rooms.map((room) => {
@@ -519,7 +524,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
   see.push(...brief.see);
   see.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
   return {
-    rooms, people, see, running, timed, signs, counts: brief.counts,
+    rooms, people, see, running, timed, signs, counts: brief.counts, more: brief.more,
     today: [...signs.bins.map((b) => ({ id: b.id, level: "green", icon: "mdi:trash-can-outline", title: b.title, state: b.when, sub: "" })), ...brief.today],
     weather: hcWeather(hass, inventory.weather, lang),
     temp: inside.length ? `${hcNumber(inside.reduce((a, b) => a + b, 0) / inside.length, lang)}°` : null,

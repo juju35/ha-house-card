@@ -99,6 +99,11 @@ export const HC_STYLES = `
   @keyframes hc-go { to { stroke-dashoffset: -16; } }
   @keyframes hc-blink { 50% { opacity: .15; } }
   .wash { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; background: linear-gradient(0deg, transparent 20%, var(--w)), color-mix(in srgb, var(--w) 24%, transparent); }
+  .wash.red { --w: #e0302f; opacity: .8; }
+  .coming { position: absolute; right: 3%; bottom: 5%; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; pointer-events: none; }
+  ha-card.wide .coming { bottom: auto; top: 14%; }
+  .coming > span { display: flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; border-radius: 26px; background: var(--glass); color: var(--onglass); font-size: 13px; line-height: 17px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .coming b { display: block; font-weight: 600; }
   .wash.green { --w: #35b567; opacity: .38; }
   .wash.blue { --w: #2f7de1; }
   .wash.amber { --w: #ff9d1f; }

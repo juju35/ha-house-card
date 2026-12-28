@@ -2,14 +2,18 @@
 // Each one shows when its project is there (hcViewsFound, with the inventory), and reads what it publishes: its sensors, and
 // for the energy the flow of Energy Hub (feeds.js). A view gives its header, its list, and what each room says.
 import { hcClean, hcClock, hcDays, hcDayText, hcDuration, hcName, hcNumber, hcPlain, hcSoon, hcStateText } from "./helpers.js";
+import { hcCamerasFound, hcFamilyView, hcSecurityView, hcToSign } from "./views-home.js";
 
-/** In the order of the bar; `bell`: opened by the bell of the header. */
+/** In the order of the bar; `bell`: opened by the bell of the header; `foot`: a line under the lists. `domain`: a project without entities. */
 export const HC_VIEWS = {
   comfort: { icon: "mdi:thermometer", platform: "smart_comfort", project: "Smart Comfort", path: "smart-comfort" },
+  security: { icon: "mdi:shield-home", domain: "security_panel", project: "Security", path: "security-panel" },
   energy: { icon: "mdi:lightning-bolt", platform: "energy_hub", project: "Energy Hub", path: "energy-hub" },
+  family: { icon: "mdi:account-group", domain: "family_panel", project: "Family", path: "family" },
   rules: { icon: "mdi:home-automation", platform: "house_rules", project: "House Rules", path: "house-rules" },
   upkeep: { icon: "mdi:wrench-clock", platform: "maintenance", project: "Maintenance", path: "home-maintenance" },
   notify: { icon: "mdi:bell", platform: "notify_hub", project: "Notify Hub", path: "notify-hub", bell: true },
+  starter: { icon: "mdi:rocket-launch-outline", platform: "starter", project: "Starter", path: "starter", foot: true },
 };
 const HC_LOST = new Set(["unavailable", "unknown"]);
 const HC_HOUR = 3600000;
@@ -59,11 +63,14 @@ export const hcViewsFound = (hass, config, rooms) => {
   }
   const has = (key) => (id) => hass.states[id]?.attributes[key] !== undefined;
   const found = {};
-  for (const [view, { platform }] of Object.entries(HC_VIEWS)) {
-    const ids = by.get(platform);
+  for (const [view, { platform, domain, path }] of Object.entries(HC_VIEWS)) {
+    // Without entities, the project is told by its integration and by its panel: some users are kept from it
+    const ids = domain ? (hass.config?.components || []).includes(domain) && (!hass.panels || !!hass.panels[path]) : by.get(platform);
     if (!ids || (wanted && !wanted.has(view))) continue;
     const own = {
       comfort: () => hcComfortFound(hass, ids, rooms),
+      security: () => ({ cameras: hcCamerasFound(hass, hcRoomOf) }),
+      family: () => ({}),
       energy: () => ({ saved: ids.find((id) => hass.entities[id].translation_key === "savings_today") ?? null }),
       rules: () => {
         const rules = ids.filter(has("rule_type"));
@@ -78,16 +85,21 @@ export const hcViewsFound = (hass, config, rooms) => {
         const list = ids.find(has("notify_hub"));
         return list ? { list } : null;
       },
+      starter: () => {
+        const list = ids.find((id) => hass.entities[id].translation_key === "recommended");
+        return list ? { list } : null;
+      },
     }[view]();
     if (own) found[view] = own;
   }
   // What each one reads. `always`: for the house itself, whatever the view
   const watched = {
     comfort: found.comfort ? [found.comfort.alerts, ...found.comfort.rooms.flatMap((r) => [r.id, r.score])] : [],
+    security: (found.security?.cameras || []).map((c) => c.id),
     energy: found.energy ? [found.energy.saved, ...rooms.flatMap((r) => r.powers)] : [],
     rules: found.rules ? [...found.rules.rules, found.rules.timers] : [],
   };
-  const always = [found.rules?.alerts, ...(found.rules?.rules || []).filter(has("next_at")), found.upkeep?.list, found.notify?.list];
+  const always = [found.rules?.alerts, ...(found.rules?.rules || []).filter(has("next_at")), found.upkeep?.list, found.notify?.list, found.starter?.list];
   return {
     found,
     watched: Object.fromEntries(Object.entries(watched).map(([k, ids]) => [k, new Set(ids.filter(Boolean))])),
@@ -311,17 +323,17 @@ const hcNotifyView = (hass, { list }, { t, tn, lang, now }) => {
   };
 };
 
-const HC_READERS = { comfort: hcComfortView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
+const HC_READERS = { comfort: hcComfortView, security: hcSecurityView, family: hcFamilyView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
 /** The view shown, worded: `says` what each room tells, by its id. */
 export const hcViewRead = (view, hass, inventory, ctx) => {
   const own = inventory.views.found?.[view];
   if (!own) return null;
-  const { says, planned: _, ...read } = HC_READERS[view](hass, own, { ...ctx, rooms: inventory.rooms });
+  const { says, planned: _, ...read } = HC_READERS[view](hass, own, { ...ctx, rooms: inventory.rooms, loose: inventory.loose });
   return { id: view, ...read, says: Object.fromEntries(says) };
 };
 
 /** What the projects add to the house itself: what is to see to, what comes today, and the counts of the bar. */
-export const hcViewsBrief = (hass, inventory, { rooms, t, lang, now }) => {
+export const hcViewsBrief = (hass, inventory, { rooms, t, lang, now, family }) => {
   const found = inventory.views.found || {};
   const ctx = { rooms, t, lang };
   const see = [];
@@ -338,6 +350,15 @@ export const hcViewsBrief = (hass, inventory, { rooms, t, lang, now }) => {
     const covers = hcPlanned(hass, { rules: found.rules.rules }, now).filter((p) => hcDays(p.at, now) === 0);
     today.push(...covers.slice(0, 2).map((p) => ({ id: p.id, level: p.level, icon: p.icon, title: p.title, state: hcSoon(p.at, now, hass, lang), sub: "" })));
   }
+  if (found.family) {
+    const notes = hcToSign(hass, family, { t, now });
+    counts.family = notes.length;
+    see.push(...notes.slice(0, 3));
+  }
+  // Open or unlocked, whatever the time: the view tells more
+  if (found.security) counts.security = rooms.reduce((n, r) => n + [...r.openings, ...r.panels].filter((id) => hass.states[id]?.state === "on").length + r.doors.filter((id) => ["open", "opening"].includes(hass.states[id]?.state)).length + r.locks.filter((id) => ["unlocked", "jammed"].includes(hass.states[id]?.state)).length, 0);
   if (found.notify) counts.notify = Number.parseInt(hass.states[found.notify.list]?.state, 10) || 0;
-  return { see, today, counts, timed: today.length > 0 };
+  const top = hass.states[found.starter?.list]?.attributes.projects;
+  const more = Array.isArray(top) && top.length ? [{ id: "starter", go: "starter", level: "violet", icon: "mdi:puzzle-plus-outline", title: t("suggested", { n: Number.parseInt(hass.states[found.starter.list].state, 10) || top.length }), state: top.slice(0, 3).map((p) => hcClean(p?.title ?? p?.slug ?? p, 40)).join(", "), sub: "" }] : [];
+  return { see, today, more, counts, timed: today.length > 0 };
 };

@@ -117,7 +117,7 @@ export const mountCard = (page, { tag, hass, config, dark = false, open = null }
         language: hass.language,
         themes: { darkMode: dark },
         callService: async () => {},
-        formatEntityState: (st) => ({ not_home: "Away" })[st.state] ?? st.state.charAt(0).toUpperCase() + st.state.slice(1).replaceAll("_", " "),
+        formatEntityState: (st) => ({ not_home: "Away" })[st.state] ?? { window: { on: "Open", off: "Closed" }, door: { on: "Open", off: "Closed" }, motion: { on: "Detected", off: "Clear" }, moisture: { on: "Wet", off: "Dry" } }[st.attributes.device_class]?.[st.state] ?? st.state.charAt(0).toUpperCase() + st.state.slice(1).replaceAll("_", " "),
         ...(window.__ws ? { callWS: window.__ws } : {}),
         ...(window.__connection ? { connection: window.__connection } : {}),
       };
