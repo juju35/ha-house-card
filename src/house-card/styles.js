@@ -127,7 +127,7 @@ export const HC_STYLES = `
   .mini .strip { position: absolute; right: 0; top: 0; height: 90px; }
   .mini .strip .room { pointer-events: none; }
   .mini .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--grass); }
-  .mini .head { position: relative; height: 90px; padding: 0 52px 0 14px; background: linear-gradient(90deg, var(--sky) 55%, transparent); }
+  .mini .head { position: relative; height: 90px; padding: 0 52px 0 14px; background: linear-gradient(90deg, var(--sky) 50%, transparent 72%); }
   .mini .chips { display: flex; gap: 6px; margin-top: 6px; }
   .mini .chips span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--glass); color: var(--onglass); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
   .mini .chips ha-icon { color: var(--k); --mdc-icon-size: 15px; }

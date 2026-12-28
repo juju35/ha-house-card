@@ -79,9 +79,6 @@ const pageHtml = (theme, width) => `<!doctype html><html><head><meta charset="ut
          font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${width}px; }
 </style></head><body><div id="root"></div></body></html>`;
 
-// The width of the card in a shot: 460 px unless it says otherwise.
-const widthFor = (s) => s.width ?? 460;
-
 // A light shot and its dark twin, both in English: pair("on", { on: X }).
 export const pair = (file, extra = {}) => [
   { file, theme: "light", ...extra },
@@ -163,24 +160,4 @@ export const writeIfChanged = async (page, path, png) => {
   }
   writeFileSync(path, png);
   return true;
-};
-
-// Renders each shot of `shots` ({ file, theme, ... }) into screenshots/<prefix>-<file>.png.
-// `setup(shot, lang)` returns { hass, config, open? } for that shot; every shot is in English.
-export const shoot = async ({ prefix, tag, shots, setup, icons = [], ws = "", now = null }) => {
-  const iconMap = iconsFor(icons);
-  const browser = await launch();
-  for (const s of shots) {
-    const lang = "en";
-    const width = widthFor(s);
-    const { hass, config, open, wait = 0 } = setup(s, lang);
-    const page = await openPage(browser, { theme: s.theme, width, icons: iconMap, label: `${prefix}-${s.file}`, ws, now });
-    await mountCard(page, { tag, hass, config, dark: s.theme === "dark", open });
-    await page.waitForTimeout(400 + wait);
-    const out = `screenshots/${prefix}-${s.file}.png`;
-    const png = await page.screenshot({ clip: await cardClip(page, width), animations: "disabled" });
-    console.log(`${out}${(await writeIfChanged(page, `${root}${out}`, png)) ? "" : " (unchanged)"}`);
-    await page.close();
-  }
-  await browser.close();
 };

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for the Room Cards
+about: Suggest an idea for the House card
 title: "[Feature] "
 labels: enhancement
 assignees: ""

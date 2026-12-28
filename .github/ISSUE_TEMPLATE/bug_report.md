@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a bug with the Room Cards
+about: Report a bug with the House card
 title: "[Bug] "
 labels: bug
 assignees: ""
@@ -24,14 +24,14 @@ If applicable, add screenshots to help explain your problem.
 **Environment:**
 - Home Assistant version:
 - Browser:
-- HACS version:
+- Marketplace version:
 - Card version:
-- Card (room-sensors, room-lights, room-switch or room-overview):
+- Card (house or house-mini), on a computer or a phone:
 - Devices (brand and model):
 
 **Card configuration:**
 ```yaml
-type: custom:room-sensors-card
+type: custom:house-card
 ```
 
 **Additional context**
