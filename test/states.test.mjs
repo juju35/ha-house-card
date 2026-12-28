@@ -231,3 +231,12 @@ test("every kind of house: a sound drawing, every room in its walls, none over a
   }
   assert.equal(new Set(HA_LOOKS.map((l) => hcLayout(rooms, "wide", l).plan.key)).size, HA_LOOKS.length);
 });
+
+test("a living room has a television even when Home Assistant knows none; `tv` adds or removes it", () => {
+  const h = makeHass({ quiet: true });
+  delete h.states["media_player.tv"];
+  const tv = (id, config) => room(read(h, config), id).tv;
+  assert.deepEqual([tv("living"), tv("kids"), tv("bedroom")], [false, null, null], "turned off");
+  assert.deepEqual([tv("living", { rooms: { living: { tv: false } } }), tv("bedroom", { rooms: { bedroom: { tv: true } } })], [null, false]);
+  assert.equal(room(read(makeHass(), { rooms: { living: { tv: false } } }), "living").tv, null, "even one that is on");
+});

@@ -77,6 +77,7 @@ export default {
   ed_floor: "Спрат",
   ed_temperature: "Сензор температуре",
   ed_humidity: "Сензор влажности",
+  ed_tv: "Телевизор",
   ed_display: "Приказ",
   ed_advanced: "Напредно",
   ed_hide: "Скривени ентитети",

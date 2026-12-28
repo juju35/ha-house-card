@@ -77,6 +77,7 @@ export default {
   ed_floor: "Etaj",
   ed_temperature: "Senzor de temperatură",
   ed_humidity: "Senzor de umiditate",
+  ed_tv: "Televizor",
   ed_display: "Afișare",
   ed_advanced: "Avansat",
   ed_hide: "Entități ascunse",

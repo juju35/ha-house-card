@@ -77,6 +77,7 @@ export default {
   ed_floor: "Etage",
   ed_temperature: "Temperatursensor",
   ed_humidity: "Feuchtigkeitssensor",
+  ed_tv: "Fernseher",
   ed_display: "Anzeige",
   ed_advanced: "Erweitert",
   ed_hide: "Ausgeblendete Entitäten",

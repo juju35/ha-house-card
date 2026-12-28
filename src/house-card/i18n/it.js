@@ -77,6 +77,7 @@ export default {
   ed_floor: "Piano",
   ed_temperature: "Sensore di temperatura",
   ed_humidity: "Sensore di umidità",
+  ed_tv: "Televisore",
   ed_display: "Visualizzazione",
   ed_advanced: "Avanzate",
   ed_hide: "Entità nascoste",

@@ -35,7 +35,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Alive**: a radiator glows, the blades of a fan turn, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
 - **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
-- **Televisions, appliances and fans**: always there, at rest or at work: the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
+- **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
 - **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
@@ -250,6 +250,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
 | `order` | Its rank among the rooms of its floor, from left to right |
 | `temperature`, `humidity` | The sensor to show |
+| `tv` | A television in the drawing: `true` or `false`. Not set: the ones of Home Assistant, and one turned off in a living room without any |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
 | `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the tabs, `false` for never. Its options instead of `true` are **YAML only** |

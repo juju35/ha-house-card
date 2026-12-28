@@ -77,6 +77,7 @@ export default {
   ed_floor: "Όροφος",
   ed_temperature: "Αισθητήρας θερμοκρασίας",
   ed_humidity: "Αισθητήρας υγρασίας",
+  ed_tv: "Τηλεόραση",
   ed_display: "Εμφάνιση",
   ed_advanced: "Για προχωρημένους",
   ed_hide: "Κρυφές οντότητες",

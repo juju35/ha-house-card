@@ -77,6 +77,7 @@ export default {
   ed_floor: "Stāvs",
   ed_temperature: "Temperatūras sensors",
   ed_humidity: "Mitruma sensors",
+  ed_tv: "Televizors",
   ed_display: "Attēlojums",
   ed_advanced: "Papildu",
   ed_hide: "Slēptās entītijas",

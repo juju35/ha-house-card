@@ -11,7 +11,7 @@ import { HC_GROUPED, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstall
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
-import { hcChanged, hcInventory } from "./model.js";
+import { hcChanged, hcHasTv, hcInventory, hcIsTv } from "./model.js";
 import { hcRoomPicture } from "./pictures.js";
 import { hcFill } from "./redraw.js";
 import { hcRoomPlace, hcRoomPlaces, hcRoomType } from "./room-types.js";
@@ -220,7 +220,7 @@ export class HouseRoomsEditor extends HTMLElement {
     const own = this._own(room.id);
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
-      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }], own],
+      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "tv", selector: { boolean: {} } }], { ...own, tv: own.tv ?? this._usualTv(room) }],
       "f-style": [
         [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "room_card", selector: { boolean: {} } }],
         { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
@@ -302,10 +302,19 @@ export class HouseRoomsEditor extends HTMLElement {
       if (value.add) this._add(value.add);
       return;
     }
-    if (form === "f-room") return this._send({ rooms: this._rooms(id, Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined]))) });
+    if (form === "f-room") {
+      const usual = this._usualTv(this._inventory.rooms.find((r) => r.id === id));
+      const tv = value.tv === usual ? undefined : value.tv;
+      return this._send({ rooms: this._rooms(id, { ...Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined])), tv }) });
+    }
     const { card } = this._own(id);
     const on = card != null && card !== false;
     this._send({ rooms: this._rooms(id, { scene: value.scene === "auto" ? undefined : value.scene, ...(value.room_card === on ? {} : { card: value.room_card || undefined }) }) });
+  }
+
+  // Is there a television in this room when nothing is set: one of Home Assistant, or the usual one
+  _usualTv(room) {
+    return hcHasTv(room.type, {}) || room.players.some((id) => hcIsTv(id, this._hass.states[id], this._inventory.fixes.get(id)));
   }
 
   // An entity of another room, or of none, or one the card did not know

@@ -77,6 +77,7 @@ export default {
   ed_floor: "Verdieping",
   ed_temperature: "Temperatuursensor",
   ed_humidity: "Vochtigheidssensor",
+  ed_tv: "Televisie",
   ed_display: "Weergave",
   ed_advanced: "Geavanceerd",
   ed_hide: "Verborgen entiteiten",

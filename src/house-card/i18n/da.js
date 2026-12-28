@@ -77,6 +77,7 @@ export default {
   ed_floor: "Etage",
   ed_temperature: "Temperatursensor",
   ed_humidity: "Fugtighedssensor",
+  ed_tv: "Fjernsyn",
   ed_display: "Visning",
   ed_advanced: "Avanceret",
   ed_hide: "Skjulte entiteter",

@@ -77,6 +77,7 @@ export default {
   ed_floor: "Våning",
   ed_temperature: "Temperatursensor",
   ed_humidity: "Fuktsensor",
+  ed_tv: "TV",
   ed_display: "Visning",
   ed_advanced: "Avancerat",
   ed_hide: "Dolda entiteter",

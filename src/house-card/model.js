@@ -100,6 +100,10 @@ const hcAs = (fix, st) => {
 };
 
 const HC_GEAR_DOMAINS = new Set(["sensor", "binary_sensor", "light", "switch", "lock"]);
+// Where there is usually a television, drawn turned off when Home Assistant knows none; other rooms have theirs in their drawing
+const HC_TV_ROOMS = new Set(["living", "lounge"]);
+/** Is a television drawn there? `tv` of the room, else its kind. */
+export const hcHasTv = (type, own) => own.tv ?? HC_TV_ROOMS.has(type);
 const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "humids", "players", "robots", "locks", "gear"];
 
 const hcPeople = (hass, config) => {
@@ -120,7 +124,7 @@ export const hcInventory = (hass, config) => {
     const level = own.floor ?? floors[area.floor_id]?.level ?? null;
     const type = hcRoomType(area, own.type);
     rooms.set(area.area_id, {
-      id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, set: area.area_id in options, has: 0,
+      id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, tv: own.tv === false ? null : hcHasTv(type, own), set: area.area_id in options, has: 0,
       ...Object.fromEntries(HC_ROLES.map((r) => [r, []])),
     });
   }
@@ -480,7 +484,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
       lights: lights.length, lit, lamps: room.lamps.slice(0, HC_DRAWN_LAMPS).map(({ id, k }) => ({ k, ...hcGlow(hass.states[id]) })),
       openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert,
-      tv: tvs.length ? shown : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.blowers.filter((f) => f.k).map((f) => f.id)).map(([id, st]) => ({ k: kindOf(id), on: hcAirOn(id, st) })),
+      tv: room.tv === null ? null : tvs.length ? shown : room.tv ? false : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.blowers.filter((f) => f.k).map((f) => f.id)).map(([id, st]) => ({ k: kindOf(id), on: hcAirOn(id, st) })),
       chip: atWork.length ? { level: "cyan", icon: "mdi:robot-vacuum" } : run.length ? { level: "cyan", icon: HC_APPLIANCES[run[0]].icon } : shown ? { level: "violet", icon: "mdi:television" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : null,
     };
   });

@@ -77,6 +77,7 @@ export default {
   ed_floor: "Étage",
   ed_temperature: "Capteur de température",
   ed_humidity: "Capteur d’humidité",
+  ed_tv: "Télévision",
   ed_display: "Affichage",
   ed_advanced: "Avancé",
   ed_hide: "Entités masquées",

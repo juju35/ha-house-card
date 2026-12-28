@@ -77,6 +77,7 @@ export default {
   ed_floor: "Этаж",
   ed_temperature: "Датчик температуры",
   ed_humidity: "Датчик влажности",
+  ed_tv: "Телевизор",
   ed_display: "Отображение",
   ed_advanced: "Дополнительно",
   ed_hide: "Скрытые объекты",

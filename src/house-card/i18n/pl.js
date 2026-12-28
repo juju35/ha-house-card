@@ -77,6 +77,7 @@ export default {
   ed_floor: "Piętro",
   ed_temperature: "Czujnik temperatury",
   ed_humidity: "Czujnik wilgotności",
+  ed_tv: "Telewizor",
   ed_display: "Wyświetlanie",
   ed_advanced: "Zaawansowane",
   ed_hide: "Ukryte encje",

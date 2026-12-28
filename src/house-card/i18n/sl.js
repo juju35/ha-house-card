@@ -77,6 +77,7 @@ export default {
   ed_floor: "Nadstropje",
   ed_temperature: "Senzor temperature",
   ed_humidity: "Senzor vlažnosti",
+  ed_tv: "Televizor",
   ed_display: "Prikaz",
   ed_advanced: "Napredno",
   ed_hide: "Skrite entitete",

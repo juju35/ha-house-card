@@ -77,6 +77,7 @@ export default {
   ed_floor: "Planta",
   ed_temperature: "Sensor de temperatura",
   ed_humidity: "Sensor de humedad",
+  ed_tv: "Televisor",
   ed_display: "Visualización",
   ed_advanced: "Avanzado",
   ed_hide: "Entidades ocultas",

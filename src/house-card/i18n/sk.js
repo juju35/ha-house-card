@@ -77,6 +77,7 @@ export default {
   ed_floor: "Poschodie",
   ed_temperature: "Senzor teploty",
   ed_humidity: "Senzor vlhkosti",
+  ed_tv: "Televízor",
   ed_display: "Zobrazenie",
   ed_advanced: "Rozšírené",
   ed_hide: "Skryté entity",

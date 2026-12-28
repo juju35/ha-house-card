@@ -77,6 +77,7 @@ export default {
   ed_floor: "Emelet",
   ed_temperature: "Hőmérséklet-érzékelő",
   ed_humidity: "Páratartalom-érzékelő",
+  ed_tv: "Televízió",
   ed_display: "Megjelenítés",
   ed_advanced: "Speciális",
   ed_hide: "Rejtett entitások",
