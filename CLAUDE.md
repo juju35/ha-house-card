@@ -66,11 +66,16 @@ carries the new version, updated together in one commit:
 This builds on other Home Assistant integrations, so keep the `## Supported integrations` section (title verbatim) listing the HA integrations it works on top of, with a link to each.
 
 ## Source layout
+- `ROADMAP.md` holds the ideas kept for later versions: remove one from it in the PR that ships it.
 - `src/house-art/` holds the drawings (entry `src/house-art/index.js`): the shell of the house and each room, every one a
   picture of its own. They come from the house views of the panels (`ha-starter`, `ha-smart-comfort`), copied, not shared.
 - `src/house-card/` holds the card (entry `src/house-card/index.js`). `scripts/bundle.mjs` concatenates the modules in the
   order of the entry files into the classic script the card ships as: import lines removed, `export` keywords dropped.
   Modules share one scope, so keep top-level names unique (`hc…`, `ha…`, `hr…`); a new module must be listed in its entry file.
+- `src/house-art/{lamps,machines,effects,weather}.js` draw what changes in a room. A room shows one effect at a time, the gravest:
+  the order is the one `hcRead` calls `draw()` in. What the card guesses lives in `room-types.js`, `lamp-kinds.js`,
+  `appliances.js` and `hcRole` (`model.js`), and each guess has its correction in the config (`rooms`, `entities`).
+- The shutters button moves covers all at once: a cover whose name may be a door or a gate must never get in (`HC_NO_SHADE`).
 - `model.js` reads the states in two steps: the inventory (which entity is what, made again only when the registries or a
   device class change) and the reading. What it returns is rounded and worded: comparing two readings is comparing what is
   seen. Keep it so, and never return a raw number.

@@ -54,6 +54,8 @@ The card works with the entities of any integration, and gets more from these:
 |---|---|
 | [Areas and floors](https://www.home-assistant.io/docs/organizing/) of Home Assistant | The rooms and the levels of the house |
 | [Person](https://www.home-assistant.io/integrations/person/) | Who is home |
+| [Weather](https://www.home-assistant.io/integrations/weather/) | The sky over the house and the temperature outside |
+| Home appliances ([Home Connect](https://www.home-assistant.io/integrations/home_connect/), [SmartThings](https://www.home-assistant.io/integrations/smartthings/), [LG ThinQ](https://www.home-assistant.io/integrations/lg_thinq/), [Miele](https://www.home-assistant.io/integrations/miele/)…), or a plug that measures the power | The machines at work |
 | [Room Cards](https://github.com/juju35/ha-room-card) 2.32.0 or later | Everything an open room holds, and its controls |
 
 ## Prerequisites
@@ -88,7 +90,6 @@ The Marketplace registers the dashboard resource for you (`/local/community/ha-h
    - Type: **JavaScript Module**
 4. Clear your browser cache and refresh
 <!-- ha-marketplace:exclude-end -->
-
 
 ## Configuration
 
@@ -275,7 +276,7 @@ entities:
 - **Lamps**: the kind comes from the icon of the light, else from its name, else it hangs from the ceiling. A group is left out when its lamps are there by themselves; eight are drawn at most in a room.
 - **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
 - **Motion**: not shown in a room where someone known is.
-- **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one.
+- **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `as: door`.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.
 
 ## Development

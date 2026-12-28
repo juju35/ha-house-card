@@ -32,3 +32,14 @@ test("no filled button (charter): at rest a transparent face or the tile", () =>
   const hover = css.match(/\.ghost:hover[^}]*var\(--edge-blue\) (\d+)%/);
   assert.ok(Number(hover[1]) <= 8);
 });
+
+test("the description, the icon and the sections of the README are those of a ha-* card", () => {
+  const { description } = JSON.parse(read("package.json"));
+  assert.ok(description.length <= 150 && !description.endsWith("."));
+  assert.match(read("images/icon.svg"), /viewBox="0 0 256 256".*<circle cx="128" cy="128" r="128" fill="#e5531f" fill-opacity="0.16"\/>/);
+  const readme = read("README.md");
+  const sections = [...readme.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(sections, ["Features", "Supported integrations", "Prerequisites", "Installation", "Configuration", "Screenshots", "How it works", "Development", "Translations", "License", "Support"]);
+  // A relative link breaks on the showcase site and in the Marketplace
+  assert.deepEqual([...readme.matchAll(/\]\((?!https:\/\/|#)([^)]+)\)/g)].map((m) => m[1]), []);
+});
