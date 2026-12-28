@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -54,6 +54,31 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     Object.assign(states["sensor.bathroom_humidity"], { state: "86" });
     Object.assign(states["sensor.bedroom_temperature"], { state: "14.5" });
     add("living", st("lock.front_door", "unlocked", { friendly_name: "Front door" }));
+  }
+  if (rich) {
+    // Several openings of several kinds, each with its cover, and fans
+    for (const id of ["cover.living_shutter", "binary_sensor.living_window"]) {
+      delete states[id];
+      delete entities[id];
+    }
+    const cover = (area, id, name, device_class, position) => add(area, st(`cover.${id}`, position ? "open" : "closed", { friendly_name: name, device_class, current_position: position, supported_features: 15 }));
+    const opening = (area, id, name, device_class, state = "off") => add(area, st(`binary_sensor.${id}`, state, { friendly_name: name, device_class }, 6));
+    opening("living", "street_window", "Street window", "window");
+    opening("living", "garden_window", "Garden window", "window", "on");
+    opening("living", "patio_door", "Sliding door", "door", "on");
+    opening("living", "front_door", "Front door", "door");
+    cover("living", "street_shutter", "Street shutter", "shutter", 0);
+    cover("living", "garden_shutter", "Garden shutter", "shutter", 50);
+    cover("kitchen", "kitchen_blind", "Kitchen venetian blind", "blind", 50);
+    cover("bedroom", "bedroom_curtain", "Bedroom curtains", "curtain", 100);
+    opening("bathroom", "bathroom_window", "Bathroom window", "window");
+    cover("bathroom", "bathroom_shade", "Bathroom shade", "shade", 50);
+    add("living", st("fan.living", "on", { friendly_name: "Living room Ceiling fan", percentage: 50, percentage_step: 25, supported_features: 1 }));
+    add("bedroom", st("fan.bedroom", "on", { friendly_name: "Bedroom Fan", percentage: 50, percentage_step: 25, supported_features: 1 }));
+    add("kids", st("fan.kids", "off", { friendly_name: "Kids Air purifier", percentage: 0, percentage_step: 25, supported_features: 1 }));
+    add("bedroom", st("climate.bedroom_ac", "heat", { friendly_name: "Bedroom Air conditioner", current_temperature: 19, temperature: 20, hvac_action: "heating", hvac_modes: ["off", "heat", "cool", "dry"], min_temp: 16, max_temp: 30, supported_features: 1 }));
+    add("kids", st("humidifier.kids", "on", { friendly_name: "Kids Humidifier", device_class: "humidifier", humidity: 45, min_humidity: 30, max_humidity: 80 }));
+    add("bathroom", st("humidifier.bathroom", "on", { friendly_name: "Bathroom Dehumidifier", device_class: "dehumidifier", humidity: 55, min_humidity: 30, max_humidity: 80 }));
   }
   add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));

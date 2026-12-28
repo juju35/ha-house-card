@@ -1,9 +1,10 @@
 // ── The rooms of the house: what each kind draws, its wall and its floor, scaled into the box of the plan ──
 import { haR } from "./scenery.js";
-import { HR_STATE, hrPaint } from "./house-kit.js";
+import { hrPaint } from "./house-kit.js";
 import { HR_INDOORS } from "./rooms-indoors.js";
 import { HR_OUTDOORS } from "./rooms-outdoors.js";
 import { HR_SITE, hrPanels, hrPipes } from "./rooms-site.js";
+import { haDressed, haWider } from "./walls.js";
 
 export const haRad = (id, a, b, o = 1) => `<radialGradient id="${id}"><stop offset="0" stop-color="${a}" stop-opacity="${o}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
 export const haLg = (id, a, b, h) => `<linearGradient id="${id}" x1="0" y1="0" x2="${h ? 1 : 0}" y2="${h ? 0 : 1}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -72,32 +73,32 @@ const HA_SKY = /<g class="h-day"><circle [^>]*r="31"[^>]*\/>.*?<\/g><g class="h-
 /** A drawing given to a() and l(), painted for the hour and the light. */
 export const haDraw = (draw, look) => {
   const art = [], lit = [];
-  draw((...x) => art.push(...x), (...x) => lit.push(...x));
-  if (HR_STATE.over) { art.push(HR_STATE.over); HR_STATE.over = ""; }
+  draw((...x) => art.push(...x), (...x) => lit.push(...x), look);
   return hrPaint(look.open ? art.join("").replace(HA_SKY, "") : art.join(""), lit.join(""), look);
 };
 // How a picture fits its box: its scale, the part of it seen and where. The whole of it, never cut: a narrow room shows
 // more of its wall, a wide one another part of the picture when it has one, else its picture in the middle
-const haFit = (k, w, h) => {
-  const s = Math.min(h / (k.h + 4), w / k.w);
+const haFit = (k, w, h, extra = 0) => {
+  const s = Math.min(h / (k.h + 4), w / (k.w + extra));
   const seen = w / s;
-  const [from, wide] = (k.more || []).findLast((part) => part[1] <= seen) || [k.x, k.w];
+  const [from, wide] = (k.more || []).findLast((part) => part[1] <= seen) || [k.x, k.w + extra];
   return { s, from, left: (seen - wide) / 2, wide };
 };
-/** A room in a box of w × h: the whole of its picture. */
-export const haRoom = ({ type, w, h, on, night, heat, open = false }) => {
+/** A room in a box of w × h: the whole of its picture. `openings`: its own; `drop`: the pieces of the drawing left out. */
+export const haRoom = ({ type, w, h, on, night, heat, open = false, openings = [], drop = [], car }) => {
   const k = HA_KINDS[type] || HA_KINDS.living;
-  const { s, from, left, wide } = haFit(k, w, h);
-  const look = { on, night, heat, open };
+  const { s, from, left, wide } = haFit(k, w, h, haWider(type, openings));
+  const look = { on, night, heat, open, car };
   const floor = k.floor && !open ? `<rect y="${haR(h - 12 * s)}" width="${w}" height="${haR(12 * s)}" fill="${k.floor[night ? 1 : 0]}"/><rect y="${haR(h - 14 * s)}" width="${w}" height="${haR(2 * s)}" fill="#000" opacity=".12"/>` : "";
+  const dressed = haDressed(type, k.draw, openings, drop);
   const layer = (draw, x) => `<g transform="scale(${s.toFixed(4)}) translate(${haR(x)} ${haR(h / s - 280)})">${haDraw(draw, look)}</g>`;
   // Cut to its part: the furniture of the others stays out
-  const art = k.more ? `<svg x="${haR(left * s)}" width="${haR(wide * s)}" height="${h}" viewBox="0 0 ${haR(wide * s)} ${h}" overflow="hidden">${layer(k.draw, -from)}</svg>` : layer(k.draw, left - from);
+  const art = k.more ? `<svg x="${haR(left * s)}" width="${haR(wide * s)}" height="${h}" viewBox="0 0 ${haR(wide * s)} ${h}" overflow="hidden">${layer(dressed, -from)}</svg>` : layer(dressed, left - from);
   if (open) return art;
   return `${haWall(k.wall, w, h, night)}${floor}${k.back ? layer(k.back, left - from) : ""}${art}`;
 };
 /** What is seen of a room in a box of w × h, in its own measures: its scale, its left edge, its width, its ceiling. */
-export const haView = (type, w, h) => {
-  const { s, from, left } = haFit(HA_KINDS[type] || HA_KINDS.living, w, h);
+export const haView = (type, w, h, openings = []) => {
+  const { s, from, left } = haFit(HA_KINDS[type] || HA_KINDS.living, w, h, haWider(type, openings));
   return { s, x: from - left, w: w / s, top: 280 - h / s };
 };

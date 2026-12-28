@@ -1,5 +1,5 @@
 // Shared by the screenshot scripts: theme variables, <ha-card> / <ha-icon> stand-ins, and the render loop.
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import * as mdi from "@mdi/js";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -86,8 +86,9 @@ export const pair = (file, extra = {}) => [
 ];
 
 // --disable-partial-raster: whole tiles are repainted, so anti-aliased edges never depend on the frames drawn before.
+// BROWSER=webkit: the engine of Safari, for the live tests.
 export const launch = () =>
-  chromium.launch({ args: ["--disable-partial-raster"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+  process.env.BROWSER === "webkit" ? webkit.launch() : chromium.launch({ args: ["--disable-partial-raster"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 
 // A page ready to host a card: theme variables, the <ha-*> stand-ins and the card bundle loaded.
 // A new page per shot: the card's script declares top-level names, which cannot be evaluated twice in one page.
@@ -95,7 +96,7 @@ export const launch = () =>
 // tests load one with every language inline).
 // `lit`: a <ha-card> that lays its content out a microtask late, as Home Assistant's.
 export const openPage = async (browser, { theme, width, icons = {}, label = "", ws = "", js = null, lit = false, now = null }) => {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 } });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 }, reducedMotion: "reduce" });
   // `now`: a fixed clock, for what the card says of the hours gone by (the last night)
   if (now) await page.clock.setFixedTime(new Date(now));
   page.on("pageerror", (err) => console.error(`pageerror${label ? ` (${label})` : ""}: ${err.message}`));

@@ -1,6 +1,6 @@
 {
   "name": "ha-house-card",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lovelace card for your whole home in Home Assistant: a house cut in half, one room per area, with live lights, shutters and windows",
   "repository": {
     "type": "git",
@@ -15,7 +15,7 @@
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs && node --check dist/ha-house-card.js",
     "test": "node --test test/*.test.mjs",
-    "screenshots": "npm run build && node scripts/screenshots/house.mjs"
+    "screenshots": "npm run build && node scripts/screenshots/house.mjs && node scripts/screenshots/animation.mjs"
   },
   "license": "MIT",
   "devDependencies": {

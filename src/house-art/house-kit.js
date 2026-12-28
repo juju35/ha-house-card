@@ -59,8 +59,8 @@ export const hrBooks = (x, y, items) => {
 export const hrFrame = (x, y, w, h, inner, c = "wood") => {
   return hrL(`M${x + w * .3} ${y}L${x + w / 2} ${y - 9}L${x + w * .7} ${y}`, "#7d6a58", 1) + hrR(x + 2, y + 3, w, h, "#000", 2, 'opacity=".16"') + hrR(x, y, w, h, hrU(c), 2) + hrR(x + 4, y + 4, w - 8, h - 8, "#fffaf0") + hrG(x + 7, y + 7, inner);
 };
-/** The state of the room being drawn: its shutter (0 open, 1 closed), its window, the weather outside. */
-export const HR_STATE = { shut: 0, open: false, over: "", weather: null, run: [] };
+/** The state of the room being drawn: the weather outside, its appliances at work. */
+export const HR_STATE = { weather: null, run: [] };
 export const hrWindow = (x, y, w, h, bars = true, sill = true) => {
   let o = hrR(x - 6, y - 6, w + 12, h + 12, hrU("white"), 4) + hrR(x, y, w, h, "#aedafe", 0, 'class="h-sky"');
   if (HR_STATE.weather) o += haPane(HR_STATE.weather, x, y, w, h);
@@ -75,15 +75,6 @@ export const hrWindow = (x, y, w, h, bars = true, sill = true) => {
   o += hrP(`M${x + 6} ${y + h - 6}L${x + w * .36} ${y + 6}h${w * .09}L${x + w * .16} ${y + h - 6}z`, "#fff", 'opacity=".22"');
   if (sill) {
     o += hrR(x - 11, y + h + 5, w + 22, 7, hrU("white"), 2) + hrR(x - 11, y + h + 11, w + 22, 2, "#000", 0, 'opacity=".14"');
-  }
-  if (w > 60 && HR_STATE.open) {
-    const sash = (d) => { const e = d < 0 ? x : x + w; const f = e + d * w * .46; return hrP(`M${e} ${y - 2}L${f} ${y - 13}V${y + h + 17}L${e} ${y + h + 2}z`, "#d8efff", 'opacity=".92" stroke="#fff" stroke-width="6"') + hrL(`M${(e + f) / 2} ${y - 7}V${y + h + 9}M${e} ${y + h * .45}L${f} ${y + h * .44}`, "#fff", 4) + hrL(`M${e} ${y - 2}L${f} ${y - 13}V${y + h + 17}L${e} ${y + h + 2}`, "#8fa3b8", 1.2); };
-    HR_STATE.over += sash(-1) + sash(1);
-    o += hrL(`M${x + w * .1} ${y + h * .4}q${w * .22} -14 ${w * .42} 0t${w * .5} -4M${x + w * .2} ${y + h * .62}q${w * .2} -14 ${w * .4} 0t${w * .5} -4`, "#fff", 5);
-  }
-  if (w > 60 && HR_STATE.shut) {
-    const n = Math.max(1, Math.round((h * HR_STATE.shut) / 9));
-    o += hrN(n).map((k) => hrR(x, y + k * h / Math.round(h / 9), w, h / Math.round(h / 9) + .3, "#eef2f6") + hrR(x, y + (k + 1) * h / Math.round(h / 9) - 1.6, w, 1.6, "#93a0ae")).join("") + hrR(x, y + n * h / Math.round(h / 9) - 3, w, 4, "#7d8a98", 1);
   }
   if (w > 60) o += hrR(x - 8, y - 14, w + 16, 14, hrU("white"), 3) + hrR(x - 8, y - 3, w + 16, 2, "#000", 0, 'opacity=".14"');
   return o;

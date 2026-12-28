@@ -21,7 +21,7 @@ test("every room, day and night, its light on and off, its shutter and its windo
   for (const type of HC_ROOM_TYPES) {
     for (const night of [false, true]) {
       for (const on of [false, true]) {
-        for (const more of [{}, { shut: 0.5 }, { shut: 1, heat: true }, { win: true }, { fx: { kind: "haze", tint: "stale", level: 1 } }]) check(hmRoomPicture({ type, w: 130, h: 120, lamps: [{ k: "ceiling", b: on ? 1 : 0 }], night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
+        for (const more of [{}, { openings: [{ t: "window", open: 1, covers: [["roller", 0.5]] }] }, { heat: true }, { openings: [{ t: "bay", open: 1, covers: [] }], fans: [{ k: "ceiling", on: true }] }, { fx: { kind: "haze", tint: "stale", level: 1 } }]) check(hmRoomPicture({ type, w: 130, h: 120, lamps: [{ k: "ceiling", b: on ? 1 : 0 }], night, ...more }), `${type} ${JSON.stringify({ night, on, ...more })}`);
         check(hmOutsidePicture({ type, w: 212, h: 128, lamps: [{ k: "outdoor", b: on ? 1 : 0 }], night }), `${type} outside`);
       }
     }
@@ -30,7 +30,7 @@ test("every room, day and night, its light on and off, its shutter and its windo
 
 test("a drawing depends on its state alone, not on the one before", () => {
   const plain = hmRoomPicture({ type: "living", w: 130, h: 120 });
-  hmRoomPicture({ type: "bedroom", w: 130, h: 120, win: true, shut: 1, lamps: [{ k: "ceiling", b: 1 }] });
+  hmRoomPicture({ type: "bedroom", w: 130, h: 120, openings: [{ t: "window", open: 1, covers: [] }], gear: [{ k: "washer", on: true }], lamps: [{ k: "ceiling", b: 1 }] });
   assert.equal(hmRoomPicture({ type: "living", w: 130, h: 120 }), plain);
 });
 

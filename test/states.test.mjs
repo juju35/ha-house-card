@@ -4,8 +4,10 @@ import { test } from "node:test";
 import { HA_EFFECT_KINDS } from "../src/house-art/effects.js";
 import { hmOutsidePicture, hmRoomPicture, hmShellPicture, hmYardPicture } from "../src/house-art/house.js";
 import { HA_LOOKS } from "../src/house-art/looks.js";
+import { HA_FANS } from "../src/house-art/fans.js";
 import { HA_LAMPS } from "../src/house-art/lamps.js";
 import { HA_MACHINES } from "../src/house-art/machines.js";
+import { HA_COVERINGS, HA_OPENINGS } from "../src/house-art/openings.js";
 import { HA_WEATHER } from "../src/house-art/weather.js";
 import { hcAppliance, hcAtWork } from "../src/house-card/appliances.js";
 import { hcGlow, hcLampKind } from "../src/house-card/lamp-kinds.js";
@@ -26,12 +28,15 @@ const sound = (svg, what) => {
   for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), `${what}: ${id}`);
 };
 
+// One of each opening, and each cover open, halfway and closed
+const WALL = [...HA_OPENINGS.flatMap((t) => [0, 1].map((open) => ({ t, open, covers: [] }))), ...HA_COVERINGS.flatMap((k) => [0, 0.5, 1].map((p) => ({ t: "window", open: 0, covers: [[k, p]] })))];
+
 test("every lamp, state, machine and weather, in every room, draws a sound picture", () => {
   const lamps = HA_LAMPS.flatMap((k) => [{ k, b: 1, c: "#4a6bff" }, { k, b: 0.25, c: null }, { k, b: 0 }]);
   for (const type of HC_ROOM_TYPES) {
     for (const night of [false, true]) {
       const base = { type, w: 136, h: 118, night, lamps, low: 0.25 };
-      sound(hmRoomPicture({ ...base, tv: night, run: HA_MACHINES, shut: 0.5, win: true }), type);
+      sound(hmRoomPicture({ ...base, tv: night, gear: HA_MACHINES.map((k) => ({ k, on: night })), fans: HA_FANS.map((k) => ({ k, on: !night })), openings: night ? WALL : WALL.slice(0, 3) }), type);
       for (const kind of HA_EFFECT_KINDS) sound(hmRoomPicture({ ...base, fx: { kind, tint: "stale", level: 2, stuck: night } }), `${type} ${kind}`);
       for (const weather of HA_WEATHER) {
         sound(hmRoomPicture({ ...base, weather }), `${type} ${weather}`);
@@ -86,7 +91,7 @@ test("a room has the lamps it has: their number, a group left for its members", 
 test("one thing is drawn in a room, the gravest", () => {
   const m = read(makeHass({ trouble: true, quiet: true }));
   const kinds = Object.fromEntries(m.rooms.map((r) => [r.id, r.fx?.kind ?? null]));
-  assert.deepEqual(kinds, { attic: "hot", bedroom: "cold", bathroom: "humid", kids: "noise", kitchen: "smoke", living: "lock", garage: "garage", laundry: "leak", terrace: null });
+  assert.deepEqual(kinds, { attic: "hot", bedroom: "cold", bathroom: "humid", kids: "noise", kitchen: "smoke", living: "lock", garage: null, laundry: "leak", terrace: null });
   assert.deepEqual(m.see.map((s) => s.kind), ["smoke", "moisture", "open"], "the comfort of a room is not something to see to");
   const h = put(makeHass({ trouble: true, quiet: true }), "binary_sensor.leak", "on", { device_class: "moisture" }, "kitchen");
   assert.equal(room(read(h), "kitchen").fx.kind, "smoke");
@@ -114,7 +119,7 @@ test("motion shows, unless someone known is there", () => {
 test("the electrical panel is no door", () => {
   const h = put(makeHass({ quiet: true }), "binary_sensor.panel", "on", { device_class: "door", friendly_name: "Tableau électrique" });
   assert.equal(room(read(h), "kids").fx.kind, "panel");
-  assert.equal(read(h, { entities: { "binary_sensor.panel": { as: "door" } } }).rooms.find((r) => r.id === "kids").fx.kind, "door");
+  assert.equal(read(h, { entities: { "binary_sensor.panel": { as: "door" } } }).rooms.find((r) => r.id === "kids").openings.find((o) => o.open).t, "inner", "a door is drawn open in its wall");
 });
 
 test("the televisions: one a room, on or off, on without playing", () => {
@@ -132,14 +137,15 @@ test("the televisions: one a room, on or off, on without playing", () => {
 
 test("the appliances at work: by their state, their power, until their end", () => {
   const m = read(makeHass());
-  assert.deepEqual(room(m, "laundry").run, ["washer"]);
+  const gear = (r) => r.gear.map((g) => `${g.k} ${g.on}`);
+  assert.deepEqual(gear(room(m, "laundry")), ["washer true"]);
   const [line] = m.running.filter((r) => r.kind === "washer");
   assert.equal(line.title, "Washing machine");
   assert.match(line.state, /^Until \d+:15/);
-  assert.deepEqual(room(read(makeHass({ quiet: true })), "laundry").run, []);
+  assert.deepEqual(gear(room(read(makeHass({ quiet: true })), "laundry")), ["washer false"], "still there at rest");
   const h = put(makeHass({ quiet: true }), "sensor.dryer_power", "900", { device_class: "power", unit_of_measurement: "W", friendly_name: "Dryer Power" }, "bathroom");
-  assert.deepEqual(room(read(h), "bathroom").run, ["dryer"]);
-  assert.deepEqual(room(read(put(h, "sensor.plug", "50", { device_class: "power", unit_of_measurement: "W" }), { entities: { "sensor.plug": { as: "coffee" } } }), "kids").run, ["coffee"]);
+  assert.deepEqual(gear(room(read(h), "bathroom")), ["dryer true"]);
+  assert.deepEqual(room(read(put(h, "sensor.plug", "50", { device_class: "power", unit_of_measurement: "W" }), { entities: { "sensor.plug": { as: "coffee" } } }), "kids").gear, [{ k: "coffee", on: true }]);
   const { inventory } = read(h);
   const run = (watts, minutes) => hcRead(update(h, { "sensor.dryer_power": { state: String(watts) } }), inventory, {}, { lang: "en", t: (k) => k, now: now + minutes * 60000 }).running.some((r) => r.kind === "dryer");
   assert.deepEqual([[900, 1], [6, 2], [1, 3], [1, 6], [900, 7], [0.5, 8], [0.5, 13], [6, 14]].map(([w, m]) => run(w, m)), [true, true, true, true, true, true, false, false], "a machine rests between two phases");
@@ -224,4 +230,13 @@ test("every kind of house: a sound drawing, every room in its walls, none over a
     }
   }
   assert.equal(new Set(HA_LOOKS.map((l) => hcLayout(rooms, "wide", l).plan.key)).size, HA_LOOKS.length);
+});
+
+test("a living room has a television even when Home Assistant knows none; `tv` adds or removes it", () => {
+  const h = makeHass({ quiet: true });
+  delete h.states["media_player.tv"];
+  const tv = (id, config) => room(read(h, config), id).tv;
+  assert.deepEqual([tv("living"), tv("kids"), tv("bedroom")], [false, null, null], "turned off");
+  assert.deepEqual([tv("living", { rooms: { living: { tv: false } } }), tv("bedroom", { rooms: { bedroom: { tv: true } } })], [null, false]);
+  assert.equal(room(read(makeHass(), { rooms: { living: { tv: false } } }), "living").tv, null, "even one that is on");
 });

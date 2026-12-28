@@ -1,18 +1,25 @@
-// The captures of the README: the house on a computer and on a phone, a room open with the Room card in it, the mini card.
-// The Room card is another project: its released bundle is fetched, at a set version, for the capture alone. ROOM_CARD: a
-// local file instead.
+// The captures of the README: the house on a computer and on a phone, a room open with the Room card or the mini cards in
+// it, the rooms in the visual editor, the mini card.
+// These cards are other projects: their released bundles are fetched, at a set version, for the captures alone. ROOM_CARD: a
+// local file instead; CARDS: a folder with the others.
 import { mkdirSync, readFileSync } from "node:fs";
 import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
 import { ACTIONS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
 const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.32.0/ha-room-card.js";
-const bundle = async () => {
-  if (process.env.ROOM_CARD) return readFileSync(process.env.ROOM_CARD, "utf8");
-  const answer = await fetch(ROOM_CARD);
-  if (!answer.ok) throw new Error(`${ROOM_CARD}: ${answer.status}`);
+const bundle = async (url, local) => {
+  if (local) return readFileSync(local, "utf8");
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
   return answer.text();
 };
-const roomCard = await bundle();
+const roomCard = await bundle(ROOM_CARD, process.env.ROOM_CARD);
+const MINIS = ["ha-opening-card/releases/download/v1.7.1/opening-card.js", "ha-cover-card/releases/download/v1.19.1/cover-card.js", "ha-light-card/releases/download/v1.6.1/ha-light-card.js"];
+// Each in a scope of its own, as the modules they are
+const minis = await Promise.all(MINIS.map(async (path) => `(() => {${await bundle(`https://github.com/juju35/${path}`, process.env.CARDS && `${process.env.CARDS}/${path.split("/")[0]}.js`)}\n})()`));
+// Stands for the dialog of Home Assistant that makes the cards, and for its forms, left out of the captures
+const HELPERS = `window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
+customElements.define("ha-form", class extends HTMLElement { connectedCallback() { this.style.display = "none"; } });`;
 
 // By night: a few lamps on, the shutters of the kids closed
 const NIGHT = { lit: ["attic", "kitchen", "living", "kids", "terrace"], shut: { kids: 100, living: 50 } };
@@ -20,6 +27,9 @@ const shots = [
   ...pair("house", { width: 1240 }),
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
+  ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true }),
+  ...pair("house-openings", { width: 390, mock: { rich: true, lit: ["kitchen"] } }),
+  ...pair("house-editor", { width: 460, mock: { rich: true }, editor: ["living", "openings"] }),
   ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),
   ...pair("house-states", { width: 390, mock: { trouble: true, quiet: true } }),
   ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
@@ -33,19 +43,34 @@ const shots = [
   ...pair("house-mini", { width: 460, tag: "house-mini-card" }),
 ];
 
-const icons = iconsFor([...roomCard.match(/mdi:[a-z0-9-]+/g), ...ACTIONS.map((a) => a.icon)]);
+const icons = iconsFor([...[roomCard, ...minis].join("").match(/mdi:[a-z0-9-]+/g), ...ACTIONS.map((a) => a.icon)]);
 // Git keeps no empty folder: it may not be there yet
 mkdirSync(`${root}screenshots`, { recursive: true });
+// The visual editor in place of the card, a room open on a tab
+const edit = (page, [room, tab]) =>
+  page.evaluate(([id, name]) => {
+    const card = document.querySelector("#root > *");
+    const el = document.createElement("house-card-editor");
+    el.setConfig({ type: "custom:house-card" });
+    el.hass = { ...card.hass, themes: { darkMode: card.hass.themes?.darkMode } };
+    card.replaceWith(el);
+    const root = el.querySelector("house-rooms-editor").shadowRoot;
+    root.querySelector("details").open = true;
+    root.querySelector(`[data-do="room"][data-room="${id}"]`).click();
+    root.querySelector(`[data-tab="${name}"]`).click();
+  }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {} } of shots) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor } of shots) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW });
-  await page.addScriptTag({ content: roomCard });
+  for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
   await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS, ...config }, dark });
+  if (editor) await edit(page, editor);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {
-    const card = document.querySelector("#root > *").shadowRoot;
+    const el = document.querySelector("#root > *");
+    const card = el.shadowRoot || el.querySelector("house-rooms-editor").shadowRoot;
     card.activeElement?.blur();
     await Promise.all([...card.querySelectorAll("img")].map((img) => img.decode()));
   });
