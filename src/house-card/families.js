@@ -23,6 +23,9 @@ const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_va
 const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);
 const HC_COVER_CARD = { roller: "shutter", swing: "hinged", venetian: "blind", shade: "shade", curtains: "curtain", awning: "awning" };
 const HC_OPENING_CARD = { window: "window_double", window_single: "window", bay: "sliding", french: "french", french_single: "french_single", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate", panel: "electrical_panel" };
+// An appliance known by the power of its plug, or by a contact on its door: the maker of the plug says nothing of it
+const hcMetered = (c) => c.st?.attributes.device_class === "power";
+const hcContact = (c) => c.platform === "matter" && c.id.startsWith("binary_sensor.");
 const hcCooler = (c) => HA_COOLERS.includes(c.sort) || hcCools(c.st);
 const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c.device?.manufacturer === "Valetudo");
 
@@ -48,7 +51,10 @@ const HC_MINIS = {
     { card: "vacuum", name: "Vacuum", plain: true, scenes: true, needs: (c) => c.id.startsWith("vacuum.") && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
     { card: "mower", name: "Mower", plain: true, needs: (c) => c.id.startsWith("lawn_mower.") && !!c.device, config: (c) => ({ device: c.device.id, title: c.title }) },
   ],
-  appliances: [{ card: "smart-appliance", name: "Smart Appliance", plain: true, scenes: true, needs: (c) => !!c.device && HC_GEAR.has(c.platform), config: (c) => ({ device_id: c.device.id, name: c.title }) }],
+  appliances: [
+    { card: "smart-appliance", name: "Smart Appliance", plain: true, scenes: true, needs: (c) => !!c.device && HC_GEAR.has(c.platform) && !hcMetered(c) && !hcContact(c), config: (c) => ({ device_id: c.device.id, name: c.title }) },
+    { card: "power-device", name: "Power Device", plain: true, needs: hcMetered, config: (c) => ({ entity: c.id, title: c.title, kind: c.sort === "hob" ? "cooktop" : c.sort }) },
+  ],
 };
 export const hcMinis = (family) => HC_MINIS[family];
 const hcTag = (card) => `${card}-mini-card`;

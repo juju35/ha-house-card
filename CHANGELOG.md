@@ -6,6 +6,7 @@
 - **Windows with one sash or two** (`opening: window_single` or `window`), in the drawing, in the editor and in the Opening card. One whose name says a single sash is found; the others have two.
 
 ### Fixes
+- An appliance on a plug that measures its power opens with the **Power Device** card when it is installed, else on a line: a Matter plug was given to the Smart Appliance card, which showed a dishwasher that did not unfold.
 - The Opening card of a window draws two sashes, as the house does.
 
 ## 1.5.0 - 2026-12-28

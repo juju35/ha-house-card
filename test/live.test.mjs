@@ -957,3 +957,17 @@ live("a door is locked from the view of the security, never unlocked", { ...PROJ
   });
   assert.deepEqual(r, [false, [["lock", "lock", { entity_id: "lock.front_door" }]], true]);
 });
+live("an appliance on a plug has the Power Device card, never the Smart Appliance one", { setup: minis("smart-appliance", "power-device") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const plug = (id, name, device_class) => ({ entity_id: id, state: "0", attributes: { friendly_name: name, device_class, unit_of_measurement: "W" }, last_changed: new Date().toISOString() });
+    const states = { ...h.states, "sensor.plug_power": plug("sensor.plug_power", "Microwave Power", "power"), "binary_sensor.fridge_contact": { ...plug("binary_sensor.fridge_contact", "Fridge Door", "door"), state: "off" } };
+    const entities = { ...h.entities, "sensor.plug_power": { entity_id: "sensor.plug_power", area_id: "attic", device_id: "plug", platform: "matter" }, "binary_sensor.fridge_contact": { entity_id: "binary_sensor.fridge_contact", area_id: "attic", device_id: "contact", platform: "matter" } };
+    set({}, { states, entities, devices: { ...h.devices, plug: { id: "plug", name: "Microwave", manufacturer: "NodOn" }, contact: { id: "contact", name: "Fridge" } } });
+    card().hass = { ...card().hass, states, entities, devices: { ...h.devices, plug: { id: "plug", name: "Microwave", manufacturer: "NodOn" }, contact: { id: "contact", name: "Fridge" } } };
+    await frame();
+    return { cards: await shown("devices", "attic"), lines: [...card().shadowRoot.querySelectorAll(".lines .name")].map((el) => el.textContent) };
+  });
+  assert.deepEqual(r.cards, [{ type: "custom:power-device-mini-card", entity: "sensor.plug_power", title: "Microwave", kind: "microwave", illustration: false }]);
+  assert.deepEqual(r.lines, ["Fridge"]);
+});
