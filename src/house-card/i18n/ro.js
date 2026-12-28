@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nimic în funcțiune",
   back: "Înapoi la casă",
   no_entities: "Nimic de controlat în această cameră",
-  need_room_card: "Instalați cardul Room pentru a vedea tot ce conține această cameră",
+  need_cards: "Pentru a face mai multe de aici, instalați: {names}",
   toggle: "Pornește sau oprește",
   up: "Deschide",
   down: "Închide",

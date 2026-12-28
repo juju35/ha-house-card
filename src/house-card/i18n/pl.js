@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nic nie działa",
   back: "Wróć do domu",
   no_entities: "Brak urządzeń do sterowania w tym pomieszczeniu",
-  need_room_card: "Zainstaluj kartę Room, aby zobaczyć wszystko w tym pomieszczeniu",
+  need_cards: "Aby zrobić stąd więcej, zainstaluj: {names}",
   toggle: "Włącz lub wyłącz",
   up: "Otwórz",
   down: "Zamknij",

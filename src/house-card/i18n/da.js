@@ -18,7 +18,7 @@ export default {
   nothing_running: "Intet i gang",
   back: "Tilbage til huset",
   no_entities: "Intet at styre i dette rum",
-  need_room_card: "Installer Room-kortet for at se alt i dette rum",
+  need_cards: "For at gøre mere herfra, installer: {names}",
   toggle: "Tænd eller sluk",
   up: "Åbn",
   down: "Luk",

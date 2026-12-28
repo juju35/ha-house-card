@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nic neběží",
   back: "Zpět na dům",
   no_entities: "V této místnosti není co ovládat",
-  need_room_card: "Nainstalujte kartu Room a uvidíte vše v této místnosti",
+  need_cards: "Chcete-li odsud víc, nainstalujte: {names}",
   toggle: "Zapnout nebo vypnout",
   up: "Otevřít",
   down: "Zavřít",

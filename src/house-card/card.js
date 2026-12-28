@@ -363,7 +363,7 @@ export class HouseCard extends HTMLElement {
       const act = c.family === "lights" || c.family === "air" ? round("toggle", "mdi:power", c.id, c.on) : c.family === "covers" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : c.act ? round(c.act, c.act === "pause" ? "mdi:pause" : "mdi:home-import-outline", c.id) : "";
       return `<div class="row ${c.level}${c.inner ? " inner" : ""}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}">${words}</button>${act}</div>`;
     });
-    return `<div class="rows">${rows.join("")}</div>${detail.cards.length || detail.rich ? "" : `<div class="hint">${hcEsc(this._t("need_room_card"))}</div>`}`;
+    return `<div class="rows">${rows.join("")}</div>${detail.rich || !detail.missing.length ? "" : `<div class="hint">${hcEsc(this._t("need_cards", { names: detail.missing.join(", ") }))}</div>`}`;
   }
 
   _hasRoomCard() {

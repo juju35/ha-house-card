@@ -14,7 +14,7 @@ const bundle = async (url, local) => {
   return answer.text();
 };
 const roomCard = await bundle(ROOM_CARD, process.env.ROOM_CARD);
-const MINIS = ["ha-opening-card/releases/download/v1.7.1/opening-card.js", "ha-cover-card/releases/download/v1.19.1/cover-card.js", "ha-light-card/releases/download/v1.6.1/ha-light-card.js"];
+const MINIS = ["ha-opening-card/releases/download/v1.8.0/opening-card.js", "ha-cover-card/releases/download/v1.20.0/cover-card.js", "ha-light-card/releases/download/v1.6.1/ha-light-card.js"];
 // Each in a scope of its own, as the modules they are
 const minis = await Promise.all(MINIS.map(async (path) => `(() => {${await bundle(`https://github.com/juju35/${path}`, process.env.CARDS && `${process.env.CARDS}/${path.split("/")[0]}.js`)}\n})()`));
 // Stands for the dialog of Home Assistant that makes the cards, and for its forms, left out of the captures
@@ -28,6 +28,7 @@ const shots = [
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
   ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true }),
+  ...pair("house-scenes", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true, config: { card_style: "scene" } }),
   ...pair("house-openings", { width: 390, mock: { rich: true, lit: ["kitchen"] } }),
   ...pair("house-editor", { width: 460, mock: { rich: true }, editor: ["living", "openings"] }),
   ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),

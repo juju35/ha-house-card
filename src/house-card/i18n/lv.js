@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nekas nedarbojas",
   back: "Atpakaļ uz māju",
   no_entities: "Šajā telpā nav ko vadīt",
-  need_room_card: "Instalējiet Room karti, lai redzētu visu šajā telpā",
+  need_cards: "Lai no šejienes darītu vairāk, instalējiet: {names}",
   toggle: "Ieslēgt vai izslēgt",
   up: "Atvērt",
   down: "Aizvērt",

@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nada en marcha",
   back: "Volver a la casa",
   no_entities: "Nada que controlar en esta habitación",
-  need_room_card: "Instala la tarjeta Room para ver todo lo que hay en esta habitación",
+  need_cards: "Para hacer más desde aquí, instala: {names}",
   toggle: "Encender o apagar",
   up: "Abrir",
   down: "Cerrar",

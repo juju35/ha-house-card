@@ -29,26 +29,26 @@ const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c
 // The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
 // room it is told; `all`: one card for all of them; `needs`: the devices it knows; `when`: what it is made for.
 const HC_MINIS = {
-  openings: [{ card: "opening", name: "Opening", config: (c) => ({ entity: c.id, name: c.title, ...(HC_OPENING_CARD[c.sort] ? { opening_type: HC_OPENING_CARD[c.sort] } : {}) }) }],
-  covers: [{ card: "cover", name: "Cover", plain: true, config: (c) => ({ entity: c.id, title: c.title, device_class: HC_COVER_CARD[c.sort] }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title, device_class: HC_COVER_CARD[c.sort] })) }) }],
-  locks: [{ card: "smartlock", name: "Smart Lock", plain: true, config: (c) => ({ entity: c.id, title: c.title }) }],
+  openings: [{ card: "opening", name: "Opening", plain: true, scenes: true, config: (c) => ({ entity: c.id, name: c.title, ...(HC_OPENING_CARD[c.sort] ? { opening_type: HC_OPENING_CARD[c.sort] } : {}) }) }],
+  covers: [{ card: "cover", name: "Cover", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title, device_class: HC_COVER_CARD[c.sort] }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title, device_class: HC_COVER_CARD[c.sort] })) }) }],
+  locks: [{ card: "smartlock", name: "Smart Lock", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title }) }],
   lights: [
     { card: "room-lights", name: "Room Lights", plain: true, scenes: true, only: true, all: (list, title, room) => ({ area: room, title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
     { card: "light", name: "Light", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
   ],
-  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCooler(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", plain: true, when: hcCooler, config: (c) => ({ entity: c.id, name: c.title, ...(c.sort === "portable" ? { illustration: "portable" } : {}) }) }],
+  heating: [{ card: "heating", name: "Heating", plain: true, scenes: true, when: (c) => !hcCooler(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", plain: true, scenes: true, when: hcCooler, config: (c) => ({ entity: c.id, name: c.title, ...(c.sort === "portable" ? { illustration: "portable" } : {}) }) }],
   air: [
-    { card: "climate-air-humidifier", name: "Humidifier", plain: true, needs: (c) => c.id.startsWith("humidifier."), when: (c) => c.id.startsWith("humidifier."), config: (c) => ({ entity: c.id, name: c.title }) },
-    { card: "climate-air-purifier", name: "Air Purifier", plain: true, when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
-    { card: "climate-air-ventilation", name: "Ventilation", plain: true, when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
-    { card: "climate-air-fan", name: "Fan", plain: true, config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-humidifier", name: "Humidifier", plain: true, scenes: true, needs: (c) => c.id.startsWith("humidifier."), when: (c) => c.id.startsWith("humidifier."), config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-purifier", name: "Air Purifier", plain: true, scenes: true, when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-ventilation", name: "Ventilation", plain: true, scenes: true, when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-fan", name: "Fan", plain: true, scenes: true, config: (c) => ({ entity: c.id, name: c.title }) },
   ],
   media: [{ card: "media", name: "Media", plain: true, scenes: HC_MEDIA_SCENES, config: (c) => ({ entity: c.id, title: c.title }) }],
   robots: [
-    { card: "vacuum", name: "Vacuum", plain: true, needs: (c) => c.id.startsWith("vacuum.") && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
+    { card: "vacuum", name: "Vacuum", plain: true, scenes: true, needs: (c) => c.id.startsWith("vacuum.") && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
     { card: "mower", name: "Mower", plain: true, needs: (c) => c.id.startsWith("lawn_mower.") && !!c.device, config: (c) => ({ device: c.device.id, title: c.title }) },
   ],
-  appliances: [{ card: "smart-appliance", name: "Smart Appliance", plain: true, needs: (c) => !!c.device && HC_GEAR.has(c.platform), config: (c) => ({ device_id: c.device.id, name: c.title }) }],
+  appliances: [{ card: "smart-appliance", name: "Smart Appliance", plain: true, scenes: true, needs: (c) => !!c.device && HC_GEAR.has(c.platform), config: (c) => ({ device_id: c.device.id, name: c.title }) }],
 };
 export const hcMinis = (family) => HC_MINIS[family];
 const hcTag = (card) => `${card}-mini-card`;
@@ -125,9 +125,15 @@ const hcSuits = (family, choice, c, one) => {
   return (choice.card === "auto" ? list.find((m) => !m.when || m.when(c)) : list.find((m) => m.card === choice.card)) || null;
 };
 
+/** The project to install to have a card in place of a line, by its name in the Marketplace, or undefined. */
+const hcAdvised = (family, c) => {
+  const { card, name } = HC_MINIS[family].find((m) => m.config && (!m.needs || m.needs(c)) && (!m.when || m.when(c))) || {};
+  return card?.startsWith("climate-air") ? "Climate & Air" : name;
+};
+
 /**
  * An open room: its `tabs` (`{ id, n }`), and for the one shown (`tab`), the `cards` to mount and the `lines`. `rich`: a card of
- * another project than Room Cards shows something of the room.
+ * another project than Room Cards shows something of the room; `missing`: the cards that could take the place of the lines.
  */
 export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) => {
   const room = inventory.rooms.find((r) => r.id === roomId);
@@ -138,6 +144,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
   for (const [id, families] of Object.entries(HC_TABS)) {
     const cards = [];
     const lines = [];
+    const missing = new Set();
     let n = 0;
     for (const family of families) {
       const choice = hcChoice(config, room, family);
@@ -159,6 +166,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
         if (mini) make(mini, mini.config(c));
         return !mini;
       });
+      if (choice.card === "auto") for (const c of left) missing.add(hcAdvised(family, c));
       const line = (c) => {
         const [icon, level] = hcLook(family, c);
         // What it can be told, now
@@ -172,8 +180,8 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
       } else lines.push(...left.map(line));
     }
     if (n) tabs.push({ id, n });
-    shown[id] = { cards, lines };
+    shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }
   const at = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
-  return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [] }) };
+  return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [], missing: [] }) };
 };
