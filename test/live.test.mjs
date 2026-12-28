@@ -244,8 +244,9 @@ live("a room open on a phone starts at its top; an update never moves the page",
 });
 
 live("the width around the limit switches the layout once, not back and forth", { width: 1000 }, async (page) => {
-  const r = await page.evaluate(async () => {
+  const r = await page.evaluate(async (hold) => {
     const out = [];
+    if (hold) window.held = card()._sizes;
     for (const w of [905, 895, 880, 865, 880, 895, 905]) {
       document.body.style.width = `${w}px`;
       // WebKit without a window tells the new size when it pleases
@@ -254,7 +255,8 @@ live("the width around the limit switches the layout once, not back and forth", 
       out.push(`${card().offsetWidth} ${$("ha-card").classList.contains("wide") ? "wide" : "narrow"}`);
     }
     return out;
-  });
+  }, process.env.HOLD === "1");
+  console.log(`DIAG hold=${process.env.HOLD} ${r.join(" ")} wide=${await page.evaluate(() => card()._wide)}`);
   assert.deepEqual(r, ["905 wide", "895 wide", "880 wide", "865 narrow", "880 narrow", "895 narrow", "905 wide"]);
 });
 
@@ -507,16 +509,18 @@ live("an open room without any card: tabs, simple lines, the lights in one line 
     const cards = await shown("lights");
     const lines = () => [...card().shadowRoot.querySelectorAll(".lines .row .name")].map((el) => el.textContent);
     const folded = lines();
+    const hint = $(".hint").textContent;
     $('.lines [data-act="unfold"]').click();
     const unfolded = lines();
     $('.lines [data-act="all_off"]').click();
     const tabs = [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.textContent.trim());
     await shown("devices");
     $('.lines [data-act="dock"]').click();
-    return { cards, folded, unfolded, tabs, calls, selected: card().shadowRoot.querySelectorAll('.tab[aria-selected="true"]').length };
+    return { hint, cards, folded, unfolded, tabs, calls, selected: card().shadowRoot.querySelectorAll('.tab[aria-selected="true"]').length };
   });
   assert.deepEqual(r.cards, []);
   assert.deepEqual(r.folded, ["Lights"]);
+  assert.match(r.hint, /: Light$/, "the card worth installing");
   assert.deepEqual(r.unfolded, ["Lights", "Ceiling", "Floor Lamp", "LED Strip"]);
   assert.deepEqual(r.tabs, ["Openings 2", "Lights 3", "Air 1", "Devices 2"]);
   assert.equal(r.selected, 1);
@@ -770,22 +774,3 @@ live("every card but the mower's draws the room it is told, a neutral one, or no
   assert.deepEqual(r.scene.types, ["climate-air-fan", "cover", "heating", "opening", "smartlock"]);
   assert.deepEqual([r.scene.dress, r.neutral.dress, r.none.dress], [["living,"], ["none,"], [",false"]]);
 });
-
-for (let turn = 0; turn < 36; turn++)
-  live(`DIAG ${turn}`, { width: 1000 }, async (page) => {
-    const r = await page.evaluate(async (kind) => {
-      const out = [];
-      const proto = customElements.get("house-card").prototype;
-      if (kind === 1) window.held = card()._sizes;
-      if (kind === 2) for (const k of ["_sized", "_render"]) { const was = proto[k]; proto[k] = function (...a) { out.push(`${k}${a}/${this._wide}`); return was.apply(this, a); }; }
-      for (const w of [905, 895, 880, 865, 880, 895, 905]) {
-        document.body.style.width = `${w}px`;
-        await new Promise((q) => setTimeout(q, 300));
-        await frame();
-        out.push(`${card().offsetWidth}${$("ha-card").classList.contains("wide") ? "W" : "n"}`);
-      }
-      out.push(`wide=${card()._wide}`, `${card().isConnected}`);
-      return out;
-    }, turn % 3);
-    console.log(`DIAG ${turn} k${turn % 3} ${r.join(" ")}`);
-  });

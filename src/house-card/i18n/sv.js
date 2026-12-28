@@ -18,7 +18,7 @@ export default {
   nothing_running: "Inget igång",
   back: "Tillbaka till huset",
   no_entities: "Inget att styra i det här rummet",
-  need_room_card: "Installera Room-kortet för att se allt i det här rummet",
+  need_cards: "Installera för att kunna göra mer härifrån: {names}",
   toggle: "Slå på eller av",
   up: "Öppna",
   down: "Stäng",

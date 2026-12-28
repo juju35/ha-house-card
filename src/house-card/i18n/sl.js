@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nič ne deluje",
   back: "Nazaj na hišo",
   no_entities: "V tej sobi ni ničesar za upravljanje",
-  need_room_card: "Namestite kartico Room, da vidite vse v tej sobi",
+  need_cards: "Za več možnosti od tukaj namestite: {names}",
   toggle: "Vklopi ali izklopi",
   up: "Odpri",
   down: "Zapri",

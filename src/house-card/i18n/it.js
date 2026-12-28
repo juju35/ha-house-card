@@ -18,7 +18,7 @@ export default {
   nothing_running: "Niente in funzione",
   back: "Torna alla casa",
   no_entities: "Niente da controllare in questa stanza",
-  need_room_card: "Installa la scheda Room per vedere tutto ciò che contiene questa stanza",
+  need_cards: "Per fare di più da qui, installa: {names}",
   toggle: "Accendi o spegni",
   up: "Apri",
   down: "Chiudi",

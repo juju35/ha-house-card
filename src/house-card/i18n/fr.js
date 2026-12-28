@@ -18,7 +18,7 @@ export default {
   nothing_running: "Rien en marche",
   back: "Retour à la maison",
   no_entities: "Rien à commander dans cette pièce",
-  need_room_card: "Installez la carte Room pour voir tout ce que contient cette pièce",
+  need_cards: "Pour en faire plus d'ici, installez : {names}",
   toggle: "Allumer ou éteindre",
   up: "Ouvrir",
   down: "Fermer",

@@ -18,7 +18,7 @@ export default {
   nothing_running: "Nada em curso",
   back: "Voltar à casa",
   no_entities: "Nada para controlar nesta divisão",
-  need_room_card: "Instale o cartão Room para ver tudo o que há nesta divisão",
+  need_cards: "Para fazer mais a partir daqui, instale: {names}",
   toggle: "Ligar ou desligar",
   up: "Abrir",
   down: "Fechar",

@@ -125,9 +125,15 @@ const hcSuits = (family, choice, c, one) => {
   return (choice.card === "auto" ? list.find((m) => !m.when || m.when(c)) : list.find((m) => m.card === choice.card)) || null;
 };
 
+/** The project to install to have a card in place of a line, by its name in the Marketplace, or undefined. */
+const hcAdvised = (family, c) => {
+  const { card, name } = HC_MINIS[family].find((m) => m.config && (!m.needs || m.needs(c)) && (!m.when || m.when(c))) || {};
+  return card?.startsWith("climate-air") ? "Climate & Air" : name;
+};
+
 /**
  * An open room: its `tabs` (`{ id, n }`), and for the one shown (`tab`), the `cards` to mount and the `lines`. `rich`: a card of
- * another project than Room Cards shows something of the room.
+ * another project than Room Cards shows something of the room; `missing`: the cards that could take the place of the lines.
  */
 export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) => {
   const room = inventory.rooms.find((r) => r.id === roomId);
@@ -138,6 +144,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
   for (const [id, families] of Object.entries(HC_TABS)) {
     const cards = [];
     const lines = [];
+    const missing = new Set();
     let n = 0;
     for (const family of families) {
       const choice = hcChoice(config, room, family);
@@ -159,6 +166,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
         if (mini) make(mini, mini.config(c));
         return !mini;
       });
+      if (choice.card === "auto") for (const c of left) missing.add(hcAdvised(family, c));
       const line = (c) => {
         const [icon, level] = hcLook(family, c);
         // What it can be told, now
@@ -172,8 +180,8 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
       } else lines.push(...left.map(line));
     }
     if (n) tabs.push({ id, n });
-    shown[id] = { cards, lines };
+    shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }
   const at = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
-  return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [] }) };
+  return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [], missing: [] }) };
 };

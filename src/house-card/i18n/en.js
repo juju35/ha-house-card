@@ -19,7 +19,7 @@ export default {
   nothing_running: "Nothing running",
   back: "Back to the house",
   no_entities: "Nothing to control in this room",
-  need_room_card: "Install the Room card to see everything this room holds",
+  need_cards: "To do more from here, install: {names}",
   toggle: "Turn on or off",
   up: "Open",
   down: "Close",

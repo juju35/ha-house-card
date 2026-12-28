@@ -18,7 +18,7 @@ export default {
   nothing_running: "Semmi sem működik",
   back: "Vissza a házhoz",
   no_entities: "Ebben a helyiségben nincs mit vezérelni",
-  need_room_card: "Telepítsd a Room kártyát, hogy mindent láss ebben a helyiségben",
+  need_cards: "Ha innen többet szeretnél, telepítsd: {names}",
   toggle: "Be- vagy kikapcsolás",
   up: "Nyitás",
   down: "Zárás",

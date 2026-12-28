@@ -5,6 +5,7 @@
 ### Features
 - **The scene of the room, or a neutral one, behind every card of an open room** (`card_style`, `style`): the openings, the shutters, the locks, the heating, the air, the robot vacuums and the appliances can draw it too, as the lights and the televisions already did. They need the latest version of each card.
 - The **Opening** card can go without its picture, and does by default, as the others.
+- A room open without any of these cards names those worth installing for what it shows, instead of the Room card.
 
 ## 1.2.0 - 2026-12-28
 

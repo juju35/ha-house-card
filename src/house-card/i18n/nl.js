@@ -18,7 +18,7 @@ export default {
   nothing_running: "Niets actief",
   back: "Terug naar het huis",
   no_entities: "Niets te bedienen in deze kamer",
-  need_room_card: "Installeer de Room-kaart om alles in deze kamer te zien",
+  need_cards: "Installeer voor meer mogelijkheden: {names}",
   toggle: "In- of uitschakelen",
   up: "Openen",
   down: "Sluiten",
