@@ -95,7 +95,7 @@ export const launch = () =>
 // tests load one with every language inline).
 // `lit`: a <ha-card> that lays its content out a microtask late, as Home Assistant's.
 export const openPage = async (browser, { theme, width, icons = {}, label = "", ws = "", js = null, lit = false, now = null }) => {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 } });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 }, reducedMotion: "reduce" });
   // `now`: a fixed clock, for what the card says of the hours gone by (the last night)
   if (now) await page.clock.setFixedTime(new Date(now));
   page.on("pageerror", (err) => console.error(`pageerror${label ? ` (${label})` : ""}: ${err.message}`));

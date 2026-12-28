@@ -28,7 +28,7 @@ test("the place of a room: its kind, its floor, or the config", () => {
 test("the house as it is: lights, open window, temperature, people in their room", () => {
   const m = read(makeHass(), { people: [{ entity: "person.alex", room: "sensor.alex_room" }, "person.robin"] });
   assert.deepEqual(m.lit, ["light.kitchen", "light.kitchen_spot_1", "light.kitchen_spot_2", "light.laundry"]);
-  assert.equal(room(m, "bedroom").win, true);
+  assert.deepEqual(room(m, "bedroom").openings, [{ t: "window", open: 1, covers: [["roller", 0]] }]);
   assert.equal(room(m, "bedroom").alert.text, "Open for 38 min");
   assert.equal(m.temp, "20.6°", "neither the attic, the basement nor the terrace");
   assert.deepEqual(m.people.map((p) => [p.room, p.home]), [["living", true], [null, false]]);
@@ -38,7 +38,7 @@ test("the house as it is: lights, open window, temperature, people in their room
 
 test("an opening is reported after `open_after` minutes, and drawn open at once", () => {
   assert.equal(read(makeHass(), { open_after: 60 }).see.length, 0);
-  assert.equal(room(read(makeHass(), { open_after: 60 }), "bedroom").win, true);
+  assert.equal(room(read(makeHass(), { open_after: 60 }), "bedroom").openings[0].open, 1);
   assert.equal(read(makeHass(), { open_after: 60 }, now + 22 * 60000).see.length, 1);
   assert.equal(read(makeHass(), { open_after: 0 }).see.length, 1);
 });
@@ -90,7 +90,7 @@ test("what an update calls for: nothing for what is not shown, the inventory for
 });
 
 test("the shutters are drawn by quarters: a percent more is the same picture", () => {
-  const shut = (living) => room(read(makeHass({ shut: { living } })), "living").shut;
+  const shut = (living) => room(read(makeHass({ shut: { living } })), "living").openings[0].covers[0][1];
   assert.deepEqual([0, 3, 49, 50, 51, 99, 100].map(shut), [0, 0.25, 0.5, 0.5, 0.5, 0.75, 1]);
 });
 

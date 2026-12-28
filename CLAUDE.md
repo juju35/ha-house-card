@@ -74,13 +74,18 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   Modules share one scope, so keep top-level names unique (`hc…`, `ha…`, `hr…`); a new module must be listed in its entry file.
 - `src/house-art/{looks,look-shells}.js` are the other kinds of houses (`house_style`), from the panel of `ha-starter`: same names, copied.
   `shell.js` is the first one, the only one with its roof open on the attic.
-- `src/house-art/{lamps,machines,effects,weather}.js` draw what changes in a room. A room shows one effect at a time, the gravest:
+- `src/house-art/{lamps,machines,fans,openings,effects,weather}.js` draw what changes in a room. `walls.js` holds the places of the
+  openings in each room, and the pieces of the drawing they replace, **by their rank in it**: after adding or removing a piece in a room, check them. A room shows one effect at a time, the gravest:
   the order is the one `hcRead` calls `draw()` in. What the card guesses lives in `room-types.js`, `lamp-kinds.js`,
   `appliances.js` and `hcRole` (`model.js`), and each guess has its correction in the config (`rooms`, `entities`).
 - The shutters button moves covers all at once: a cover whose name may be a door or a gate must never get in (`HC_NO_SHADE`).
 - `model.js` reads the states in two steps: the inventory (which entity is what, made again only when the registries or a
   device class change) and the reading. What it returns is rounded and worded: comparing two readings is comparing what is
   seen. Keep it so, and never return a raw number.
+- `src/house-card/families.js` sorts what an open room holds and picks the installed mini card of each family: the options each of these cards
+  takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
+- `src/house-card/editor-rooms.js` is the rooms section of the visual editor, in a shadow root of its own: it writes only what is corrected
+  and never touches what was in the config.
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
 - `test/live.test.mjs` runs the built bundle in Chromium: no redraw for nothing, the scroll position kept, the timers
   stopped. In CI it uses the runner's Chrome (`CHROMIUM_PATH`): never let it be skipped there.

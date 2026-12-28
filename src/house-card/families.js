@@ -1,0 +1,176 @@
+// ── An open room, by families ──
+// What a room holds, sorted in families and in tabs, and the card each family is shown with: the mini cards that are
+// installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
+import { HC_APPLIANCES } from "./appliances.js";
+import { hcName, hcShortName, hcStateText } from "./helpers.js";
+import { hcIsTv } from "./model.js";
+import { HC_ROOM_TYPES } from "./room-types.js";
+
+export const HC_STYLES_OF = ["none", "neutral", "scene"];
+// The tabs, and the families in each, with their roles in the inventory
+export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances"] };
+const HC_ROLES_OF = { openings: ["openings", "doors"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans"], media: ["players"], robots: ["robots"] };
+export const HC_FAMILIES = Object.values(HC_TABS).flat();
+/** The families whose entities can share one card. */
+export const HC_GROUPED = ["lights", "covers"];
+
+// The names of the rooms in the cards that draw one
+const HC_SCENES = { toilet: "toilets", corridor: "hallway", hall: "entry", baby: "nursery", balcony: "loggia", lounge: "living", facade: "garden" };
+const HC_MEDIA_SCENES = new Set(["living", "bedroom", "kids", "kitchen", "dining", "office", "loggia", "nursery", "teen", "guest", "cinema", "games", "veranda"]);
+const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_vacuum", "ecovacs", "dyson_local", "roomba", "roomba_plus", "braava_240_ble", "switchbot", "switchbot_cloud", "narwal", "robovac_mqtt", "matter"]);
+const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);
+const HC_COVER_CARD = { roller: "shutter", swing: "hinged", venetian: "blind", shade: "shade", curtains: "curtain", awning: "awning" };
+const HC_OPENING_CARD = { window: "window", bay: "sliding", french: "french", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate" };
+const hcCools = (c) => (c.st.attributes.hvac_modes || []).some((m) => m === "cool" || m === "dry");
+const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c.device?.manufacturer === "Valetudo");
+
+// The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
+// room it is told; `all`: one card for all of them; `needs`: the devices it knows; `when`: what it is made for.
+const HC_MINIS = {
+  openings: [{ card: "opening", name: "Opening", config: (c) => ({ entity: c.id, name: c.title, ...(HC_OPENING_CARD[c.sort] ? { opening_type: HC_OPENING_CARD[c.sort] } : {}) }) }],
+  covers: [{ card: "cover", name: "Cover", plain: true, config: (c) => ({ entity: c.id, title: c.title, device_class: HC_COVER_CARD[c.sort] }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title, device_class: HC_COVER_CARD[c.sort] })) }) }],
+  locks: [{ card: "smartlock", name: "Smart Lock", plain: true, config: (c) => ({ entity: c.id, title: c.title }) }],
+  lights: [
+    { card: "room-lights", name: "Room Lights", plain: true, scenes: true, only: true, all: (list, title, room) => ({ area: room, title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
+    { card: "light", name: "Light", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
+  ],
+  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCools(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", when: hcCools, config: (c) => ({ entity: c.id, name: c.title }) }],
+  air: [
+    { card: "climate-air-purifier", name: "Air Purifier", when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-ventilation", name: "Ventilation", when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
+    { card: "climate-air-fan", name: "Fan", config: (c) => ({ entity: c.id, name: c.title }) },
+  ],
+  media: [{ card: "media", name: "Media", plain: true, scenes: HC_MEDIA_SCENES, config: (c) => ({ entity: c.id, title: c.title }) }],
+  robots: [
+    { card: "vacuum", name: "Vacuum", plain: true, needs: (c) => c.id.startsWith("vacuum.") && !!c.device && hcRobot(c), config: (c) => ({ device: c.device.id, title: c.title }) },
+    { card: "mower", name: "Mower", plain: true, needs: (c) => c.id.startsWith("lawn_mower.") && !!c.device, config: (c) => ({ device: c.device.id, title: c.title }) },
+  ],
+  appliances: [{ card: "smart-appliance", name: "Smart Appliance", plain: true, needs: (c) => !!c.device && HC_GEAR.has(c.platform), config: (c) => ({ device_id: c.device.id, name: c.title }) }],
+};
+export const hcMinis = (family) => HC_MINIS[family];
+const hcTag = (card) => `${card}-mini-card`;
+/** Is this mini card installed? */
+export const hcInstalled = (card) => !!globalThis.customElements?.get(hcTag(card));
+
+const hcPlainObject = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+/** What is set for a family of a room: `card` ("auto", one of its cards, "lines" or "none"), `style`, `scene`, `group`. */
+export const hcChoice = (config, room, family) => {
+  const of = hcPlainObject(config.rooms?.[room.id]);
+  const own = typeof of[family] === "string" ? { card: of[family] } : hcPlainObject(of[family]);
+  const known = (v, list) => (list.includes(v) ? v : undefined);
+  return {
+    card: known(own.card, ["auto", "lines", "none", ...HC_MINIS[family].map((m) => m.card)]) ?? (config.use_cards === false ? "lines" : "auto"),
+    style: known(own.style, HC_STYLES_OF) ?? known(of.style, HC_STYLES_OF) ?? known(config.card_style, HC_STYLES_OF) ?? "none",
+    scene: known(own.scene, HC_ROOM_TYPES) ?? known(of.scene, HC_ROOM_TYPES) ?? room.type,
+    group: own.group ?? config[`group_${family}`] ?? true,
+  };
+};
+const hcStyled = (mini, { style, scene }) => {
+  if (style === "none") return mini.plain ? { illustration: false } : {};
+  if (!mini.scenes) return {};
+  if (style === "neutral") return { room_type: "none" };
+  const name = HC_SCENES[scene] || scene;
+  return mini.scenes === true || mini.scenes.has(name) ? { room_type: name } : {};
+};
+/** Can a card be shown in this style? */
+export const hcCan = (mini, style) => (style === "none" ? !!mini.plain : style === "neutral" ? !!mini.scenes : true);
+
+/** The entities of a family of a room, as they are now. */
+export const hcFamily = (hass, inventory, room, family) => {
+  const { entities = {}, devices = {} } = hass;
+  const about = (id, more = {}) => {
+    const st = hass.states[id];
+    const device = devices[entities[id]?.device_id];
+    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], title: inventory.fixes.get(id)?.name || hcShortName(hcName(st, id), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
+  };
+  if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
+  const sorts = family === "air" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : null;
+  const sort = (id) => (family === "media" ? { sort: hcIsTv(id, hass.states[id], inventory.fixes.get(id)) ? "tv" : "player" } : sorts ? { sort: sorts.get(id) } : {});
+  return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, sort(id)));
+};
+
+const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", bay: "mdi:door-sliding", french: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate" };
+const HC_COVER_ICONS = { roller: "mdi:window-shutter", swing: "mdi:window-shutter", venetian: "mdi:blinds-horizontal", shade: "mdi:roller-shade", curtains: "mdi:curtains", awning: "mdi:storefront-outline" };
+const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier" };
+/** The icon and the colour of an entity of a family. */
+export const hcLook = (family, { sort, id, st, on }) => {
+  switch (family) {
+    case "openings":
+      return [HC_OPENING_ICONS[sort] || "mdi:door-closed", on || (id.startsWith("cover.") && st.state !== "closed") ? "amber" : "green"];
+    case "covers":
+      return [HC_COVER_ICONS[sort] || "mdi:window-shutter", "blue"];
+    case "locks":
+      return st.state === "locked" ? ["mdi:lock", "green"] : ["mdi:lock-open-variant", "amber"];
+    case "lights":
+      return ["mdi:lightbulb", on ? "amber" : "grey"];
+    case "heating":
+      return [hcCools({ st }) ? "mdi:air-conditioner" : "mdi:radiator", "amber"];
+    case "air":
+      return [HC_FAN_ICONS[sort] || "mdi:fan", on ? "cyan" : "grey"];
+    case "media":
+      return [sort === "tv" ? "mdi:television" : "mdi:speaker", "violet"];
+    case "robots":
+      return [id.startsWith("vacuum.") ? "mdi:robot-vacuum" : "mdi:robot-mower", "cyan"];
+    default:
+      return [(HC_APPLIANCES[sort]?.icon || "mdi:power-plug").replace("-alert", ""), "cyan"];
+  }
+};
+
+/** The card of each entity of a family, or null for a line. */
+const hcSuits = (family, choice, c, one) => {
+  const list = HC_MINIS[family].filter((m) => (one ? m.all : m.config) && hcInstalled(m.card) && (!m.needs || m.needs(c)));
+  return (choice.card === "auto" ? list.find((m) => !m.when || m.when(c)) : list.find((m) => m.card === choice.card)) || null;
+};
+
+/**
+ * An open room: its `tabs` (`{ id, n }`), and for the one shown (`tab`), the `cards` to mount and the `lines`. `rich`: a card of
+ * another project than Room Cards shows something of the room.
+ */
+export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) => {
+  const room = inventory.rooms.find((r) => r.id === roomId);
+  const language = config.language ? { language: config.language } : {};
+  const tabs = [];
+  let rich = false;
+  const shown = {};
+  for (const [id, families] of Object.entries(HC_TABS)) {
+    const cards = [];
+    const lines = [];
+    let n = 0;
+    for (const family of families) {
+      const choice = hcChoice(config, room, family);
+      const list = choice.card === "none" ? [] : hcFamily(hass, inventory, room, family);
+      if (!list.length) continue;
+      n += list.length;
+      const make = (mini, c) => {
+        if (mini.card !== "room-lights") rich = true;
+        cards.push({ type: `custom:${hcTag(mini.card)}`, ...c, ...hcStyled(mini, choice), ...language });
+      };
+      const together = list.length > 1 && choice.group && HC_GROUPED.includes(family);
+      const one = together || (list.length > 1 && choice.card === "room-lights") ? hcSuits(family, choice, list[0], true) : null;
+      if (one) {
+        make(one, one.all(list, t(`fam_${family}`), hass.areas?.[room.id] ? room.id : undefined));
+        continue;
+      }
+      const left = list.filter((c) => {
+        const mini = hcSuits(family, choice, c, false);
+        if (mini) make(mini, mini.config(c));
+        return !mini;
+      });
+      const line = (c) => {
+        const [icon, level] = hcLook(family, c);
+        // What it can be told, now
+        const act = family === "media" ? (c.st.state === "playing" ? "pause" : null) : family === "robots" ? (["cleaning", "mowing"].includes(c.st.state) ? "dock" : null) : null;
+        return { id: c.id, family, icon, level, title: c.title, state: c.state, on: c.on, act };
+      };
+      if (together && family === "lights" && left.length > 1) {
+        const lit = left.filter((c) => c.on).map((c) => c.id);
+        lines.push({ id: "lights", family, group: true, lit, unfolded, icon: "mdi:lightbulb-group", level: lit.length ? "amber" : "grey", title: t("fam_lights"), state: `${lit.length} / ${left.length}` });
+        if (unfolded) lines.push(...left.map((c) => ({ ...line(c), inner: true })));
+      } else lines.push(...left.map(line));
+    }
+    if (n) tabs.push({ id, n });
+    shown[id] = { cards, lines };
+  }
+  const at = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
+  return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [] }) };
+};

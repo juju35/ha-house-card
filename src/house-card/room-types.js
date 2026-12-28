@@ -80,5 +80,12 @@ export const hcRoomPlace = (type, level, wanted) => {
   if (type === "attic") return "attic";
   return level < 0 || (level == null && type === "cellar") ? "basement" : "house";
 };
+// Where a room can really be: some are never in the house, others can be under the ground or out of it
+const HC_NEVER_IN = new Set(["facade", "garden", "terrace", "balcony"]);
+const HC_CELLARS = new Set(["bedroom", "kids", "teen", "guest", "games", "cinema", "gym", "office", "bathroom", "toilet", "laundry", "corridor", "garage", "workshop", "cellar", "pool"]);
+const HC_OUT = new Set([...HC_OUTSIDE, "kitchen", "office", "guest", "gym", "toilet", "garage", "workshop"]);
+const HC_LOFT = new Set(["attic", "bedroom", "kids", "teen", "guest", "games", "office", "gym"]);
+/** The places that make sense for a kind of room; `now`: where it goes by itself, always one of them. */
+export const hcRoomPlaces = (type, now) => HC_PLACES.filter((p) => p === now || (p === "house" ? !HC_NEVER_IN.has(type) : { attic: HC_LOFT, basement: HC_CELLARS, outside: HC_OUT }[p].has(type)));
 // Upstairs in a home whose areas have no floor
 export const HC_UPSTAIRS = new Set(["bedroom", "baby", "kids", "teen", "guest", "bathroom"]);

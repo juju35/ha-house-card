@@ -3,14 +3,16 @@ import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
-import { hcChanged, hcControls, hcInventory, hcRead } from "./model.js";
+import { hcDetail } from "./families.js";
+import { hcChanged, hcInventory, hcRead } from "./model.js";
+import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { HA_LOOKS } from "../house-art/looks.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto", house_style: "juju35" };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -162,12 +164,13 @@ export class HouseCard extends HTMLElement {
       this._shown = null;
       this._layouts = {};
     }
-    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t: (key, vars) => this._t(key, vars), now: Date.now() });
+    const t = (key, vars) => this._t(key, vars);
+    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now() });
     if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
-    this._model.controls = this._open && !this._hasRoomCard() ? hcControls(h, this._inventory, this._open) : null;
+    this._model.detail = this._open ? this._detail(t) : null;
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._open, this._dark, this._night, this._kind, this._hasRoomCard()]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._open, this._dark, this._night, this._kind]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._skeleton();
@@ -177,7 +180,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _parts() {
-    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="people"></div><div class="actions"></div></div><div class="side"><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div></div></div></div>';
+    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="people"></div><div class="actions"></div></div><div class="side"><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div><div class="lines"></div></div></div></div>';
   }
 
   // The parts of the card are written once, and again when the mini card unfolds (`_kind`), always in the same <ha-card>:
@@ -188,7 +191,7 @@ export class HouseCard extends HTMLElement {
     this._drawn = kind;
     this._frame.innerHTML = this._parts();
     this._framed = null;
-    this._el = Object.fromEntries(["head", "scene", "people", "actions", "lists", "sheet", "about", "cards", "mini"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
+    this._el = Object.fromEntries(["head", "scene", "people", "actions", "lists", "sheet", "about", "cards", "lines", "mini"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
   }
 
   _classes(extra = "") {
@@ -210,6 +213,7 @@ export class HouseCard extends HTMLElement {
     const room = this._open && m.rooms.find((r) => r.id === this._open);
     this._steady(el.lists, room || c.show_lists === false ? "" : this._lists(m));
     hcFill(el.about, room ? this._about(m, room) : "");
+    hcFill(el.lines, room ? this._lines(m.detail) : "");
     hcHide(el.sheet, !room);
     this._mount(room);
   }
@@ -248,9 +252,12 @@ export class HouseCard extends HTMLElement {
   }
 
   _picture(room, pw, ph, outside, low = 0) {
+    const { type, lamps, openings } = room;
+    // An opening drawn open in its wall needs no other sign
+    const fx = openings.some((o) => o.open) && ["window", "door", "garage"].includes(room.fx?.kind) ? null : room.fx;
     // `low`: the lamps hang under the name of the room, written at the top of its picture
-    const look = { type: room.type, w: pw, h: ph, lamps: room.lamps, low, night: this._night, fx: room.fx, weather: HC_GLAZED.has(room.type) ? this._sky : null };
-    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.win, tv: room.tv, run: room.run });
+    const look = { type, w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(room.fans.some((f) => f.on) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
   }
 
   _shell(plan, m) {
@@ -322,31 +329,54 @@ export class HouseCard extends HTMLElement {
     const outside = r.place === "outside";
     const fact = (level, icon, text) => (text ? `<span class="${level}">${hcIcon(icon)}${hcEsc(text)}</span>` : "");
     const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
-    // The Room card has no section for the robots: they are shown here
-    const rows = [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")].filter((s) => s.room === r.id);
+    // The Room card has no section for the robots: they are shown here. The tabs have it all, but for what is wrong
+    const rows = m.detail ? m.see.filter((s) => s.kind !== "open").map((s) => ({ ...s, act: false })) : [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")];
+    const own = rows.filter((s) => s.room === r.id);
     const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky })}">` : "";
-    return `<div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button></div><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div>${rows.length ? `<div class="rows">${rows.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._controls(m.controls)}`;
+    return `<div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button></div><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div>${own.length ? `<div class="rows">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._tabs(m.detail)}`;
   }
 
-  // The Room card shows and controls what the room holds; without it, a short list does.
-  _controls(list) {
-    if (!list) return "";
-    const icons = { light: ["mdi:lightbulb", "amber"], shade: ["mdi:window-shutter", "blue"], climate: ["mdi:radiator", "amber"], media: ["mdi:speaker", "violet"], tv: ["mdi:television", "violet"], lock: ["mdi:lock", "green"], unlocked: ["mdi:lock-open-variant", "amber"] };
+  // What the room holds, by tabs: the lights, the openings… One kind of things needs no tab.
+  _tabs(detail) {
+    if (!detail) return "";
+    if (!detail.tabs.length) return `<div class="empty">${hcEsc(this._t("no_entities"))}</div>`;
+    if (detail.tabs.length < 2) return "";
+    return `<div class="tabs" role="tablist">${detail.tabs.map(({ id, n }) => `<button class="tab" role="tab" data-id="${id}" data-act="tab" aria-selected="${id === detail.tab}">${hcEsc(this._t(`tab_${id}`))} <i>${n}</i></button>`).join("")}</div>`;
+  }
+
+  // The simple lines: what no installed card shows.
+  _lines(detail) {
+    if (!detail?.lines.length) return "";
     const round = (act, icon, id, lit = false) => `<button class="round ghost${lit ? " lit" : ""}" data-act="${act}" data-entity="${hcEsc(id)}" aria-label="${hcEsc(this._t(act))}">${hcIcon(icon)}</button>`;
-    const rows = list.map((c) => `<div class="row ${c.on || c.kind !== "light" ? icons[c.kind][1] : "grey"}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon(icons[c.kind][0])}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span></button>${c.kind === "light" ? round("toggle", "mdi:power", c.id, c.on) : c.kind === "shade" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : ""}</div>`);
-    return `${rows.length ? `<div class="rows">${rows.join("")}</div>` : `<div class="empty">${hcEsc(this._t("no_entities"))}</div>`}<div class="hint">${hcEsc(this._t("need_room_card"))}</div>`;
+    const rows = detail.lines.map((c) => {
+      const words = `<span class="ball">${hcIcon(c.icon)}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span>`;
+      if (c.group) return `<div class="row ${c.level}" data-id="c-${c.id}"><button class="open" data-act="unfold" aria-expanded="${c.unfolded}">${words}${hcIcon(c.unfolded ? "mdi:chevron-up" : "mdi:chevron-down")}</button>${c.lit.length ? `<button class="round ghost lit" data-act="all_off" aria-label="${hcEsc(this._t("all_off"))}">${hcIcon("mdi:power")}</button>` : ""}</div>`;
+      const act = c.family === "lights" || c.family === "air" ? round("toggle", "mdi:power", c.id, c.on) : c.family === "covers" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : c.act ? round(c.act, c.act === "pause" ? "mdi:pause" : "mdi:home-import-outline", c.id) : "";
+      return `<div class="row ${c.level}${c.inner ? " inner" : ""}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}">${words}</button>${act}</div>`;
+    });
+    return `<div class="rows">${rows.join("")}</div>${detail.cards.length || detail.rich ? "" : `<div class="hint">${hcEsc(this._t("need_room_card"))}</div>`}`;
   }
 
   _hasRoomCard() {
     return !!customElements.get("room-card");
   }
 
-  // The cards of the open room: the Room card without its header, then those of the config (`rooms.<area>.cards`). Made
-  // when the room opens, kept while it stays open, dropped with it: a closed room costs nothing.
+  // The families of the open room, or null when the Room card shows it: when it is asked for (`rooms.<id>.card`), or
+  // when no mini card has something to show there.
+  _detail(t) {
+    const { card } = this._config.rooms?.[this._open] || {};
+    const detail = hcDetail(this._hass, this._inventory, this._config, this._open, { t, tab: this._tab, unfolded: !!this._unfolded });
+    const wanted = card == null ? !detail.rich && this._config.use_cards !== false : card !== false;
+    return wanted && this._hasRoomCard() && this._hass.areas?.[this._open] ? null : detail;
+  }
+
+  // The cards of the open room: the Room card without its header, or the mini cards of the tab, then those of the config
+  // (`rooms.<area>.cards`). Made when the room opens, kept while it stays open, dropped with it: a closed room costs nothing.
   _mount(room) {
     const own = room && (this._config.rooms?.[room.id] || {});
-    const known = room && this._hasRoomCard() && this._hass.areas?.[room.id] && own.card !== false;
-    const configs = room ? [...(known ? [{ show_environment: false, illustration: false, ...own.card, type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) }] : []), ...hcList(own.cards)] : [];
+    const { detail } = this._model;
+    const known = room && !detail;
+    const configs = room ? [...(detail?.cards || []), ...(known ? [{ show_environment: false, illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) }] : []), ...hcList(own.cards)] : [];
     const key = room ? JSON.stringify([room.id, configs]) : "";
     if (key === (this._mounted ?? "")) return;
     this._mounted = key;
@@ -431,6 +461,7 @@ export class HouseCard extends HTMLElement {
 
   // ── What a press does ──
   _show(id) {
+    if (id !== this._open) this._tab = this._unfolded = null;
     this._open = id;
     this._render();
   }
@@ -446,6 +477,14 @@ export class HouseCard extends HTMLElement {
       }
       case "back":
         return this._go(null);
+      case "tab":
+        this._tab = id;
+        return this._render();
+      case "unfold":
+        this._unfolded = !this._unfolded;
+        return this._render();
+      case "all_off":
+        return hcCall(h, "homeassistant", "turn_off", { entity_id: m.detail.lines.find((c) => c.group).lit });
       case "more":
         return hcMoreInfo(this, entity);
       case "lights":

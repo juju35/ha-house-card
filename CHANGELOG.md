@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 - 2026-12-28
+
+### Features
+- **Every opening of a room, as it is**: windows, bays, French windows, roof windows, doors, garage doors and gates, open or closed, each with its own roller shutter, hinged shutters, venetian blind, shade, curtains or awning, in all the rooms of the house. Their kind and the window of each cover are found by the card, and can be corrected (`opening`, `window`, `order`).
+- **Fans and air purifiers**, on the ceiling or on the floor, their blades turning when they are on (`fan`).
+- **Appliances always there**, at rest or at work, the fridge and the microwave included.
+- **An open room has tabs**: openings, lights, air and devices, each shown with your installed mini cards, else on simple lines. The lights share one card, the shutters too.
+- **The cards of a room, your way**: without a picture, with a neutral scene or with the scene of the room, for the house, a room or a kind of things (`card_style`, `style`, `scene`, `group_lights`, `group_covers`, `use_cards`).
+- **Rooms and illustrations** in the visual editor: rooms by floor to drag into order, a window to choose their drawing, their place, and all that was found in each, with its kind to correct.
+
+### Changes
+- With a mini card installed for what a room holds, the room opens on its tabs; the Room card comes with `card: true` or its options.
+
 ## 1.1.0 - 2026-12-28
 
 ### Features

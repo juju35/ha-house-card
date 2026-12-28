@@ -4,7 +4,8 @@
 import { haR, haRng } from "./scenery.js";
 import { haEffect } from "./effects.js";
 import { haLamps, haLight } from "./lamps.js";
-import { haMachines } from "./machines.js";
+import { HA_GEAR_DROP, haMachines } from "./machines.js";
+import { HA_FAN_STYLE } from "./fans.js";
 import { haAir, haOutside, haSkyOf } from "./weather.js";
 import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
 import { haLg, haPapers, haRad, haRoom, haView } from "./rooms.js";
@@ -24,22 +25,23 @@ const haDefs = (svg, night) => `${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${ha
 const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" height="${HA_SLAB}" fill="${c}"/><path d="M${x - 3} ${y + 1.5}h${w + 6}" stroke="#fff" stroke-opacity=".28" stroke-width="2.5"/><path d="M${x - 3} ${y + HA_SLAB - 1.5}h${w + 6}" stroke="#000" stroke-opacity=".18" stroke-width="2.5"/>`;
 /**
  * One room alone. `lamps`: each `{ k, b, c }`, its kind, its light and its colour; `low`: how far under the ceiling they
- * hang, in parts of the height; `shut` how far its shutter is down (0 to 1), `win` its window open, `heat` its radiator on;
- * `tv`: its television, on or off, null without one; `run`: its appliances at work; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
+ * hang, in parts of the height; `openings`: its windows and doors (openings.js), those of the drawing without any; `heat` its radiator on;
+ * `tv`: its television, on or off, null without one; `gear`, `fans`: its appliances and its fans, `{ k, on }`; `still`: without animation; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
  */
-export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, shut = 0, win = false, tv = null, run = [], fx = null, weather = null }) => {
-  Object.assign(HR_STATE, { shut, open: win, weather, run });
-  const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat });
-  Object.assign(HR_STATE, { shut: 0, open: false, weather: null, run: [] });
+export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, openings = [], tv = null, gear = [], fans = [], still = false, fx = null, weather = null }) => {
+  Object.assign(HR_STATE, { weather, run: gear.filter((g) => g.on).map((g) => g.k) });
+  const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat, openings, drop: gear.flatMap((g) => HA_GEAR_DROP[type]?.[g.k] || []) });
+  Object.assign(HR_STATE, { weather: null, run: [] });
+  const things = haSet(type, { tv, gear, fans }, w, h, night, low);
   const shade = `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>`;
-  return haPicture(w, h, shade + haDefs(room, night), `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${haSet(type, { tv, run }, w, h, night)}${haLight(lamps, w, h, night)}${haHung(type, lamps, w, h, low)}${haEffect(fx, { type, w, h, night })}`);
+  return haPicture(w, h, `${!still && fans.some((f) => f.on) ? HA_FAN_STYLE : ""}${shade}${haDefs(room + things, night)}`, `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${things}${haLight(lamps, w, h, night)}${haHung(type, lamps, w, h, low)}${haEffect(fx, { type, w, h, night })}`);
 };
 
-// The screen and the appliances, in the measures of the room
-const haSet = (type, things, w, h, night) => {
-  if (things.tv == null && !things.run.length) return "";
+// The screen, the appliances and the fans, in the measures of the room
+const haSet = (type, things, w, h, night, low) => {
+  if (things.tv == null && !things.gear.length && !things.fans.length) return "";
   const view = haView(type, w, h);
-  return `<g transform="scale(${view.s.toFixed(4)}) translate(${haR(-view.x)} ${haR(-view.top)})">${haMachines(type, things, view, night)}</g>`;
+  return `<g transform="scale(${view.s.toFixed(4)}) translate(${haR(-view.x)} ${haR(-view.top)})">${haMachines(type, things, view, night, (low * h) / view.s)}</g>`;
 };
 // The lamps, in the measures of the room
 const haHung = (type, lamps, w, h, low) => {

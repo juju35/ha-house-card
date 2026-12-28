@@ -114,9 +114,15 @@ export const HC_STYLES = `
   .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 16px 10px; font-size: 15px; font-weight: 500; }
   .facts span { display: inline-flex; align-items: center; gap: 5px; }
   .facts ha-icon { color: var(--k); --mdc-icon-size: 18px; }
-  .about > .rows { padding: 2px 12px 12px; }
+  .about > .rows, .lines > .rows { padding: 2px 12px 12px; }
+  .row.inner { margin-left: 20px; }
+  .open > ha-icon { flex: none; color: var(--sub); }
+  .tabs { display: flex; gap: 6px; padding: 2px 12px 10px; overflow-x: auto; scrollbar-width: none; }
+  .tab { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: var(--tile); font-size: 14px; font-weight: 500; white-space: nowrap; }
+  .tab i { font-style: normal; opacity: .72; }
+  .tab[aria-selected="true"] { background: #1a5fc0; color: #fff; }
   .cards { display: block; }
-  .cards > .extra { display: block; padding: 0 12px 12px; }
+  .cards > .extra { display: block; padding: 0 12px 8px; }
   .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }
 
   /* On a phone, an open room takes the place of the house */
