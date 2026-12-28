@@ -1,0 +1,341 @@
+# ha-house-card
+
+<!-- ha-marketplace:exclude-start -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![HACS Validation](https://github.com/juju35/ha-house-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-house-card/actions/workflows/hacs.yml)
+[![Validate](https://github.com/juju35/ha-house-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-house-card/actions/workflows/validate.yml)
+[![Lint](https://github.com/juju35/ha-house-card/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-house-card/actions/workflows/lint.yml)
+[![Release](https://img.shields.io/github/v/release/juju35/ha-house-card)](https://github.com/juju35/ha-house-card/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-house-card/blob/main/LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
+
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/images/icon.svg" alt="House card" width="120"></p>
+
+Your home **cut in half** on the dashboard, a floor and a room per area: lamps that light up, shutters that come down, open windows, who is home, and a tap to open a room. It draws itself from the areas and floors of Home Assistant.
+
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-house-card&category=plugin)
+
+| Card | Type | What it shows |
+|---|---|---|
+| [House](#house) | `custom:house-card` | The whole house, the people, the everyday buttons, what needs a look and what is running. |
+| [House mini](#house-mini) | `custom:house-mini-card` | The same house in one header, which unfolds into the whole card. |
+
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house.png" alt="The house by day" width="800"></p>
+
+## Features
+
+### House
+
+- **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
+- **Alive**: a shutter comes down by quarters, a window opens, a radiator glows, the house goes to night with the dark theme. The roof has solar panels when your home does.
+- **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
+- **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, a door or a window open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
+- **Televisions and appliances**: the television on or off, the washing machine, the dryer, the dishwasher, the oven, the hob and the coffee maker at work.
+- **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
+- **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
+- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
+- **Running now**: the robots, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
+- **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
+- **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
+- **A room opens at a tap**: with the [Room card](https://github.com/juju35/ha-room-card) installed, it holds all its controls there, and you can add any other card to it. Without it, the lights, the shutters, the heating and the players of the room are listed.
+- **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
+- **Light on your dashboard**: a light changes one picture, the updates of the rest of your home change nothing, and the page never moves by itself.
+
+### House mini
+
+The title, how many people are home, the lights on, the temperature, and the house at its right. A tap unfolds the whole card, a click elsewhere folds it back.
+
+## Supported integrations
+
+The card works with the entities of any integration, and gets more from these:
+
+| Integration | What it brings |
+|---|---|
+| [Areas and floors](https://www.home-assistant.io/docs/organizing/) of Home Assistant | The rooms and the levels of the house |
+| [Person](https://www.home-assistant.io/integrations/person/) | Who is home |
+| [Weather](https://www.home-assistant.io/integrations/weather/) | The sky over the house and the temperature outside |
+| Home appliances ([Home Connect](https://www.home-assistant.io/integrations/home_connect/), [SmartThings](https://www.home-assistant.io/integrations/smartthings/), [LG ThinQ](https://www.home-assistant.io/integrations/lg_thinq/), [Miele](https://www.home-assistant.io/integrations/miele/)…), or a plug that measures the power | The machines at work |
+| [Room Cards](https://github.com/juju35/ha-room-card) 2.32.0 or later | Everything an open room holds, and its controls |
+
+## Prerequisites
+
+- Home Assistant 2024.8 or later
+- Areas, with their devices or entities in them; floors for a house on several levels
+
+## Installation
+
+<!-- ha-marketplace:exclude-start -->
+### Via the Marketplace (recommended)
+
+Click the button below to add the repository directly:
+
+[![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-house-card&category=plugin)
+
+Or manually:
+
+1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
+2. Add `https://github.com/juju35/ha-house-card` — Category: **Dashboard** (Lovelace)
+3. Open **House Card** and click **Install**
+4. Clear your browser cache and refresh
+
+The Marketplace registers the dashboard resource for you (`/local/community/ha-house-card/ha-house-card.js`); the single file provides both cards.
+
+### Manual
+
+1. Download `ha-house-card.js` and the `ha-house-card.i18n.*.js` translation files from the [latest release](https://github.com/juju35/ha-house-card/releases/latest)
+2. Copy them all to `/config/www/` (without the translation files, the card shows in English)
+3. Go to **Settings → Dashboards → Resources** → Add resource:
+   - URL: `/local/ha-house-card.js`
+   - Type: **JavaScript Module**
+4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
+
+## Configuration
+
+Nothing is required:
+
+```yaml
+type: custom:house-card
+```
+
+On a computer, give it room: a **Panel** view, or a section with a wide `column_span`. From 900 px the lists stand beside the house.
+
+A fuller example:
+
+```yaml
+type: custom:house-card
+people:
+  - entity: person.alex
+    look: man
+    room: sensor.alex_room
+  - person.robin
+actions:
+  - name: Leaving
+    icon: mdi:exit-run
+    entity: script.leaving
+rooms:
+  office:
+    type: office
+    order: 1
+  cellar:
+    place: basement
+  living_room:
+    card:
+      sections: [lights, covers, media]
+    cards:
+      - type: custom:vacuum-card
+        entity: vacuum.robot
+```
+
+### Options
+
+Both cards take the same options: those of the mini card are for the card it unfolds into.
+
+| Option | Default | Description |
+|---|---|---|
+| `title` | *House* | The title of the header |
+| `exclude` | | Areas left out of the house |
+| `people` | every person | The people shown, in their order. **YAML only** for the options below |
+| `show_people` | `true` | Show who is home |
+| `show_actions` | `true` | Show the buttons |
+| `show_lists` | `true` | Show *To see to* and *Running now* |
+| `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
+| `thresholds` | see below | Limits of the air and of the comfort of the rooms. **YAML only** |
+| `weather` | the first one | The weather entity, `false` for a clear sky (**YAML only**) |
+| `solar` | automatic | Solar panels on the roof: `true` or `false` |
+| `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
+| `language` | Home Assistant's | The language of the card |
+| `rooms` | | What to correct for a room, by area ID: see [Correct what the card guesses](#correct-what-the-card-guesses) |
+| `entities` | | What to correct for an entity. Hidden ones in the editor, the rest **YAML only** |
+| `actions` | | Your own buttons. **YAML only** |
+
+### Thresholds
+
+The limits of the air of a room, a warning (light haze) then an alert (thick haze), in the unit of the sensor. They are those of the [Environment card](https://github.com/juju35/ha-room-card#environment), whose four values are read too.
+
+```yaml
+thresholds:
+  co2: [1000, 1500]   # ppm
+  pm25: [15, 35]      # µg/m³
+  pm10: [45, 100]     # µg/m³
+  voc: [300, 1000]    # µg/m³ (220 and 660 ppb)
+  aqi: [100, 150]
+```
+
+And those of its comfort: too low, too high (the four values of the Environment card are read too). They are drawn in the room, without a line in *To see to*.
+
+```yaml
+thresholds:
+  temperature: [16, 28]   # in the unit of the sensor; the cold only where people live
+  humidity: [25, 70]      # %, 80 in a bathroom or a laundry room
+  noise: [70, 85]         # dB
+```
+
+### People
+
+| Option | Description |
+|---|---|
+| `entity` | The person |
+| `name` | Another name |
+| `look` | A drawn face in place of the picture: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother` |
+| `room` | An entity whose state is the name or the ID of the area the person is in |
+
+### Actions
+
+An entity alone (`script.leaving`), or:
+
+| Option | Description |
+|---|---|
+| `name`, `icon` | What the button shows |
+| `entity` | A script, a scene, a button or an automation is run, anything else is toggled |
+| `action`, `data` | An action to call instead (`alarm_control_panel.alarm_arm_away`), on `entity` when set |
+
+### Correct what the card guesses
+
+Nothing the card works out by itself is final. In the visual editor, **Correct the rooms** has a line per room saying what was guessed (*Office · Workshop · In the house*): open the one that is wrong.
+
+**A room** (`rooms.<area ID>`):
+
+| Option | Description |
+|---|---|
+| `name` | Another name |
+| `type` | Its picture: `living`, `lounge`, `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
+| `place` | `house`, `attic`, `basement` or `outside` |
+| `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
+| `order` | Its rank among the rooms of its floor, from left to right |
+| `temperature`, `humidity` | The sensor to show |
+| `hidden` | `true` to leave it out, as `exclude` does. **YAML only** |
+| `card` | Options for the [Room card](https://github.com/juju35/ha-room-card#room) shown when the room opens, `false` for none. **YAML only** |
+| `cards` | Other cards shown under it. **YAML only** |
+
+**An entity** (`entities.<entity ID>`), `hidden`, or:
+
+| Option | Description |
+|---|---|
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
+| `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
+| `name` | Another name |
+
+```yaml
+type: custom:house-card
+rooms:
+  office:
+    type: workshop
+    floor: 1
+    temperature: sensor.office_desk_temperature
+entities:
+  sensor.boiler_room_probe: hidden
+  switch.sideboard:
+    as: light
+    lamp: floor
+  sensor.plug_3_power:
+    as: washer
+  cover.yard:
+    as: door
+    room: garage
+    name: Sectional door
+```
+
+## Screenshots
+
+### The house
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house.png" alt="The house on a computer" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-dark.png" alt="The house on a computer, dark theme" width="420">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-phone.png" alt="The house on a phone" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-phone-dark.png" alt="The house on a phone, dark theme" width="260">
+
+### A room, open
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room.png" alt="The living room, open" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-room-dark.png" alt="The living room, open, dark theme" width="260">
+
+### Air that wants changing
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air.png" alt="Stale air in a bedroom, fine particles in the kitchen" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-air-dark.png" alt="Stale air in a bedroom, fine particles in the kitchen, dark theme" width="260">
+
+### What goes on in the rooms
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-states.png" alt="Heat, cold, damp, noise, smoke, a leak, a door unlocked, a garage open" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-states-dark.png" alt="Heat, cold, damp, noise, smoke, a leak, a door unlocked, a garage open, dark theme" width="260">
+
+### The weather
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-rain.png" alt="Rain over the house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-rain-dark.png" alt="Rain over the house, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-snow.png" alt="Snow over the house" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-snow-dark.png" alt="Snow over the house, dark theme" width="260">
+
+### The mini card
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-mini.png" alt="The mini card" width="360"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-mini-dark.png" alt="The mini card, dark theme" width="360">
+
+## How it works
+
+- **Rooms**: the areas with at least one light, cover, opening, detector, thermostat, media player, robot, lock, temperature or humidity in them. Hidden entities and configuration or diagnostic entities are skipped. Without floors in Home Assistant, the bedrooms go upstairs when one level is not enough.
+- **Kind of room**: from the name of the area in any of the languages of the card, else from its icon, else a plain sitting room. Every guess [can be corrected](#correct-what-the-card-guesses).
+- **Temperature**: the sensor chosen for the area in Home Assistant, else the middle one of its sensors, the inside of a fridge or an oven left out, else the thermostat. The header gives the mean of the rooms people live in, without the attic, the basement nor the garden.
+- **Lamps**: the kind comes from the icon of the light, else from its name, else it hangs from the ceiling. A group is left out when its lamps are there by themselves; eight are drawn at most in a room.
+- **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
+- **Motion**: not shown in a room where someone known is.
+- **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `as: door`.
+- **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.
+
+## Development
+
+```bash
+npm install
+npm run build        # bundles src/ into dist/ha-house-card.js and stamps the version of package.json
+npm run check        # builds and checks the bundle (run in CI)
+npm test             # the tests; those of the scroll position and the redraws need Chromium (CHROMIUM_PATH)
+npm run screenshots  # renders the captures with mock data into screenshots/
+```
+
+`src/house-art/` holds the drawings, `src/house-card/` the card; the build assembles them into the single file the Marketplace installs. `dist/` is not committed: CI builds it, and the release workflow attaches it to the release. The **Screenshots** workflow renders the captures on each pull request and commits them.
+
+### Releasing
+
+1. Bump `version` in `package.json`, then run `npm install` for `package-lock.json`
+2. Add a `## <version> - <date>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-house-card/blob/main/CHANGELOG.md)
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`)
+
+## Translations
+
+The card follows the language of Home Assistant. Currently supported:
+
+| Language | Code |
+|---|---|
+| Français | `fr` |
+| English | `en` |
+| Deutsch | `de` |
+| Español | `es` |
+| Српски | `sr` |
+| Srpski (latinica) | `sr-Latn` |
+| Italiano | `it` |
+| Nederlands | `nl` |
+| Português (Portugal) | `pt` |
+| Polski | `pl` |
+| Română | `ro` |
+| Dansk | `da` |
+| Svenska | `sv` |
+| Български | `bg` |
+| Русский | `ru` |
+| Українська | `uk` |
+| Magyar | `hu` |
+| Slovenčina | `sk` |
+| Čeština | `cs` |
+| Slovenščina | `sl` |
+| Latviešu | `lv` |
+| Ελληνικά | `el` |
+
+A regional variant uses its base language (`fr-FR` → `fr`, `de-CH` → `de`, and `pt-BR` → `pt`, European Portuguese); a language without translations falls back to English.
+
+Contributions for additional languages are welcome!
+
+## License
+
+[MIT](https://github.com/juju35/ha-house-card/blob/main/LICENSE)
+
+## Support
+
+If you find this project useful, you can support its development:
+
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>

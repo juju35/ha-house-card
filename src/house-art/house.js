@@ -1,0 +1,137 @@
+// ── The house, cut open ──
+// Drawn in pieces, each a picture of its own: the shell (the sky, the garden, the walls, the roof and its loft) with the
+// rooms left empty, then every room alone, laid over it in percents. A light turned on draws one room again, not the house.
+import { haR, haRng } from "./scenery.js";
+import { haEffect } from "./effects.js";
+import { haLamps, haLight } from "./lamps.js";
+import { haMachines } from "./machines.js";
+import { haAir, haOutside, haSkyOf } from "./weather.js";
+import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
+import { haLg, haPapers, haRad, haRoom, haView } from "./rooms.js";
+import { hrTree } from "./rooms-outdoors.js";
+import { haShell } from "./shell.js";
+
+const HA_WALL = 13;
+const HA_SLAB = 11;
+const HA_GAP = 7;
+const HA_FOOT = 40;
+
+const haPicture = (w, h, defs, art) => `<svg xmlns="http://www.w3.org/2000/svg" width="${haR(w)}" height="${haR(h)}" preserveAspectRatio="none" viewBox="0 0 ${haR(w)} ${haR(h)}"><defs>${defs}</defs>${art}</svg>`;
+// The gradients and the wallpapers a drawing uses
+const haDefs = (svg, night) => `${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}${hrDefs(svg)}${haPapers(svg, night)}`;
+// A floor of planks, wider than the walls
+const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" height="${HA_SLAB}" fill="${c}"/><path d="M${x - 3} ${y + 1.5}h${w + 6}" stroke="#fff" stroke-opacity=".28" stroke-width="2.5"/><path d="M${x - 3} ${y + HA_SLAB - 1.5}h${w + 6}" stroke="#000" stroke-opacity=".18" stroke-width="2.5"/>`;
+/**
+ * One room alone. `lamps`: each `{ k, b, c }`, its kind, its light and its colour; `low`: how far under the ceiling they
+ * hang, in parts of the height; `shut` how far its shutter is down (0 to 1), `win` its window open, `heat` its radiator on;
+ * `tv`: its television, on or off, null without one; `run`: its appliances at work; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
+ */
+export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, shut = 0, win = false, tv = null, run = [], fx = null, weather = null }) => {
+  Object.assign(HR_STATE, { shut, open: win, weather, run });
+  const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat });
+  Object.assign(HR_STATE, { shut: 0, open: false, weather: null, run: [] });
+  const shade = `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>`;
+  return haPicture(w, h, shade + haDefs(room, night), `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${haSet(type, { tv, run }, w, h, night)}${haLight(lamps, w, h, night)}${haHung(type, lamps, w, h, low)}${haEffect(fx, { type, w, h, night })}`);
+};
+
+// The screen and the appliances, in the measures of the room
+const haSet = (type, things, w, h, night) => {
+  if (things.tv == null && !things.run.length) return "";
+  const view = haView(type, w, h);
+  return `<g transform="scale(${view.s.toFixed(4)}) translate(${haR(-view.x)} ${haR(-view.top)})">${haMachines(type, things, view, night)}</g>`;
+};
+// The lamps, in the measures of the room
+const haHung = (type, lamps, w, h, low) => {
+  if (!lamps.length) return "";
+  const view = haView(type, w, h);
+  return `<g transform="scale(${view.s.toFixed(4)}) translate(${haR(-view.x)} ${haR(-view.top)})">${haLamps(type, lamps, view, (low * h) / view.s)}</g>`;
+};
+
+/** One place outside, without its ground nor its sky: it stands on those of the shell or of the yard. */
+export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = false, fx = null, weather = null }) => {
+  HR_STATE.weather = weather;
+  const art = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, open: true });
+  HR_STATE.weather = null;
+  return haPicture(w, h, haDefs(art, night), `${art}${haHung(type, lamps, w, h, low)}${haEffect(fx, { type, w, h, night })}`);
+};
+
+/**
+ * Where everything stands, without drawing it: `floors` from top to bottom, `{ under, rooms: [id] }`; `loft` the id of the
+ * attic, under the roof; `w`, `x0`, `x1` the width of the picture and the outside of the walls, `rh` the height of a level;
+ * `yard` the place beside the house, `{ id, x, w, h }`. The places are in percents of the picture, `pw` and `ph` their size in it.
+ */
+export const hmPlan = ({ floors, loft = null, yard = null, w, x0, x1, rh }) => {
+  const bw = x1 - x0;
+  const top = Math.round(30 + (bw + 76) * 0.232);
+  const levels = [];
+  const boxes = [];
+  let y = top;
+  let ground = 0;
+  for (const { under = false, rooms } of floors) {
+    if (under && !ground) ground = y + 2;
+    const h = under ? rh - 14 : rh;
+    const width = (bw - HA_WALL * 2 - HA_GAP * (rooms.length - 1)) / rooms.length;
+    levels.push({ y, h, under });
+    rooms.forEach((id, k) => {
+      boxes.push({ id, x: x0 + HA_WALL + k * (width + HA_GAP), y: y + HA_SLAB, w: width, h: h - HA_SLAB + 1 });
+    });
+    y += h;
+  }
+  const height = y + HA_SLAB + (ground ? 22 : HA_FOOT);
+  const grass = ground || y + HA_SLAB;
+  if (loft) {
+    const k = (bw + 76) / 1208;
+    boxes.unshift({ id: loft, loft: true, x: (x0 + x1) / 2 - 516 * k, y: top - 238 * k, w: 1032 * k, h: 238 * k });
+  }
+  if (yard) boxes.push({ id: yard.id, yard: true, x: yard.x, y: grass - yard.h + 6, w: yard.w, h: yard.h });
+  return {
+    w,
+    x0,
+    x1,
+    top,
+    levels,
+    bottom: y,
+    ground,
+    grass,
+    height,
+    ratio: w / height,
+    places: boxes.map((b) => ({ id: b.id, loft: !!b.loft, yard: !!b.yard, pw: haR(b.w), ph: haR(b.h), left: (b.x / w) * 100, top: (b.y / height) * 100, width: (b.w / w) * 100, height: (b.h / height) * 100 })),
+  };
+};
+
+/**
+ * The shell of a plan: everything but the rooms. `loft`: its lamps and what is wrong in it, `{ lamps, fx }`; `solar`: panels on the roof;
+ * `weather`: null for a clear sky, else one of HA_WEATHER. */
+export const hmShellPicture = (plan, { loft = null, night = false, solar = false, weather = null }) => {
+  const { w, x0, x1, top, levels, bottom, ground, grass, height } = plan;
+  const bw = x1 - x0;
+  const beam = night ? "#3a5080" : "#40597c";
+  const slab = night ? "#a06c3a" : "#c98a4c";
+  const walls = levels.map(({ y, h }) => `<rect x="${x0}" y="${y}" width="${bw}" height="${h + HA_SLAB}" fill="${beam}"/>${haSlab(x0, y, bw, slab)}`).join("");
+  const next = haRng(91);
+  const stone = () => {
+    const x = next() * w;
+    const y = grass + 22 + next() * (height - grass - 32);
+    const size = next();
+    return x > x0 - 12 && x < x1 + 12 ? "" : `<ellipse cx="${haR(x)}" cy="${haR(y)}" rx="${haR(4 + size * 8)}" ry="${haR(2.5 + size * 3.5)}" fill="${size > 0.5 ? "#6d543f" : "#a08a72"}"/>`;
+  };
+  const soil = ground ? `<rect y="${grass}" width="${w}" height="${height - grass}" fill="url(#soil)"/>${Array.from({ length: 26 }, stone).join("")}` : "";
+  HR_STATE.weather = weather;
+  const out = haShell({ w, x0, X1: x1, top, G: grass, H: height, loft, ground, night, solar, weather });
+  HR_STATE.weather = null;
+  const art = `<rect width="${w}" height="${height}" fill="url(#air)"/>${out.back}${soil}${out.behind}${walls}<rect x="${x0}" y="${bottom}" width="${bw}" height="${HA_SLAB}" fill="${beam}"/>${haSlab(x0, bottom, bw, slab)}${out.front}`;
+  return haPicture(w, height, `${haLg("air", ...haAir(weather, night))}${haLg("soil", "#8d755d", "#6f5a46")}${haDefs(art, night)}`, art);
+};
+
+/** The grass under the places outside, `count` of them side by side, a tree where two meet; `sun`: in its sky, when
+ * the house is not beside it. */
+export const hmYardPicture = ({ count, w, h, night = false, sun = false, weather = null }) => {
+  const s = h / 284;
+  const grass = haR(h - 14 * s);
+  const [far, near] = ["h-hill", "h-hill2"].map((k, i) => haOutside(k, weather, night) ?? (night ? ["#1f4040", "#173230"] : ["#a5dc85", "#7cc45a"])[i]);
+  const { clouds, fall } = haSkyOf(weather, { w, ground: grass, night, z: 0.4 });
+  const trees = Array.from({ length: count - 1 }, (_, k) => hrPaint(hrTree(haR(((k + 1) * w) / count), haR(h - 5 * s), haR(s)), "", { on: true, night })).join("");
+  const light = !sun || weather ? "" : night ? `<circle cx="${w - 24}" cy="22" r="9" fill="#e9e2c4"/>` : `<circle cx="${w - 24}" cy="22" r="18" fill="#ffc83c" opacity=".28"/><circle cx="${w - 24}" cy="22" r="11" fill="#ffc83c"/>`;
+  const art = `<rect width="${w}" height="${h}" fill="url(#air)"/>${light}${sun ? clouds : ""}<path d="M0 ${haR(h * 0.6)}Q${haR(w * 0.16)} ${haR(h * 0.42)} ${haR(w * 0.36)} ${haR(h * 0.56)}T${haR(w * 0.7)} ${haR(h * 0.5)}T${w} ${haR(h * 0.54)}V${h}H0Z" fill="${far}"/><path d="M0 ${haR(h * 0.76)}Q${haR(w * 0.22)} ${haR(h * 0.62)} ${haR(w * 0.46)} ${haR(h * 0.74)}T${w} ${haR(h * 0.7)}V${h}H0Z" fill="${near}"/><rect y="${grass}" width="${w}" height="${haR(h - grass)}" fill="${weather === "snow" ? (night ? "#dfe8fb" : "#fff") : night ? "#357028" : "#6bb548"}"/>${trees}${fall}`;
+  return haPicture(w, h, haLg("air", ...(weather ? haAir(weather, night) : night ? ["#0c1430", "#35466f"] : ["#a8d8fb", "#eef8fd"])) + haDefs(art, night), art);
+};
