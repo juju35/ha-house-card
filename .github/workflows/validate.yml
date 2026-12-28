@@ -38,12 +38,19 @@ jobs:
 
   # Chromium, and the engine of Safari at the same time
   tests:
-    name: Tests (${{ matrix.browser }})
+    name: Tests (${{ matrix.browser }}${{ matrix.shard && format(' {0}', matrix.shard) }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, webkit]
+        # WebKit draws with every CPU already: two of them on one machine only slow each other down, so its tests are
+        # shared out between two machines. Chromium's are, on one machine, by live-tests.sh.
+        include:
+          - browser: chromium
+          - browser: webkit
+            shard: 1/2
+          - browser: webkit
+            shard: 2/2
     env:
       BROWSER: ${{ matrix.browser }}
       # The runner's own Chrome: nothing to install
@@ -76,6 +83,8 @@ jobs:
         run: find test -name "*.test.mjs" ! -name live.test.mjs -exec node --test {} +
 
       - name: Live tests
+        env:
+          SHARD: ${{ matrix.shard }}
         run: .github/scripts/live-tests.sh
 
   # The check the ruleset of main requires, under its name: green only when the tests are in both browsers.
