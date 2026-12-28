@@ -1000,11 +1000,15 @@ live("on a computer, the building loses its other floors when they push the card
       const at = (s) => $(s).getBoundingClientRect();
       return { house: at(".house").height, room: at(".room").height, home: at(".home").bottom, beside: at(".people").left > at(".home").right - 1 && at(".actions").top >= at(".people").bottom - 1 };
     });
+  // The page hears of its new size when the browser tells it, later in Safari: wait for the house to change
+  const resized = async (height, from) => {
+    await page.setViewportSize({ width: 1032, height });
+    await page.waitForFunction((h) => Math.abs($(".house").getBoundingClientRect().height - h) > 50, from, { timeout: 5000 });
+    return read();
+  };
   const short = await read();
-  await page.setViewportSize({ width: 1032, height: 1400 });
-  const full = await read();
-  await page.setViewportSize({ width: 1032, height: 640 });
-  const again = await read();
+  const full = await resized(1400, short.house);
+  const again = await resized(640, full.house);
   assert.ok(short.house < full.house - 100, `${short.house} / ${full.house}`);
   assert.ok(Math.abs(short.room - full.room) < 1, "the rooms keep their size");
   assert.equal(again.house, short.house);
