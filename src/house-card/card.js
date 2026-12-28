@@ -7,6 +7,7 @@ import { hcDetail } from "./families.js";
 import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
+import { HA_TURNING } from "../house-art/fans.js";
 import { HA_LOOKS } from "../house-art/looks.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
@@ -258,7 +259,7 @@ export class HouseCard extends HTMLElement {
     const fx = openings.some((o) => o.open) && ["window", "door", "garage"].includes(room.fx?.kind) ? null : room.fx;
     // `low`: the lamps hang under the name of the room, written at the top of its picture
     const look = { type, w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
-    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(room.fans.some((f) => f.on) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
   }
 
   _shell(plan, m) {

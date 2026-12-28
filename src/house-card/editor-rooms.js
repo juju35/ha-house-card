@@ -2,7 +2,7 @@
 // Every room on a line, by floor: its drawing, its order, left out or not. A room opens on what the card found there, in tabs:
 // each opening, lamp, fan or appliance and its kind, and the card that shows them. Only what is corrected is written, what was
 // written in YAML stays. The windows are native <dialog>: they stand over the one of Home Assistant.
-import { HA_FANS } from "../house-art/fans.js";
+import { HA_BLOWERS, HA_COOLERS } from "../house-art/fans.js";
 import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
@@ -31,7 +31,8 @@ const HC_KINDS_OF = {
   openings: { key: "opening", text: "op_", groups: HC_OPENING_KINDS },
   covers: { key: "opening", text: "op_", groups: HC_OPENING_KINDS },
   lights: { key: "lamp", text: "lamp_", groups: { "": HC_LAMPS } },
-  air: { key: "fan", text: "fan_", groups: { "": HA_FANS } },
+  air: { key: "fan", text: "fan_", groups: { "": HA_BLOWERS } },
+  heating: { key: "fan", text: "fan_", groups: { "": HA_COOLERS } },
   media: { key: "as", text: "gear_", groups: { "": ["tv", "player"] } },
   appliances: { key: "as", text: "gear_", groups: { "": Object.keys(HC_APPLIANCES) } },
 };

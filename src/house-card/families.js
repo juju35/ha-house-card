@@ -4,12 +4,14 @@
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcName, hcShortName, hcStateText } from "./helpers.js";
 import { hcIsTv } from "./model.js";
+import { HA_COOLERS } from "../house-art/fans.js";
+import { hcAirOn, hcCools } from "./opening-kinds.js";
 import { HC_ROOM_TYPES } from "./room-types.js";
 
 export const HC_STYLES_OF = ["none", "neutral", "scene"];
 // The tabs, and the families in each, with their roles in the inventory
 export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances"] };
-const HC_ROLES_OF = { openings: ["openings", "doors"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans"], media: ["players"], robots: ["robots"] };
+const HC_ROLES_OF = { openings: ["openings", "doors"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"] };
 export const HC_FAMILIES = Object.values(HC_TABS).flat();
 /** The families whose entities can share one card. */
 export const HC_GROUPED = ["lights", "covers"];
@@ -21,7 +23,7 @@ const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_va
 const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);
 const HC_COVER_CARD = { roller: "shutter", swing: "hinged", venetian: "blind", shade: "shade", curtains: "curtain", awning: "awning" };
 const HC_OPENING_CARD = { window: "window", bay: "sliding", french: "french", roof: "window_tilt", entry: "entry", inner: "interior", garage: "garage", gate: "gate" };
-const hcCools = (c) => (c.st.attributes.hvac_modes || []).some((m) => m === "cool" || m === "dry");
+const hcCooler = (c) => HA_COOLERS.includes(c.sort) || hcCools(c.st);
 const hcRobot = (c) => HC_VACUUMS.has(c.platform) || (c.platform === "mqtt" && c.device?.manufacturer === "Valetudo");
 
 // The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
@@ -34,8 +36,9 @@ const HC_MINIS = {
     { card: "room-lights", name: "Room Lights", plain: true, scenes: true, only: true, all: (list, title, room) => ({ area: room, title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
     { card: "light", name: "Light", plain: true, scenes: true, config: (c) => ({ entity: c.id, title: c.title }), all: (list, title) => ({ title, entities: list.map((c) => ({ entity: c.id, name: c.title })) }) },
   ],
-  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCools(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", plain: true, when: hcCools, config: (c) => ({ entity: c.id, name: c.title }) }],
+  heating: [{ card: "heating", name: "Heating", plain: true, when: (c) => !hcCooler(c), config: (c) => ({ entity: c.id, name: c.title }) }, { card: "climate-air-aircon", name: "Air Conditioner", plain: true, when: hcCooler, config: (c) => ({ entity: c.id, name: c.title, ...(c.sort === "portable" ? { illustration: "portable" } : {}) }) }],
   air: [
+    { card: "climate-air-humidifier", name: "Humidifier", plain: true, needs: (c) => c.id.startsWith("humidifier."), when: (c) => c.id.startsWith("humidifier."), config: (c) => ({ entity: c.id, name: c.title }) },
     { card: "climate-air-purifier", name: "Air Purifier", plain: true, when: (c) => c.sort === "purifier", config: (c) => ({ entity: c.id, name: c.title }) },
     { card: "climate-air-ventilation", name: "Ventilation", plain: true, when: (c) => c.sort === null, config: (c) => ({ entity: c.id, name: c.title }) },
     { card: "climate-air-fan", name: "Fan", plain: true, config: (c) => ({ entity: c.id, name: c.title }) },
@@ -84,14 +87,14 @@ export const hcFamily = (hass, inventory, room, family) => {
     return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], title: inventory.fixes.get(id)?.name || hcShortName(hcName(st, id), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
-  const sorts = family === "air" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : null;
+  const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : null;
   const sort = (id) => (family === "media" ? { sort: hcIsTv(id, hass.states[id], inventory.fixes.get(id)) ? "tv" : "player" } : sorts ? { sort: sorts.get(id) } : {});
   return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, sort(id)));
 };
 
 const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", bay: "mdi:door-sliding", french: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate" };
 const HC_COVER_ICONS = { roller: "mdi:window-shutter", swing: "mdi:window-shutter", venetian: "mdi:blinds-horizontal", shade: "mdi:roller-shade", curtains: "mdi:curtains", awning: "mdi:storefront-outline" };
-const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier" };
+const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier", humidifier: "mdi:air-humidifier", dehumidifier: "mdi:water-minus" };
 /** The icon and the colour of an entity of a family. */
 export const hcLook = (family, { sort, id, st, on }) => {
   switch (family) {
@@ -104,7 +107,7 @@ export const hcLook = (family, { sort, id, st, on }) => {
     case "lights":
       return ["mdi:lightbulb", on ? "amber" : "grey"];
     case "heating":
-      return [hcCools({ st }) ? "mdi:air-conditioner" : "mdi:radiator", "amber"];
+      return hcCooler({ sort, st }) ? ["mdi:air-conditioner", hcAirOn("climate.", st) === "heat" ? "amber" : hcAirOn("climate.", st) ? "cyan" : "grey"] : ["mdi:radiator", "amber"];
     case "air":
       return [HC_FAN_ICONS[sort] || "mdi:fan", on ? "cyan" : "grey"];
     case "media":

@@ -51,8 +51,27 @@ const HC_FAN_NAMES = [
   // Neither in the room nor to be seen: the extractor of the bathroom, the hood of the kitchen
   [/\bvmc\b|\bmvhr\b|ventilation|extract|exhaust|\bhotte\b|\bhood\b|abluft|dunstabzug|luftung|\bcappa\b|campana|afzuig|okap|recuperat|вытяж|витяж/, null],
   [/plafon|ceiling|decken|soffitto|techo|\bteto\b|sufit|\bloft|\btak|strop|mennyezet|потол|стель|οροφ/, "ceiling"],
+  [/de[sz]?h?umid|entfeucht|ontvochtig|osuszacz|affugt|avfukt|odvlhc|odvlaz|paramentesit|dezumidific|осуш|αφυγραν/, "dehumidifier"],
+  [/h?umidific|humidif|befeucht|bevochtig|nawilzacz|luftfugt|luftfukt|zvlhc|ovlaz|vlazil|parasit|увлажн|зволож|овлажн|υγραντ/, "humidifier"],
   [/colonne|tower|\bturm|torre|toren|wiez|kolumn|sloup|колон/, "tower"],
 ];
+/** Does this thermostat cool too? */
+export const hcCools = (st) => (st?.attributes.hvac_modes || []).some((m) => m === "cool" || m === "dry");
+/** What the air conditioner, the humidifier or the fan `id` is drawn as, or null. */
+export const hcAirKind = ({ id, st, wanted, icon, names }) => {
+  if (HA_FANS.includes(wanted)) return wanted;
+  const words = hcNames(names);
+  if (id.startsWith("climate.")) return hcCools(st) ? (/portab|mobil|monobloc|monoblock/.test(words) ? "portable" : "split") : null;
+  if (id.startsWith("humidifier.")) return st?.attributes.device_class === "dehumidifier" || HC_FAN_NAMES.find(([re]) => re.test(words))?.[1] === "dehumidifier" ? "dehumidifier" : "humidifier";
+  return hcFanKind({ wanted, icon, names });
+};
+/** At work: "cool" or "heat" for an air conditioner that tells it, else true. */
+export const hcAirOn = (id, st) => {
+  if (!id.startsWith("climate.")) return st.state === "on";
+  if (st.state === "off") return false;
+  const doing = st.attributes.hvac_action || st.state;
+  return /^(cool|dry)/.test(doing) ? "cool" : /heating|^heat$/.test(doing) ? "heat" : doing !== "idle" && doing !== "off";
+};
 /** The kind of a fan, or null for one that is not drawn. */
 export const hcFanKind = ({ wanted, icon, names }) => {
   if (HA_FANS.includes(wanted)) return wanted;

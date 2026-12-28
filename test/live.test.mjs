@@ -248,8 +248,9 @@ live("the width around the limit switches the layout once, not back and forth", 
     const out = [];
     for (const w of [905, 895, 880, 865, 880, 895, 905]) {
       document.body.style.width = `${w}px`;
-      // WebKit tells the new size a few frames later
-      for (let i = 0; i < 6; i++) await frame();
+      // WebKit without a window tells the new size when it pleases
+      await new Promise((r) => setTimeout(r, 300));
+      await frame();
       out.push(`${card().offsetWidth} ${$("ha-card").classList.contains("wide") ? "wide" : "narrow"}`);
     }
     return out;

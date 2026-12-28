@@ -5,7 +5,7 @@ import { haR, haRng } from "./scenery.js";
 import { haEffect } from "./effects.js";
 import { haLamps, haLight } from "./lamps.js";
 import { HA_GEAR_DROP, haMachines } from "./machines.js";
-import { HA_FAN_STYLE } from "./fans.js";
+import { HA_FAN_STYLE, HA_TURNING } from "./fans.js";
 import { haAir, haOutside, haSkyOf } from "./weather.js";
 import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
 import { haLg, haPapers, haRad, haRoom, haView } from "./rooms.js";
@@ -26,16 +26,16 @@ const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" hei
 /**
  * One room alone. `lamps`: each `{ k, b, c }`, its kind, its light and its colour; `low`: how far under the ceiling they
  * hang, in parts of the height; `openings`: its windows and doors (openings.js), those of the drawing without any; `heat` its radiator on;
- * `tv`: its television, on or off, null without one; `gear`, `fans`: its appliances and its fans, `{ k, on }`; `still`: without animation; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
+ * `tv`: its television, on or off, null without one; `gear`, `fans`: its appliances and what stirs its air (fans.js), `{ k, on }`; `still`: without animation; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
  */
 export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, openings = [], tv = null, gear = [], fans = [], still = false, fx = null, weather = null }) => {
   Object.assign(HR_STATE, { weather, run: gear.filter((g) => g.on).map((g) => g.k) });
   const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat, openings, drop: gear.flatMap((g) => HA_GEAR_DROP[type]?.[g.k] || []) });
   Object.assign(HR_STATE, { weather: null, run: [] });
   const view = haView(type, w, h, openings);
-  const things = haSet(type, { tv, gear, fans }, view, h, night, low);
+  const things = haSet(type, { tv, gear, fans, openings }, view, h, night, low);
   const shade = `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>`;
-  return haPicture(w, h, `${!still && fans.some((f) => f.on) ? HA_FAN_STYLE : ""}${shade}${haDefs(room + things, night)}`, `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${things}${haLight(lamps, w, h, night)}${haHung(type, lamps, view, h, low)}${haEffect(fx, { type, w, h, night })}`);
+  return haPicture(w, h, `${!still && fans.some((f) => f.on && HA_TURNING.has(f.k)) ? HA_FAN_STYLE : ""}${shade}${haDefs(room + things, night)}`, `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${things}${haLight(lamps, w, h, night)}${haHung(type, lamps, view, h, low)}${haEffect(fx, { type, w, h, night })}`);
 };
 
 // The screen, the appliances and the fans, in the measures of the room

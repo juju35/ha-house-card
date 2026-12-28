@@ -4,11 +4,11 @@
 import { HC_APPLIANCES, hcAppliance, hcAtWork, hcGearRole, hcWatts } from "./appliances.js";
 import { hcGlow, hcLampKind } from "./lamp-kinds.js";
 import { hcClock, hcDuration, hcFolded, hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
-import { hcCoverKind, hcFanKind, hcGlassed, hcOpeningKind, hcOpeningRole, hcWall } from "./opening-kinds.js";
+import { hcAirKind, hcAirOn, hcCools, hcCoverKind, hcGlassed, hcOpeningKind, hcOpeningRole, hcWall } from "./opening-kinds.js";
 import { hcRoomPlace, hcRoomType } from "./room-types.js";
 import { HA_WALLS_OF } from "../house-art/walls.js";
 
-const HC_DOMAINS = new Set(["light", "switch", "cover", "binary_sensor", "sensor", "climate", "media_player", "vacuum", "lawn_mower", "lock", "person", "weather", "fan"]);
+const HC_DOMAINS = new Set(["light", "switch", "cover", "binary_sensor", "sensor", "climate", "media_player", "vacuum", "lawn_mower", "lock", "person", "weather", "fan", "humidifier"]);
 const HC_DRAWN_LAMPS = 8;
 const HC_LIGHT_NAME = /(^|\s)(lumi[eè]re|lampe|lamp|light|veilleuse|guirlande)(\s|$)/i;
 // The covers the shutters button moves: never a garage door nor a gate, even one without a device class.
@@ -68,6 +68,8 @@ const hcRole = (id, st, room) => {
       return hcOfTheRoom(id, st, room) ? (dc === "temperature" ? "temperatures" : "humidities") : null;
     case "fan":
       return "fans";
+    case "humidifier":
+      return "humids";
     case "climate":
       return "climates";
     case "media_player":
@@ -86,7 +88,7 @@ export const HC_AS = {
   light: ["lights"], shutter: ["shades"], door: ["openings", "door"], window: ["openings", "window"], motion: ["motion"], panel: ["panels", "opening"],
   leak: ["dangers", "moisture"], smoke: ["dangers", "smoke"], gas: ["dangers", "gas"], co: ["dangers", "carbon_monoxide"],
   temperature: ["temperatures", "temperature"], humidity: ["humidities", "humidity"], co2: ["airs", "carbon_dioxide"], pm25: ["airs", "pm25"], pm10: ["airs", "pm10"], voc: ["airs", "volatile_organic_compounds"], aqi: ["airs", "aqi"],
-  noise: ["noises", "sound_pressure"], climate: ["climates"], fan: ["fans"], player: ["players"], tv: ["players", "tv"], ...Object.fromEntries(Object.keys(HC_APPLIANCES).map((k) => [k, ["gear"]])), robot: ["robots"], lock: ["locks"],
+  noise: ["noises", "sound_pressure"], climate: ["climates"], fan: ["fans"], humidifier: ["humids"], player: ["players"], tv: ["players", "tv"], ...Object.fromEntries(Object.keys(HC_APPLIANCES).map((k) => [k, ["gear"]])), robot: ["robots"], lock: ["locks"],
 };
 const hcRoleOf = (fix, id) => (fix?.as && Object.hasOwn(HC_AS, fix.as) ? HC_AS[fix.as] : fix?.opening ? hcOpeningRole(fix.opening, id) : []);
 // The corrections of the config, by entity: `hidden`, or `{ as, room, name, hidden }`.
@@ -98,7 +100,7 @@ const hcAs = (fix, st) => {
 };
 
 const HC_GEAR_DOMAINS = new Set(["sensor", "binary_sensor", "light", "switch", "lock"]);
-const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "players", "robots", "locks", "gear"];
+const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "humids", "players", "robots", "locks", "gear"];
 
 const hcPeople = (hass, config) => {
   if (config.show_people === false) return [];
@@ -202,7 +204,7 @@ export const hcInventory = (hass, config) => {
     const openings = [...room.openings, ...room.doors].map(about).map((o) => ({ ...o, t: hcOpeningKind(o) }));
     room.kinds = Object.fromEntries([...openings.map((o) => [o.id, o.t]), ...[...room.shades, ...room.awnings].map((id) => [id, hcCoverKind(about(id))])]);
     room.wall = hcWall(openings, covers, room.name);
-    room.blowers = room.fans.map((id) => ({ id, k: hcFanKind({ ...about(id), wanted: fixes.get(id)?.fan, icon: icon(id) }) }));
+    room.blowers = [...room.climates, ...room.fans, ...room.humids].map((id) => ({ id, k: hcAirKind({ ...about(id), st: hass.states[id], wanted: fixes.get(id)?.fan, icon: icon(id) }) }));
   }
   const list = [...rooms.values()].filter((r) => r.has || r.set);
   list.sort((a, b) => (a.order ?? 1e3) - (b.order ?? 1e3));
@@ -230,7 +232,7 @@ export const hcChanged = (inventory, before, after) => {
   for (const id of inventory.classed) {
     const a = before[id];
     const b = after[id];
-    if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class || hcMembers(a) !== hcMembers(b))) return "inventory";
+    if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class || hcMembers(a) !== hcMembers(b) || hcCools(a) !== hcCools(b))) return "inventory";
   }
   for (const id of inventory.watched) if (before[id] !== after[id]) return "states";
   return null;
@@ -444,6 +446,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
       running.push({ id, room: room.id, level: "cyan", kind, icon, title, state: at > now ? t("until", { t: hcClock(at, hass, lang) }) : st.attributes.device_class === "power" ? t("running") : hcStateText(hass, st), sub: room.name });
     }
 
+    const kindOf = (id) => room.blowers.find((f) => f.id === id)?.k;
     const values = (ids) => live(ids).map(([, st]) => Number.parseFloat(st.state)).filter(Number.isFinite);
     const climates = live(room.climates);
     const temps = values(room.temperatures);
@@ -476,8 +479,8 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
       id: room.id, name: room.name, type: room.type, place: room.place, level: room.level,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
       lights: lights.length, lit, lamps: room.lamps.slice(0, HC_DRAWN_LAMPS).map(({ id, k }) => ({ k, ...hcGlow(hass.states[id]) })),
-      openings: hcOpenings(hass, room), fx, heat: climates.some(([, st]) => st.attributes.hvac_action === "heating"), alert,
-      tv: tvs.length ? shown : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.fans).map(([id, st]) => ({ k: room.blowers.find((f) => f.id === id).k, on: st.state === "on" })).filter((f) => f.k),
+      openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert,
+      tv: tvs.length ? shown : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.blowers.filter((f) => f.k).map((f) => f.id)).map(([id, st]) => ({ k: kindOf(id), on: hcAirOn(id, st) })),
       chip: atWork.length ? { level: "cyan", icon: "mdi:robot-vacuum" } : run.length ? { level: "cyan", icon: HC_APPLIANCES[run[0]].icon } : shown ? { level: "violet", icon: "mdi:television" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : null,
     };
   });

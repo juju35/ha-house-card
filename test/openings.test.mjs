@@ -5,6 +5,7 @@ import { hmRoomPicture } from "../src/house-art/house.js";
 import { HA_KINDS } from "../src/house-art/rooms.js";
 import { HA_WALLS_OF, haPlaced } from "../src/house-art/walls.js";
 import { hcCoverKind, hcFanKind, hcOpeningKind } from "../src/house-card/opening-kinds.js";
+import { hcChanged, hcInventory } from "../src/house-card/model.js";
 import { makeHass, read } from "./home.mjs";
 
 const add = (h, area, id, state, attributes = {}, more = {}) => {
@@ -107,4 +108,33 @@ test("the fans of a room, at rest and at work; an extractor is not drawn", () =>
 test("the blades turn at work alone, and never for who asks for no animation", () => {
   const moves = (on, still) => hmRoomPicture({ type: "kids", w: 130, h: 120, fans: [{ k: "stand", on }], still }).includes("@keyframes");
   assert.deepEqual([moves(true), moves(false), moves(true, true)], [true, false, false]);
+});
+
+test("what cools, cleans, dampens or dries the air of a room", () => {
+  const kids = (h, config) => read(h, config).rooms.find((r) => r.id === "kids");
+  const modes = { hvac_modes: ["off", "heat", "cool"] };
+  let h = makeHass({ quiet: true });
+  h = add(h, "kids", "climate.ac", "cool", { friendly_name: "Clim", hvac_action: "cooling", ...modes });
+  h = add(h, "kids", "climate.mobile", "off", { friendly_name: "Climatiseur mobile", ...modes });
+  h = add(h, "kids", "humidifier.a", "on", { friendly_name: "Brume", device_class: "humidifier" });
+  h = add(h, "kids", "humidifier.b", "off", { friendly_name: "Salle", device_class: "dehumidifier" });
+  h = add(h, "kids", "humidifier.c", "on", { friendly_name: "Déshumidificateur" });
+  h = add(h, "kids", "fan.d", "on", { friendly_name: "Humidificateur" });
+  const drawn = [["split", "cool"], ["portable", false], ["humidifier", true], ["humidifier", true], ["dehumidifier", false], ["dehumidifier", true]];
+  const sorted = (fans) => fans.map((f) => [f.k, f.on].join()).sort();
+  assert.deepEqual(sorted(kids(h).fans), drawn.map((x) => x.join()).sort());
+  // A thermostat that only heats is a radiator, unless told otherwise
+  const bare = makeHass({ quiet: true });
+  delete bare.states["climate.kids"];
+  const heater = add(bare, "kids", "climate.r", "heat", { friendly_name: "Radiateur", hvac_action: "heating", hvac_modes: ["off", "heat"] });
+  assert.deepEqual([kids(heater).fans, kids(heater).heat], [[], true]);
+  const told = kids(heater, { entities: { "climate.r": { fan: "split" } } });
+  assert.deepEqual([told.fans, told.heat], [[{ k: "split", on: "heat" }], false], "its air is warm, no radiator glows");
+});
+
+test("an air conditioner told late, when Home Assistant starts, is drawn once it is known", () => {
+  const h = add(makeHass({ quiet: true }), "kids", "climate.ac", "unavailable", { friendly_name: "Clim" });
+  const inventory = hcInventory(h, {});
+  const after = { ...h.states, "climate.ac": { ...h.states["climate.ac"], state: "cool", attributes: { friendly_name: "Clim", hvac_modes: ["off", "cool"] } } };
+  assert.equal(hcChanged(inventory, h.states, after), "inventory");
 });

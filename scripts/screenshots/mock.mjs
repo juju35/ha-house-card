@@ -76,6 +76,9 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     add("living", st("fan.living", "on", { friendly_name: "Living room Ceiling fan", percentage: 50, percentage_step: 25, supported_features: 1 }));
     add("bedroom", st("fan.bedroom", "on", { friendly_name: "Bedroom Fan", percentage: 50, percentage_step: 25, supported_features: 1 }));
     add("kids", st("fan.kids", "off", { friendly_name: "Kids Air purifier", percentage: 0, percentage_step: 25, supported_features: 1 }));
+    add("bedroom", st("climate.bedroom_ac", "heat", { friendly_name: "Bedroom Air conditioner", current_temperature: 19, temperature: 20, hvac_action: "heating", hvac_modes: ["off", "heat", "cool", "dry"], min_temp: 16, max_temp: 30, supported_features: 1 }));
+    add("kids", st("humidifier.kids", "on", { friendly_name: "Kids Humidifier", device_class: "humidifier", humidity: 45, min_humidity: 30, max_humidity: 80 }));
+    add("bathroom", st("humidifier.bathroom", "on", { friendly_name: "Bathroom Dehumidifier", device_class: "dehumidifier", humidity: 55, min_humidity: 30, max_humidity: 80 }));
   }
   add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));

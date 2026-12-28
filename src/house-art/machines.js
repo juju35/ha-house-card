@@ -4,6 +4,7 @@
 import { haFan } from "./fans.js";
 import { hrC, hrE, hrL, hrN, hrP, hrR, hrSh, hrU } from "./house-kit.js";
 import { haR } from "./scenery.js";
+import { HA_WALLS_OF, haPlaced } from "./walls.js";
 
 export const HA_MACHINES = ["washer", "dryer", "dishwasher", "oven", "hob", "microwave", "coffee", "fridge"];
 // The screens that are part of a drawing: `[x, y, width, height]`
@@ -25,9 +26,9 @@ const haShow = (x, y, w, h, id) => {
 
 /**
  * `tv`: null without one, else on or off; `gear`: the appliances, `{ k, on }`; `fans`: `{ k, on }`; `view`: what is seen of the room;
- * `low`: how far under the ceiling a fan hangs.
+ * `openings`: those an air conditioner is hung away from; `low`: how far under the ceiling a fan hangs.
  */
-export const haMachines = (type, { tv = null, gear = [], fans = [] }, view, night, low = 0) => {
+export const haMachines = (type, { tv = null, gear = [], fans = [], openings = [] }, view, night, low = 0) => {
   let o = "";
   if (tv != null) {
     const own = HA_SCREENS[type];
@@ -53,12 +54,25 @@ export const haMachines = (type, { tv = null, gear = [], fans = [] }, view, nigh
     }
   }
   let hung = 0;
+  const walls = haBare(type, openings, view);
   for (const { k, on } of fans) {
     if (k === "ceiling") {
       if (hung < 2) o += haFan(k, haR(view.x + view.w * [0.74, 0.26][hung++]), on, haR(view.top), haR(view.top + low + 36));
+    } else if (k === "split") {
+      if (walls.length) o += haFan(k, haR(walls.shift()), on, 0, haR(Math.max(view.top + low + 6, 24)));
     } else if (free.length) o += haFan(k, haR(free.shift()), on);
   }
   return o;
+};
+// Where an air conditioner hangs: by its middle, the farthest from the windows, the doors and the lamp of the ceiling first
+const haBare = (type, openings, view) => {
+  const wall = HA_WALLS_OF[type];
+  const { placed } = haPlaced(type, openings);
+  // The first window of the room, drawn when it has none
+  const spots = [...placed, ...(wall?.windows.slice(0, 1) || [])];
+  const middle = view.x + view.w / 2;
+  const away = (x) => Math.min(...spots.map((p) => Math.max(p.x - x, x - p.x - p.w)), 160) - (Math.abs(x - middle) < 92 ? 70 : 0);
+  return [0.82, 0.18, 0.66, 0.34, 0.5].map((k) => view.x + Math.min(Math.max(view.w * k, 52), view.w - 52)).sort((x, y) => away(y) - away(x)).filter((x, i, all) => !i || Math.abs(x - all[0]) >= 100);
 };
 // What the drawing of the room has already, at work. The kitchen lights its own (rooms-site.js).
 const haOwnGear = (type, k, [x, y, r]) => {
