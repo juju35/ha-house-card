@@ -43,6 +43,12 @@ const haStand = (t, { x, w, ...place }) => {
   return { ...place, x: x - width / 2, y, w: width, h: 275 - y };
 };
 
+// A window with one sash is narrow: in the middle of its place
+const haInPlace = (spot, o) => {
+  const w = o.t === "window_single" ? Math.min(spot.w, 60) : spot.w;
+  return { ...spot, x: spot.x + (spot.w - w) / 2, w, ...o };
+};
+
 /** Each opening and its place, and how many have none. */
 export const haPlaced = (type, openings) => {
   const wall = HA_WALLS_OF[type];
@@ -66,7 +72,7 @@ export const haPlaced = (type, openings) => {
     const spots = free[kind].slice(0, taken[kind].length).sort((a, b) => a.x - b.x);
     rest.filter((o) => taken[kind].includes(o)).forEach((o, i) => {
       const spot = spots[i];
-      if (kind === "windows") placed.push({ ...spot, ...o, t: haTall(o.t) ? "window" : o.t });
+      if (kind === "windows") placed.push(haInPlace(spot, { ...o, t: o.t === "french_single" ? "window_single" : haTall(o.t) ? "window" : o.t }));
       else placed.push(haTall(o.t) ? { ...haStand(o.t, spot), ...o } : { ...spot, x: spot.x - Math.min(spot.w, 74) / 2, y: 74, w: Math.min(spot.w, 74), h: 84, ...o });
     });
   }

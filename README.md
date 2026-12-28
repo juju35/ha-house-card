@@ -246,7 +246,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with the first
 | `air` | [Fan, Air Purifier, Humidifier, Ventilation](https://github.com/juju35/ha-climate-air-card) |
 | `media` | [Media](https://github.com/juju35/ha-media-card) |
 | `robots` | [Vacuum](https://github.com/juju35/ha-vacuum-card), [Mower](https://github.com/juju35/ha-mower-card) |
-| `appliances` | [Smart Appliance](https://github.com/juju35/ha-smart-appliance-card) |
+| `appliances` | [Smart Appliance](https://github.com/juju35/ha-smart-appliance-card), or [Power Device](https://github.com/juju35/ha-power-device-card) for an appliance on a plug that measures its power |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 
@@ -261,7 +261,7 @@ rooms:
     covers: lines         # the short form of card: lines
 ```
 
-`card` takes `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower` or `smart-appliance`. A card without the style asked for keeps its own picture: the editor says so. Only the Mower card has no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`card` takes `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance` or `power-device`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
 With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
@@ -291,7 +291,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | Option | Description |
 |---|---|
 | `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
-| `opening` | The kind of an opening: `window`, `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
+| `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | The rank of an opening in the drawing, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
