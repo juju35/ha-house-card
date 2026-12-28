@@ -13,7 +13,7 @@ const HA_GAP = 7;
 const HA_FOOT = 40;
 const HA_NIGHT = "#1b3358";
 
-const haPicture = (w, h, defs, art) => `<svg xmlns="http://www.w3.org/2000/svg" width="${haR(w)}" height="${haR(h)}" viewBox="0 0 ${haR(w)} ${haR(h)}"><defs>${defs}</defs>${art}</svg>`;
+const haPicture = (w, h, defs, art) => `<svg xmlns="http://www.w3.org/2000/svg" width="${haR(w)}" height="${haR(h)}" preserveAspectRatio="none" viewBox="0 0 ${haR(w)} ${haR(h)}"><defs>${defs}</defs>${art}</svg>`;
 // The gradients and the wallpapers a drawing uses
 const haDefs = (svg, night) => `${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}${hrDefs(svg)}${haPapers(svg, night)}`;
 // A floor of planks, wider than the walls

@@ -2,7 +2,7 @@
 import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
-import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcPluralKey, hcT } from "./helpers.js";
+import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
 import { hcChanged, hcControls, hcInventory, hcRead } from "./model.js";
 import { hcFill } from "./redraw.js";
 import { hcLayout } from "./layout.js";
@@ -78,6 +78,7 @@ export class HouseCard extends HTMLElement {
     });
     if (typeof ResizeObserver === "function") {
       this._sizes = new ResizeObserver((entries) => this._sized(entries.at(-1).contentRect.width));
+      if (this.isConnected) this._sizes.observe(this);
     }
   }
 
@@ -91,9 +92,7 @@ export class HouseCard extends HTMLElement {
     this._sizes?.disconnect();
     clearInterval(this._timer);
     this._timer = null;
-    if (this._open) {
-      this._show(null);
-    }
+    if (this._open) this._show(null);
   }
 
   _sized(width) {
@@ -260,7 +259,7 @@ export class HouseCard extends HTMLElement {
     return [
       m.rooms.some((r) => r.lights) ? button("lights", lit ? "amber" : "grey", lit ? "mdi:lightbulb-off-outline" : "mdi:lightbulb-outline", lit ? this._tn("lights_off", lit) : this._t("lights_none"), !lit) : "",
       m.shades.length ? button("shades", "blue", m.closed ? "mdi:window-shutter-open" : "mdi:window-shutter", this._t(m.closed ? "open_shutters" : "close_shutters")) : "",
-      ...hcList(this._config.actions).map((a, i) => button(`own-${i}`, "blue", a.icon || "mdi:play", a.name || a.entity || a.action || "")),
+      ...this._own().map((a, i) => button(`own-${i}`, "blue", a.icon || "mdi:play", a.name || (a.entity ? hcName(this._hass.states[a.entity], a.entity) : a.action))),
     ].join("");
   }
 
@@ -314,8 +313,13 @@ export class HouseCard extends HTMLElement {
     configs.forEach((config, i) => {
       if (known && i === 0) {
         const el = document.createElement("room-card");
-        el.setConfig(config);
-        this._keep(el);
+        try {
+          el.setConfig(config);
+          this._keep(el);
+        } catch (err) {
+          // A wrong option in `rooms.<area>.card`: the rest of the room still shows
+          console.error("ha-house-card: the Room card refused its options:", err.message);
+        }
         return;
       }
       const slot = document.createElement("div");
@@ -344,7 +348,7 @@ export class HouseCard extends HTMLElement {
   _act(act, { entity, room, id }) {
     const h = this._hass;
     const m = this._model;
-    if (act.startsWith("own-")) return this._own(hcList(this._config.actions)[Number(act.slice(4))]);
+    if (act.startsWith("own-")) return this._run(this._own()[Number(act.slice(4))]);
     switch (act) {
       case "room": {
         const next = room || id;
@@ -379,12 +383,16 @@ export class HouseCard extends HTMLElement {
     this.shadowRoot.querySelector(id ? ".back" : ".room")?.focus({ preventScroll: true });
   }
 
-  _own(a) {
-    if (!a) return;
+  // The buttons of the config: an entity (a script, a scene…) or an action.
+  _own() {
+    return hcList(this._config.actions).map((a) => (typeof a === "string" ? { entity: a } : a)).filter((a) => a?.entity || a?.action);
+  }
+
+  _run(a) {
     if (a.action) {
       const [domain, service] = a.action.split(".");
       hcCall(this._hass, domain, service, { ...a.data, ...(a.entity ? { entity_id: a.entity } : {}) });
-    } else if (a.entity) {
+    } else {
       const domain = a.entity.split(".")[0];
       const service = HC_UNDER[domain];
       hcCall(this._hass, service ? domain : "homeassistant", service || "toggle", { entity_id: a.entity });

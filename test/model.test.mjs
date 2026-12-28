@@ -126,3 +126,26 @@ test("`rooms` and `exclude` set the name, the kind, the place, the order", () =>
   assert.equal(m.rooms.length, 7);
   assert.deepEqual([m.rooms[0].name, m.rooms[0].type, m.rooms[0].place], ["Galley", "office", "basement"]);
 });
+
+test("the inside of a fridge or of an oven is not the temperature of the kitchen", () => {
+  const h = makeHass();
+  for (const [id, state, name] of [["sensor.fridge_temperature", "4", "Fridge temperature"], ["sensor.a", "3", "Température congélateur"], ["sensor.b", "180", "Probe"]]) {
+    h.states[id] = { entity_id: id, state, attributes: { device_class: "temperature", friendly_name: name, unit_of_measurement: "°C" } };
+    h.entities[id] = { entity_id: id, area_id: "kitchen" };
+  }
+  assert.equal(room(read(h), "kitchen").temp, "21.4°");
+});
+
+test("a person Home Assistant knows a moment later joins the others", () => {
+  const h = makeHass();
+  const late = { ...h, states: { ...h.states } };
+  delete late.states["person.robin"];
+  const { inventory, people } = read(late);
+  assert.equal(people.length, 2);
+  assert.equal(hcChanged(inventory, late.states, h.states), "inventory");
+});
+
+test("an opening without a date is drawn open, with no wrong time", () => {
+  const m = read(update(makeHass(), { "binary_sensor.bedroom_window": { last_changed: undefined } }), { open_after: 0 });
+  assert.equal(m.see[0].state, "Open for 0 min");
+});

@@ -1,7 +1,7 @@
 // ── What the house holds, and what it is doing ──
 // Two steps, so that an update costs next to nothing: the inventory (which entity is what, in which room) is made again
 // only when the registries or a device class change; the reading of the states, only when an entity shown changed.
-import { hcDuration, hcList, hcName, hcNumber, hcShortName } from "./helpers.js";
+import { hcDuration, hcList, hcName, hcNumber, hcShortName, hcStateText } from "./helpers.js";
 import { hcRoomPlace, hcRoomType } from "./room-types.js";
 
 const HC_DOMAINS = new Set(["light", "switch", "cover", "binary_sensor", "sensor", "climate", "media_player", "vacuum", "lawn_mower", "lock", "person"]);
@@ -13,6 +13,15 @@ const HC_DOORS = new Set(["garage", "gate", "door"]);
 const HC_OPENINGS = new Set(["door", "window", "opening", "garage_door"]);
 const HC_MOTION = new Set(["occupancy", "presence", "motion"]);
 export const HC_DANGERS = { moisture: "leak", smoke: "smoke", gas: "gas", carbon_monoxide: "co" };
+
+// The inside of an appliance is not the air of its room: a fridge, an oven, a water heater… (from ha-room-card)
+const HC_APPLIANCE = /\b(oven|four|cavity|cavite|meat probe|food probe|sonde a viande|sonde à viande|fridge|refrigerator|refrigerateur|réfrigérateur|frigo|freezer|congelateur|congélateur|dishwasher|lave vaisselle|washer|washing|lave linge|dryer|seche linge|sèche linge|boiler|water heater|chauffe eau|ballon|cumulus|tank|aquarium|pool|piscine|spa|wine|cave a vin|cave à vin|cellar|kettle|bouilloire|flow|return|depart|départ|retour|nozzle|hotend|hot end|extruder|extrudeur|heatbed|heat bed|hot bed|print bed|bed temp|bed temperature|bed target|chamber|tool\d|buse|plateau|lit chauffant|temperature du lit|température du lit|target|cible|setpoint|consigne|printer|imprimante|bambu|bambulab|bambu lab|ams|octoprint|moonraker|klipper|prusa|prusalink)\b/;
+const hcFolded = (s) => String(s || "").toLowerCase().replace(/[._-]+/g, " ");
+const hcOfTheRoom = (id, st) => {
+  if (HC_APPLIANCE.test(hcFolded(id)) || HC_APPLIANCE.test(hcFolded(st.attributes.friendly_name))) return false;
+  // Nobody lives above 50 °C: the inside of a device again
+  return st.attributes.device_class !== "temperature" || !(Number.parseFloat(st.state) > (/F$/.test(st.attributes.unit_of_measurement || "") ? 122 : 50));
+};
 
 const hcRole = (id, st) => {
   const dc = st.attributes.device_class;
@@ -27,7 +36,8 @@ const hcRole = (id, st) => {
     case "binary_sensor":
       return HC_OPENINGS.has(dc) ? "openings" : HC_MOTION.has(dc) ? "motion" : HC_DANGERS[dc] ? "dangers" : null;
     case "sensor":
-      return dc === "temperature" ? "temperatures" : dc === "humidity" ? "humidities" : null;
+      if (dc !== "temperature" && dc !== "humidity") return null;
+      return hcOfTheRoom(id, st) ? (dc === "temperature" ? "temperatures" : "humidities") : null;
     case "climate":
       return "climates";
     case "media_player":
@@ -72,8 +82,8 @@ export const hcInventory = (hass, config) => {
     if (!HC_DOMAINS.has(id.slice(0, id.indexOf("."))) || e.hidden || e.entity_category) continue;
     const device = devices[e.device_id];
     const room = rooms.get(e.area_id ?? device?.area_id ?? devices[device?.parent_device_id]?.area_id);
-    // Outside of the rooms, only what may be a danger matters
-    if (!room && !id.startsWith("binary_sensor.")) continue;
+    // Outside of the rooms, only what may be a danger matters, and the people
+    if (!room && !id.startsWith("binary_sensor.") && !id.startsWith("person.")) continue;
     classed.push(id);
     const st = hass.states[id];
     const role = st && hcRole(id, st);
@@ -106,19 +116,13 @@ export const hcInventory = (hass, config) => {
 /** What an update calls for: "inventory", "states" or nothing (null). */
 export const hcChanged = (inventory, before, after) => {
   if (before === after) return null;
-  let shown = null;
   for (const id of inventory.classed) {
     const a = before[id];
     const b = after[id];
     if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class)) return "inventory";
   }
-  for (const id of inventory.watched) {
-    if (before[id] !== after[id]) {
-      shown = "states";
-      break;
-    }
-  }
-  return shown;
+  for (const id of inventory.watched) if (before[id] !== after[id]) return "states";
+  return null;
 };
 
 const hcMedian = (list) => {
@@ -156,7 +160,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     for (const [id, st] of live(room.dangers)) danger(id, st, room);
     for (const [id, st] of open) {
       timed = true;
-      const since = now - Date.parse(st.last_changed);
+      const since = now - (Date.parse(st.last_changed) || now);
       if (since < after) continue;
       const isWindow = st.attributes.device_class === "window";
       const state = t("open_for", { t: hcDuration(since, lang) });
@@ -166,12 +170,12 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
     for (const [id, st] of live(room.locks)) if (st.state === "jammed") see.push({ id, room: room.id, level: "red", kind: "lock", icon: "mdi:lock-alert", title: hcName(st, id), state: t("jammed"), sub: room.name });
     const robots = live(room.robots);
     for (const [id, st] of robots) {
-      if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hass.formatEntityState?.(st) ?? st.state, sub: room.name });
+      if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name });
     }
     const atWork = robots.filter(([, st]) => ["cleaning", "returning", "mowing"].includes(st.state));
-    for (const [id, st] of atWork) running.push({ id, room: room.id, level: "cyan", kind: id.startsWith("vacuum.") ? "vacuum" : "mower", icon: id.startsWith("vacuum.") ? "mdi:robot-vacuum" : "mdi:robot-mower", title: hcName(st, id), state: hass.formatEntityState?.(st) ?? st.state, sub: room.name, act: st.state !== "returning" });
+    for (const [id, st] of atWork) running.push({ id, room: room.id, level: "cyan", kind: id.startsWith("vacuum.") ? "vacuum" : "mower", icon: id.startsWith("vacuum.") ? "mdi:robot-vacuum" : "mdi:robot-mower", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name, act: st.state !== "returning" });
     const playing = live(room.players).filter(([, st]) => st.state === "playing");
-    for (const [id, st] of playing) running.push({ id, room: room.id, level: "violet", kind: "media", icon: st.attributes.device_class === "tv" ? "mdi:television" : "mdi:speaker", title: hcName(st, id), state: hass.formatEntityState?.(st) ?? st.state, sub: st.attributes.media_title || room.name, act: true });
+    for (const [id, st] of playing) running.push({ id, room: room.id, level: "violet", kind: "media", icon: st.attributes.device_class === "tv" ? "mdi:television" : "mdi:speaker", title: hcName(st, id), state: hcStateText(hass, st), sub: st.attributes.media_title || room.name, act: true });
     // The worst of the room, on its picture
     const worst = see.find((s) => s.room === room.id && s.level === "red");
     if (worst) alert = { level: "red", text: worst.state, short: worst.state };
@@ -188,11 +192,11 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
   });
 
   const byName = new Map(rooms.flatMap((r) => [[r.id.toLowerCase(), r.id], [r.name.toLowerCase(), r.id]]));
-  const people = seen(inventory.people.map((p) => p.entity)).map(([id, st], i) => {
-    const own = inventory.people.find((p) => p.entity === id) || inventory.people[i];
+  const people = seen(inventory.people.map((p) => p.entity)).map(([id, st]) => {
+    const own = inventory.people.find((p) => p.entity === id);
     const home = st.state === "home";
     const room = home && own.room ? (byName.get(String(hass.states[own.room]?.state).toLowerCase()) ?? null) : null;
-    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room, place: room ? rooms.find((r) => r.id === room).name : (hass.formatEntityState?.(st) ?? st.state), level: home ? "green" : st.state === "not_home" ? "grey" : HC_GONE.has(st.state) ? "grey" : "blue" };
+    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room, place: room ? rooms.find((r) => r.id === room).name : (hcStateText(hass, st)), level: home ? "green" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
   });
 
   // Where people live: neither the attic, the basement nor the garden, unless there is nothing else
@@ -213,6 +217,6 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
 /** The controls of a room, for a home without the Room card. */
 export const hcControls = (hass, inventory, id) => {
   const room = inventory.rooms.find((r) => r.id === id);
-  const list = (role, kind) => room[role].filter((e) => hass.states[e]).map((e) => ({ id: e, kind, on: hass.states[e].state === "on" || (kind === "shade" && hass.states[e].state !== "closed"), title: hcShortName(hcName(hass.states[e], e), room.name), state: hass.formatEntityState?.(hass.states[e]) ?? hass.states[e].state }));
+  const list = (role, kind) => room[role].filter((e) => hass.states[e]).map((e) => ({ id: e, kind, on: hass.states[e].state === "on" || (kind === "shade" && hass.states[e].state !== "closed"), title: hcShortName(hcName(hass.states[e], e), room.name), state: hcStateText(hass, hass.states[e]) }));
   return [...list("lights", "light"), ...list("shades", "shade"), ...list("climates", "climate"), ...list("players", "media"), ...list("locks", "lock")];
 };

@@ -3,7 +3,7 @@
 // unfolds into.
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HouseCard } from "./card.js";
-import { hcLang, hcT } from "./helpers.js";
+import { hcLang, hcList, hcT } from "./helpers.js";
 
 const HC_LANGUAGES = { en: "English", fr: "Français", de: "Deutsch", es: "Español", sr: "Српски", "sr-Latn": "Srpski (latinica)", it: "Italiano", nl: "Nederlands", pt: "Português (Portugal)", pl: "Polski", ro: "Română", da: "Dansk", sv: "Svenska", bg: "Български", ru: "Русский", uk: "Українська", hu: "Magyar", sk: "Slovenčina", cs: "Čeština", sl: "Slovenščina", lv: "Latviešu", el: "Ελληνικά" };
 const HC_HELPED = new Set(["exclude", "open_after", "solar"]);
@@ -23,7 +23,7 @@ export class HouseCardEditor extends HTMLElement {
   // People written with their options in YAML show as their entity, and keep these options when the list changes.
   _data() {
     const { people, solar, ...config } = this._config;
-    return { ...HouseCard.defaults, ...config, solar: solar == null ? "auto" : solar ? "yes" : "no", ...(people ? { people: people.map((p) => p?.entity ?? p) } : {}) };
+    return { ...HouseCard.defaults, ...config, solar: solar == null ? "auto" : solar ? "yes" : "no", ...(people ? { people: hcList(people).map((p) => p?.entity ?? p) } : {}) };
   }
 
   _schema(lang) {
@@ -42,7 +42,7 @@ export class HouseCardEditor extends HTMLElement {
 
   _changed(value) {
     const { solar, ...config } = value;
-    if (config.people) config.people = config.people.map((id) => (this._config.people || []).find((p) => p?.entity === id) ?? id);
+    if (config.people) config.people = config.people.map((id) => hcList(this._config.people).find((p) => p?.entity === id) ?? id);
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";
     for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length)) delete config[k];
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));

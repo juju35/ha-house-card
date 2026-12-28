@@ -257,3 +257,38 @@ live("names and pictures from Home Assistant are escaped", {}, async (page) => {
   });
   assert.deepEqual(r, [false, 0]);
 });
+
+live("the buttons of the config: a script by its name, an action with its data", { config: { actions: ["script.bed", { name: "Away", action: "alarm_control_panel.alarm_arm_away", entity: "alarm_control_panel.home", data: { code: "x" } }, { icon: "mdi:help" }] } }, async (page) => {
+  const r = await page.evaluate(() => {
+    const calls = [];
+    set({ "script.bed": { state: "off", attributes: { friendly_name: "Going to bed" } }, "light.living": { state: "on" } }, { callService: async (...a) => calls.push(a) });
+    const own = [...card().shadowRoot.querySelectorAll('[data-act^="own-"]')];
+    for (const b of own) b.click();
+    return { names: own.map((b) => b.textContent), calls };
+  });
+  assert.deepEqual(r.names, ["Going to bed", "Away"]);
+  assert.deepEqual(r.calls, [["script", "turn_on", { entity_id: "script.bed" }], ["alarm_control_panel", "alarm_arm_away", { code: "x", entity_id: "alarm_control_panel.home" }]]);
+});
+
+live("a wrong option given to the Room card leaves the rest of the room", { config: { rooms: { living: { card: { bad: true } } } }, setup: ROOM_CARD.replace("this.config = c;", 'if (c.bad) throw new Error("bad"); this.config = c;') }, async (page) => {
+  const r = await page.evaluate(() => {
+    $('.room[data-id="living"]').click();
+    return [$(".about h2").textContent, !!$("room-card")];
+  });
+  assert.deepEqual(r, ["Living room", false]);
+});
+
+live("the editor writes only what differs from the defaults, and keeps the options of a person", { setup: 'customElements.define("ha-form", class extends HTMLElement {});' }, async (page) => {
+  const r = await page.evaluate((people) => {
+    const ed = document.createElement("house-card-editor");
+    ed.hass = card().hass;
+    ed.setConfig({ type: "custom:house-card", people, rooms: { kitchen: { order: 1 } } });
+    const form = ed.querySelector("ha-form");
+    let out;
+    ed.addEventListener("config-changed", (ev) => (out = ev.detail.config));
+    form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, people: ["person.robin", "person.alex"], solar: "no", open_after: 10, title: "" } } }));
+    return { out, labels: form.schema.map((s) => form.computeLabel(s)) };
+  }, PEOPLE);
+  assert.deepEqual(r.out, { type: "custom:house-card", people: [PEOPLE[2], PEOPLE[0]], rooms: { kitchen: { order: 1 } }, solar: false });
+  assert.ok(!r.labels.some((l) => l.startsWith("ed_")));
+});

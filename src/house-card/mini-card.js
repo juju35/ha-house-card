@@ -38,7 +38,7 @@ export class HouseMiniCard extends HouseCard {
 
   _parts() {
     const fold = `<button class="fold" data-act="fold"><span><ha-icon icon="mdi:arrow-${this._kind === "mini" ? "expand" : "collapse"}"></ha-icon></span></button>`;
-    return this._kind === "mini" ? `<div class="mini"></div>${fold}` : super._parts() + fold;
+    return this._kind === "mini" ? `<div class="mini" data-act="fold"></div>${fold}` : super._parts() + fold;
   }
 
   _act(act, data) {

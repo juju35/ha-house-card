@@ -43,6 +43,8 @@ export const HC_STYLES = `
   .room:hover::after { box-shadow: inset 0 0 0 2px rgba(255,255,255,.9); }
   .room.at-amber::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
   .room.at-red::after { box-shadow: inset 0 0 0 3px var(--edge-red); }
+  .room:focus-visible { outline: none; }
+  .room:focus-visible::after, .room.loft:focus-visible::after { box-shadow: inset 0 0 0 4px var(--edge-blue); }
   .room[aria-expanded="true"]::after { box-shadow: inset 0 0 0 3px var(--edge-blue); }
   .room.loft { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   .room.loft:hover::after, .room.loft::after { box-shadow: none; }
@@ -121,7 +123,7 @@ export const HC_STYLES = `
   ha-card:not(.wide) .who .face { width: 32px; height: 32px; }
 
   /* The mini card: the header alone, the house at its right */
-  .mini { position: relative; height: 90px; overflow: hidden; background: var(--sky); color: var(--onsky); }
+  .mini { position: relative; height: 90px; cursor: pointer; overflow: hidden; background: var(--sky); color: var(--onsky); }
   .mini .strip { position: absolute; right: 0; top: 0; height: 90px; }
   .mini .strip .room { pointer-events: none; }
   .mini .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--grass); }

@@ -1,8 +1,7 @@
 // ── Drawing in place ──
 // Home Assistant sets `hass` several times a second. The nodes stay from one update to the next: only the texts and the
 // attributes that changed are written, so nothing flickers, the page keeps its scroll position and a press its target. A
-// node is matched by its key (data-id), the others by their position. What the card adds itself (data-own) is left alone.
-const hcIsOwn = (n) => n.nodeType === 1 && n.hasAttribute("data-own");
+// node is matched by its key (data-id), the others by their position.
 const hcKeyOf = (n) => (n.nodeType === 1 ? n.getAttribute("data-id") : null);
 
 const hcPatch = (a, b) => {
@@ -16,7 +15,7 @@ const hcPatch = (a, b) => {
 };
 
 const hcPatchChildren = (from, to) => {
-  const old = [...from.childNodes].filter((n) => !hcIsOwn(n));
+  const old = [...from.childNodes];
   const keyed = new Map();
   for (const n of old) if (hcKeyOf(n) != null) keyed.set(hcKeyOf(n), n);
   const free = old.filter((n) => hcKeyOf(n) == null);
@@ -32,7 +31,6 @@ const hcPatchChildren = (from, to) => {
       hcPatch(match, n);
       node = match;
     }
-    while (next && hcIsOwn(next)) next = next.nextSibling;
     if (node === next) next = next.nextSibling;
     else from.insertBefore(node, next);
   }
