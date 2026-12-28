@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hmRoomPicture } from "../../src/house-art/house.js";
 import { launch, root } from "./harness.mjs";
+import { mine } from "./shard.mjs";
 
 // One turn of the blades
 const LOOP = 1200;
@@ -15,7 +16,7 @@ const LOOK = { type: "bedroom", w: 400, h: 150, lamps: [{ k: "ceiling", b: 0 }],
 const pictures = (path) => execFileSync("ffmpeg", ["-v", "error", "-i", path, "-f", "framemd5", "-"], { encoding: "utf8" }).replace(/^#.*\n/gm, "");
 
 const browser = await launch();
-for (const [file, night] of [["house-fans", false], ["house-fans-dark", true]]) {
+for (const [file, night] of [["house-fans", false], ["house-fans-dark", true]].filter(mine)) {
   const page = await browser.newPage({ viewport: { width: 400, height: 150 }, deviceScaleFactor: 2 });
   await page.setContent(`<body style="margin:0">${hmRoomPicture({ ...LOOK, night })}</body>`);
   const dir = mkdtempSync(join(tmpdir(), "house-gif-"));

@@ -36,8 +36,8 @@ jobs:
           grep -q "^## $VERSION " CHANGELOG.md || { echo "::error file=CHANGELOG.md::no '## $VERSION' entry in CHANGELOG.md"; exit 1; }
           echo "Version $VERSION everywhere"
 
-  build:
-    name: Build & check
+  chromium:
+    name: Build, unit and Chromium tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -54,19 +54,41 @@ jobs:
       - name: Build and check the card
         run: npm run check
 
-      # The runner's own Chrome: the tests of the scroll position and of the redraws need a browser
-      - name: Unit tests
-        env:
-          CHROMIUM_PATH: /usr/bin/google-chrome
-        run: npm test
-
       - name: Check hacs.json points to the built file
         run: |
           file=$(node -p "require('./hacs.json').filename")
           test -f "dist/$file" || { echo "dist/$file not built"; exit 1; }
 
-      # The card and its editor in the engine of Safari. Without its browser every test would be skipped, and the job
-      # green for nothing.
+      # The runner's own Chrome: the tests of the scroll position and of the redraws need a browser
+      - name: Unit tests
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: find test -name "*.test.mjs" ! -name live.test.mjs -exec node --test {} +
+
+      - name: Live tests in Chromium
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: .github/scripts/live-tests.sh
+
+  # The card and its editor in the engine of Safari, at the same time as the tests in Chromium
+  webkit:
+    name: WebKit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the card
+        run: npm run build
+
       - name: Install WebKit
         timeout-minutes: 10
         run: npx playwright install --with-deps webkit
@@ -74,7 +96,18 @@ jobs:
       - name: Live tests in WebKit
         env:
           BROWSER: webkit
+        run: .github/scripts/live-tests.sh
+
+  # The check the ruleset of main requires, under its name: green only when both jobs above are.
+  build:
+    name: Build & check
+    needs: [chromium, webkit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both jobs passed
+        env:
+          RESULTS: ${{ needs.chromium.result }} ${{ needs.webkit.result }}
         run: |
-          node --test --test-reporter=tap test/live.test.mjs | tee live.tap
-          ! grep -q "# SKIP" live.tap
-        shell: bash
+          echo "$RESULTS"
+          test "$RESULTS" = "success success"

@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { after, test } from "node:test";
 import { FEEDS, makeHass, NOW, PEOPLE } from "../scripts/screenshots/mock.mjs";
 import * as harness from "../scripts/screenshots/harness.mjs";
+import { mine } from "../scripts/screenshots/shard.mjs";
 
 const built = existsSync(`${harness.root}dist/ha-house-card.js`);
 const browser = built ? await harness.launch().catch(() => null) : null;
@@ -42,6 +43,7 @@ const open = async (config = {}, { tag = "house-card", width = 390, hass = makeH
   return page;
 };
 const live = (name, options, run) =>
+  mine() &&
   test(name, { skip }, async () => {
     const page = await open(options.config, options);
     try {
