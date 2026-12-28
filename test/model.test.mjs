@@ -183,3 +183,36 @@ test("around its limit, the air does not come and go", () => {
   const level = (v) => hcRead(update(h, { "sensor.kids_co2": { state: String(v) } }), inventory, {}, { lang: "en", t: (k) => k, now }).rooms.find((r) => r.id === "kids").haze?.level ?? 0;
   assert.deepEqual([990, 1001, 995, 960, 1002, 949, 990].map(level), [0, 1, 1, 1, 1, 0, 0]);
 });
+
+test("everything guessed can be corrected: an entity, its role, its room, its name", () => {
+  const h = makeHass({ quiet: true });
+  h.states["switch.sideboard"] = { entity_id: "switch.sideboard", state: "on", attributes: { friendly_name: "Sideboard" } };
+  h.entities["switch.sideboard"] = { entity_id: "switch.sideboard", area_id: "living", hidden: true };
+  h.states["binary_sensor.yaml"] = { entity_id: "binary_sensor.yaml", state: "on", last_changed: "2026-06-15T12:30:00Z", attributes: { friendly_name: "Contact" } };
+  h.states["cover.yard"] = { entity_id: "cover.yard", state: "open", last_changed: "2026-06-15T12:30:00Z", attributes: { device_class: "shutter" } };
+  h.entities["cover.yard"] = { entity_id: "cover.yard", area_id: "living" };
+  assert.ok(read(h).shades.includes("cover.yard"));
+  const m = read(h, { entities: { "light.kitchen": "hidden", "switch.sideboard": { as: "light" }, "binary_sensor.yaml": { as: "leak", room: "bathroom", name: "Under the bath" }, "cover.yard": { as: "door", room: "garage" } } });
+  assert.deepEqual(m.lit, ["switch.sideboard", "light.laundry"]);
+  assert.ok(!m.shades.includes("cover.yard"));
+  assert.deepEqual(m.see.map((s) => [s.title, s.state, s.room]), [["Under the bath", "Water leak", "bathroom"], ["cover.yard", "Open for 1 hr", "garage"]]);
+});
+
+test("every role an entity can be given exists, and the README lists them", async () => {
+  const { HC_AS } = await import("../src/house-card/model.js");
+  const readme = (await import("node:fs")).readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  for (const as of Object.keys(HC_AS)) {
+    const h = makeHass({ quiet: true });
+    h.states["sensor.any"] = { entity_id: "sensor.any", state: "1", attributes: {} };
+    const { inventory } = read(h, { entities: { "sensor.any": { as, room: "kids" } } });
+    assert.ok(inventory.rooms.find((r) => r.id === "kids")[HC_AS[as][0]].includes("sensor.any"), as);
+    assert.ok(readme.includes(`\`${as}\``), as);
+  }
+});
+
+test("a room: its floor, its sensors", () => {
+  const h = makeHass({ quiet: true });
+  h.states["sensor.desk"] = { entity_id: "sensor.desk", state: "25.5", attributes: {} };
+  const m = read(h, { rooms: { laundry: { floor: 1, temperature: "sensor.desk", humidity: "sensor.living_humidity" } } });
+  assert.deepEqual([room(m, "laundry").place, room(m, "laundry").level, room(m, "laundry").temp, room(m, "laundry").humidity], ["house", 1, "25.5°", "45 %"]);
+});

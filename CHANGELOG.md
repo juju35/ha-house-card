@@ -9,4 +9,5 @@
 - **People**: who is home and in which room, with their picture or a drawn face.
 - **Buttons**: every light off, the shutters, and your own scripts, scenes and actions.
 - **A room opens at a tap**, with the Room card in it (2.32.0 or later) and any other card you add.
+- **Everything guessed can be corrected**: the name, the kind, the place, the floor and the sensors of a room, from the visual editor, and what an entity is, its room and its name (`entities`).
 - **House mini card**: the house in one header, which unfolds into the whole card.

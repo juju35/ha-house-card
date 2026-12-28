@@ -140,8 +140,9 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `solar` | automatic | Solar panels on the roof: `true` or `false` |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `language` | Home Assistant's | The language of the card |
+| `rooms` | | What to correct for a room, by area ID: see [Correct what the card guesses](#correct-what-the-card-guesses) |
+| `entities` | | What to correct for an entity. Hidden ones in the editor, the rest **YAML only** |
 | `actions` | | Your own buttons. **YAML only** |
-| `rooms` | | What to change for a room, by area ID. **YAML only** |
 
 ### Thresholds
 
@@ -175,17 +176,48 @@ An entity alone (`script.leaving`), or:
 | `entity` | A script, a scene, a button or an automation is run, anything else is toggled |
 | `action`, `data` | An action to call instead (`alarm_control_panel.alarm_arm_away`), on `entity` when set |
 
-### Rooms
+### Correct what the card guesses
+
+Nothing the card works out by itself is final. In the visual editor, **Correct the rooms** has a line per room saying what was guessed (*Office · Workshop · In the house*): open the one that is wrong.
+
+**A room** (`rooms.<area ID>`):
 
 | Option | Description |
 |---|---|
 | `name` | Another name |
 | `type` | Its picture: `living`, `lounge`, `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
 | `place` | `house`, `attic`, `basement` or `outside` |
+| `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
 | `order` | Its rank among the rooms of its floor, from left to right |
-| `hidden` | `true` to leave it out |
-| `card` | Options for the [Room card](https://github.com/juju35/ha-room-card#room) shown when the room opens, `false` for none |
-| `cards` | Other cards shown under it |
+| `temperature`, `humidity` | The sensor to show |
+| `hidden` | `true` to leave it out, as `exclude` does. **YAML only** |
+| `card` | Options for the [Room card](https://github.com/juju35/ha-room-card#room) shown when the room opens, `false` for none. **YAML only** |
+| `cards` | Other cards shown under it. **YAML only** |
+
+**An entity** (`entities.<entity ID>`), `hidden`, or:
+
+| Option | Description |
+|---|---|
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `player`, `robot` or `lock` |
+| `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
+| `name` | Another name |
+
+```yaml
+type: custom:house-card
+rooms:
+  office:
+    type: workshop
+    floor: 1
+    temperature: sensor.office_desk_temperature
+entities:
+  sensor.boiler_room_probe: hidden
+  switch.sideboard:
+    as: light
+  cover.yard:
+    as: door
+    room: garage
+    name: Sectional door
+```
 
 ## Screenshots
 
@@ -210,7 +242,7 @@ An entity alone (`script.leaving`), or:
 ## How it works
 
 - **Rooms**: the areas with at least one light, cover, opening, detector, thermostat, media player, robot, lock, temperature or humidity in them. Hidden entities and configuration or diagnostic entities are skipped. Without floors in Home Assistant, the bedrooms go upstairs when one level is not enough.
-- **Kind of room**: from the name of the area in any of the languages of the card, else from its icon, else a plain sitting room. Set `type` when the guess is wrong.
+- **Kind of room**: from the name of the area in any of the languages of the card, else from its icon, else a plain sitting room. Every guess [can be corrected](#correct-what-the-card-guesses).
 - **Temperature**: the sensor chosen for the area in Home Assistant, else the middle one of its sensors, the inside of a fridge or an oven left out, else the thermostat. The header gives the mean of the rooms people live in, without the attic, the basement nor the garden.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.

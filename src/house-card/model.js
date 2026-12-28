@@ -63,6 +63,21 @@ const hcRole = (id, st) => {
       return null;
   }
 };
+// `entities.<id>.as`: what an entity is, when its class or its name misleads. Its role, and the class it then stands for.
+export const HC_AS = {
+  light: ["lights"], shutter: ["shades"], door: ["openings", "door"], window: ["openings", "window"], motion: ["motion"],
+  leak: ["dangers", "moisture"], smoke: ["dangers", "smoke"], gas: ["dangers", "gas"], co: ["dangers", "carbon_monoxide"],
+  temperature: ["temperatures", "temperature"], humidity: ["humidities", "humidity"], co2: ["airs", "carbon_dioxide"], pm25: ["airs", "pm25"], pm10: ["airs", "pm10"], voc: ["airs", "volatile_organic_compounds"], aqi: ["airs", "aqi"],
+  climate: ["climates"], player: ["players"], robot: ["robots"], lock: ["locks"],
+};
+// The corrections of the config, by entity: `hidden`, or `{ as, room, name, hidden }`.
+const hcFixes = (config) => new Map(Object.entries(config.entities || {}).map(([id, v]) => [id, v === "hidden" ? { hidden: true } : v || {}]));
+// An entity as corrected: the class it stands for in place of its own.
+const hcAs = (fix, st) => {
+  const dc = HC_AS[fix?.as]?.[1];
+  return st && (dc || fix?.name) ? { ...st, attributes: { ...st.attributes, ...(dc ? { device_class: dc } : {}), ...(fix.name ? { friendly_name: fix.name } : {}) } } : st;
+};
+
 const HC_ROLES = ["lights", "shades", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "players", "robots", "locks"];
 
 const hcPeople = (hass, config) => {
@@ -80,7 +95,7 @@ export const hcInventory = (hass, config) => {
   for (const area of Object.values(areas)) {
     const own = options[area.area_id] || {};
     if (excluded.has(area.area_id) || own.hidden) continue;
-    const level = floors[area.floor_id]?.level ?? null;
+    const level = own.floor ?? floors[area.floor_id]?.level ?? null;
     const type = hcRoomType(area, own.type);
     rooms.set(area.area_id, {
       id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, set: area.area_id in options, has: 0,
@@ -89,26 +104,32 @@ export const hcInventory = (hass, config) => {
   }
   const classed = [];
   const loose = [];
-  for (const id of Object.keys(entities)) {
-    const e = entities[id];
-    if (!HC_DOMAINS.has(id.slice(0, id.indexOf("."))) || e.hidden || e.entity_category) continue;
+  const fixes = hcFixes(config);
+  for (const id of new Set([...Object.keys(entities), ...fixes.keys()])) {
+    const e = entities[id] || {};
+    const fix = fixes.get(id);
+    if (fix?.hidden) continue;
+    // What the config names is taken as it is, even hidden in Home Assistant or without a registry entry
+    if (!fix?.as && !fix?.room && (!HC_DOMAINS.has(id.slice(0, id.indexOf("."))) || e.hidden || e.entity_category)) continue;
     const device = devices[e.device_id];
-    const room = rooms.get(e.area_id ?? device?.area_id ?? devices[device?.parent_device_id]?.area_id);
+    const room = rooms.get(fix?.room ?? e.area_id ?? device?.area_id ?? devices[device?.parent_device_id]?.area_id);
     // Outside of the rooms, only what may be a danger matters, and the people
-    if (!room && !id.startsWith("binary_sensor.") && !id.startsWith("person.")) continue;
+    if (!room && !fix?.as && !id.startsWith("binary_sensor.") && !id.startsWith("person.")) continue;
     classed.push(id);
     const st = hass.states[id];
-    const role = st && hcRole(id, st);
+    const [as] = HC_AS[fix?.as] || [];
+    // A garage door is a cover: open unless closed, where a sensor is on or off
+    const role = st && (as === "openings" && id.startsWith("cover.") ? "doors" : as || hcRole(id, st));
     if (!role) continue;
     if (room) {
       room[role].push(id);
       room.has++;
     } else if (role === "dangers") loose.push(id);
   }
-  // The temperature and the humidity chosen for the area in Home Assistant come first, alone
+  // The temperature and the humidity chosen for the room, here or for its area in Home Assistant, come alone
   for (const [id, room] of rooms) {
-    for (const [role, key] of [["temperatures", "temperature_entity_id"], ["humidities", "humidity_entity_id"]]) {
-      const chosen = areas[id][key];
+    for (const [role, key] of [["temperatures", "temperature"], ["humidities", "humidity"]]) {
+      const chosen = options[id]?.[key] || areas[id][`${key}_entity_id`];
       if (chosen) room[role] = [chosen];
     }
   }
@@ -123,7 +144,7 @@ export const hcInventory = (hass, config) => {
   }
   for (const a of hcList(config.actions)) if (typeof a === "string" || a?.entity) watched.add(a.entity ?? a);
   const solar = config.solar ?? Object.keys(hass.states).some((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === "power" && /solar|solaire|photovolta|(^|[._])pv([._]|$)/i.test(id));
-  return { rooms: list, people, loose, classed, watched, solar: !!solar, levels: new Map() };
+  return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, levels: new Map() };
 };
 
 /** What an update calls for: "inventory", "states" or nothing (null). */
@@ -182,7 +203,7 @@ const hcAir = (room, states, inventory, config) => {
 
 /** The house as it is shown: rounded, worded, so that comparing two readings is comparing what is seen. */
 export const hcRead = (hass, inventory, config, { lang, t, now }) => {
-  const seen = (ids) => ids.map((id) => [id, hass.states[id]]).filter(([, st]) => st);
+  const seen = (ids) => ids.map((id) => [id, hcAs(inventory.fixes.get(id), hass.states[id])]).filter(([, st]) => st);
   const live = (ids) => seen(ids).filter(([, st]) => !HC_GONE.has(st.state));
   const after = (config.open_after ?? 10) * 60000;
   const see = [];
@@ -269,6 +290,6 @@ export const hcRead = (hass, inventory, config, { lang, t, now }) => {
 /** The controls of a room, for a home without the Room card. */
 export const hcControls = (hass, inventory, id) => {
   const room = inventory.rooms.find((r) => r.id === id);
-  const list = (role, kind) => room[role].filter((e) => hass.states[e]).map((e) => ({ id: e, kind, on: hass.states[e].state === "on" || (kind === "shade" && hass.states[e].state !== "closed"), title: hcShortName(hcName(hass.states[e], e), room.name), state: hcStateText(hass, hass.states[e]) }));
+  const list = (role, kind) => room[role].filter((e) => hass.states[e]).map((e) => ({ id: e, kind, on: hass.states[e].state === "on" || (kind === "shade" && hass.states[e].state !== "closed"), title: inventory.fixes.get(e)?.name || hcShortName(hcName(hass.states[e], e), room.name), state: hcStateText(hass, hass.states[e]) }));
   return [...list("lights", "light"), ...list("shades", "shade"), ...list("climates", "climate"), ...list("players", "media"), ...list("locks", "lock")];
 };

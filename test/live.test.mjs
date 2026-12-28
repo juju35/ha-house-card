@@ -57,6 +57,9 @@ const ROOM_CARD = `customElements.define("room-card", class extends HTMLElement 
   set hass(h) { this.updates = (this.updates || 0) + 1; }
 });`;
 
+// The fields of a form, those of its groups and sections included
+const FIELDS = "window.fields = (schema) => schema.flatMap((s) => (s.schema ? fields(s.schema) : [s]));";
+
 for (const tag of ["house-card", "house-mini-card"]) {
   live(`${tag}: an update about something else reads and draws nothing`, { tag }, async (page) => {
     const r = await page.evaluate(async () => {
@@ -316,7 +319,7 @@ live("a wrong option given to the Room card leaves the rest of the room", { conf
   assert.deepEqual(r, ["Living room", false]);
 });
 
-live("the editor writes only what differs from the defaults, and keeps the options of a person", { setup: 'customElements.define("ha-form", class extends HTMLElement {});' }, async (page) => {
+live("the editor writes only what differs from the defaults, and keeps the options of a person", { setup: `${FIELDS}customElements.define("ha-form", class extends HTMLElement {});` }, async (page) => {
   const r = await page.evaluate((people) => {
     const ed = document.createElement("house-card-editor");
     ed.hass = card().hass;
@@ -325,7 +328,7 @@ live("the editor writes only what differs from the defaults, and keeps the optio
     let out;
     ed.addEventListener("config-changed", (ev) => (out = ev.detail.config));
     form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, people: ["person.robin", "person.alex"], solar: "no", open_after: 10, title: "" } } }));
-    return { out, labels: form.schema.map((s) => form.computeLabel(s)) };
+    return { out, labels: fields(form.schema).map((s) => form.computeLabel(s)) };
   }, PEOPLE);
   assert.deepEqual(r.out, { type: "custom:house-card", people: [PEOPLE[2], PEOPLE[0]], rooms: { kitchen: { order: 1 } }, solar: false });
   assert.ok(!r.labels.some((l) => l.startsWith("ed_")));
@@ -359,4 +362,30 @@ live("the haze is drawn again at each level, not at each ppm", {}, async (page) 
     return n;
   });
   assert.equal(made, 2);
+});
+
+live("the editor: each room says what was guessed, and only a correction is written", { setup: `${FIELDS}customElements.define("ha-form", class extends HTMLElement {});` }, async (page) => {
+  const r = await page.evaluate(() => {
+    const ed = document.createElement("house-card-editor");
+    ed.hass = card().hass;
+    ed.setConfig({ type: "custom:house-card", rooms: { living: { card: false, cards: [{ type: "x" }] } }, entities: { "light.attic": "hidden", "switch.a": { as: "light" } } });
+    const form = ed.querySelector("ha-form");
+    const outs = [];
+    ed.addEventListener("config-changed", (ev) => outs.push(ev.detail.config));
+    const send = (change) => form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, ...change } } }));
+    const rooms = form.schema.find((s) => s.name === "rooms").schema;
+    const kitchen = rooms.find((s) => s.name === "kitchen");
+    send({});
+    send({ rooms: { ...form.data.rooms, kitchen: { ...form.data.rooms.kitchen, type: "office" } }, hide: ["light.kids"] });
+    return { outs, count: rooms.length, lines: form.schema.length, title: kitchen.title, first: kitchen.schema[0].schema.map((s) => s.name), guess: fields(kitchen.schema)[0].selector.select.options[0].label, place: fields(rooms.find((s) => s.name === "garage").schema)[1].selector.select.options[0].label, labels: fields(form.schema).map((s) => form.computeLabel(s)), hide: form.data.hide };
+  });
+  assert.equal(r.count, 9);
+  assert.equal(r.lines, 5, "short when it opens");
+  assert.equal(r.title, "Kitchen · Kitchen · In the house");
+  assert.deepEqual(r.first, ["type", "place"], "the choices that matter first");
+  assert.deepEqual([r.guess, r.place, r.hide], ["Automatic (Kitchen)", "Automatic (Basement)", ["light.attic"]]);
+  assert.ok(!r.labels.some((l) => l.startsWith("ed_")));
+  assert.deepEqual(r.outs[0], { type: "custom:house-card", rooms: { living: { card: false, cards: [{ type: "x" }] } }, entities: { "light.attic": "hidden", "switch.a": { as: "light" } } }, "nothing touched, nothing written");
+  assert.deepEqual(r.outs[1].rooms.kitchen, { type: "office" });
+  assert.deepEqual(r.outs[1].entities, { "light.kids": "hidden", "switch.a": { as: "light" } });
 });
