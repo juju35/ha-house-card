@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { hcChanged } from "../src/house-card/model.js";
+import { hcLayout } from "../src/house-card/layout.js";
+import { hcRoomPlace, hcRoomType } from "../src/house-card/room-types.js";
+import { makeHass, now, read, update } from "./home.mjs";
+
+const room = (m, id) => m.rooms.find((r) => r.id === id);
+const type = (name) => hcRoomType({ area_id: "x", name });
+
+test("the kind of a room comes from the name of its area, else from its icon", () => {
+  for (const [name, kind] of [["Terrace", "terrace"], ["Terrasse", "terrace"], ["Salle de bain", "bathroom"], ["Chambre", "bedroom"], ["Wohnzimmer", "living"], ["Cuisine", "kitchen"], ["WC", "toilet"], ["Couloir", "corridor"], ["Entrée", "hall"], ["Allée", "facade"], ["Grenier", "attic"], ["Cave", "cellar"]]) assert.equal(type(name), kind, name);
+  assert.equal(hcRoomType({ area_id: "x", name: "Zed", icon: "mdi:bed" }), "bedroom");
+  assert.equal(type("Zed"), "lounge");
+  assert.equal(hcRoomType({ name: "Kitchen" }, "office"), "office");
+  assert.equal(hcRoomType({ name: "Kitchen" }, "castle"), "kitchen", "an unknown kind is not taken");
+});
+
+test("the place of a room: its kind, its floor, or the config", () => {
+  assert.equal(hcRoomPlace("garage", -1), "basement");
+  assert.equal(hcRoomPlace("garage", 0), "house");
+  assert.equal(hcRoomPlace("cellar", null), "basement");
+  assert.equal(hcRoomPlace("terrace", 0), "outside");
+  assert.equal(hcRoomPlace("attic", 2), "attic");
+  assert.equal(hcRoomPlace("garage", -1, "house"), "house");
+});
+
+test("the house as it is: lights, open window, temperature, people in their room", () => {
+  const m = read(makeHass(), { people: [{ entity: "person.alex", room: "sensor.alex_room" }, "person.robin"] });
+  assert.deepEqual(m.lit, ["light.kitchen", "light.laundry"]);
+  assert.equal(room(m, "bedroom").open, true);
+  assert.equal(room(m, "bedroom").alert.text, "Open for 38 min");
+  assert.equal(m.temp, "20.6°", "neither the attic, the basement nor the terrace");
+  assert.deepEqual(m.people.map((p) => [p.room, p.home]), [["living", true], [null, false]]);
+  assert.deepEqual(m.see.map((s) => s.id), ["binary_sensor.bedroom_window"]);
+  assert.deepEqual(m.running.map((s) => s.kind).sort(), ["media", "vacuum"]);
+});
+
+test("an opening is reported after `open_after` minutes, and drawn open at once", () => {
+  assert.equal(read(makeHass(), { open_after: 60 }).see.length, 0);
+  assert.equal(room(read(makeHass(), { open_after: 60 }), "bedroom").open, true);
+  assert.equal(read(makeHass(), { open_after: 60 }, now + 22 * 60000).see.length, 1);
+  assert.equal(read(makeHass(), { open_after: 0 }).see.length, 1);
+});
+
+test("a danger comes first, from a sensor without a room too", () => {
+  const h = update(makeHass(), { "binary_sensor.laundry_leak": { state: "on" }, "binary_sensor.smoke": { state: "on", attributes: { device_class: "smoke", friendly_name: "Smoke" } } });
+  h.entities["binary_sensor.smoke"] = { entity_id: "binary_sensor.smoke" };
+  const m = read(h);
+  assert.deepEqual(m.see.map((s) => s.level), ["red", "red", "amber"]);
+  assert.equal(room(m, "laundry").alert.level, "red");
+});
+
+test("the shutters button never moves a garage door nor a gate", () => {
+  const h = makeHass();
+  const add = (id, attributes) => {
+    h.states[id] = { entity_id: id, state: "open", attributes };
+    h.entities[id] = { entity_id: id, area_id: "garage" };
+  };
+  add("cover.portail", { friendly_name: "Portail" });
+  add("cover.gate", { device_class: "gate" });
+  add("cover.awning", { device_class: "awning" });
+  add("cover.volet_garage", { friendly_name: "Volet garage" });
+  assert.deepEqual(read(h).shades.sort(), ["cover.bedroom_shutter", "cover.kids_shutter", "cover.living_shutter", "cover.volet_garage"]);
+});
+
+test("hidden entities, configuration entities and groups of lights are left out", () => {
+  const h = makeHass({ lit: ["kitchen"] });
+  for (const [id, extra, attributes] of [["light.hidden", { hidden: true }], ["light.led", { entity_category: "config" }], ["light.all", {}, { entity_id: ["light.kitchen"] }]]) {
+    h.states[id] = { entity_id: id, state: "on", attributes: attributes || {} };
+    h.entities[id] = { entity_id: id, area_id: "kitchen", ...extra };
+  }
+  assert.deepEqual(read(h).lit, ["light.kitchen"]);
+});
+
+test("unavailable entities say nothing", () => {
+  const h = update(makeHass(), Object.fromEntries(Object.keys(makeHass().states).map((id) => [id, { state: "unavailable" }])));
+  const m = read(h);
+  assert.deepEqual([m.see.length, m.running.length, m.lit.length, m.temp], [0, 0, 0, null]);
+  assert.ok(!JSON.stringify(m).includes("NaN"));
+});
+
+test("what an update calls for: nothing for what is not shown, the inventory for a new device class", () => {
+  const h = makeHass();
+  const { inventory } = read(h);
+  const after = (changes) => hcChanged(inventory, h.states, update(h, changes).states);
+  assert.equal(after({ "sensor.solar_power": { state: "3950" } }), null);
+  assert.equal(after({ "light.kitchen": { state: "off" } }), "states");
+  assert.equal(after({ "binary_sensor.living_window": { attributes: { device_class: "door" } } }), "inventory");
+});
+
+test("the shutters are drawn by quarters: a percent more is the same picture", () => {
+  const shut = (living) => room(read(makeHass({ shut: { living } })), "living").shut;
+  assert.deepEqual([0, 3, 49, 50, 51, 99, 100].map(shut), [0, 0.25, 0.5, 0.5, 0.5, 0.75, 1]);
+});
+
+test("the plan: a level per floor, the attic under the roof, one place outside beside a wide house, under a narrow one", () => {
+  const { rooms } = read(makeHass());
+  const wide = hcLayout(rooms, "wide");
+  assert.deepEqual(wide.plan.levels.map((l) => l.under), [false, false, true]);
+  assert.deepEqual(wide.plan.places.filter((p) => p.loft || p.yard).map((p) => p.id), ["attic", "terrace"]);
+  assert.equal(wide.yards.length, 0);
+  const narrow = hcLayout(rooms, "narrow");
+  assert.deepEqual(narrow.yards.map((y) => y.ids), [["terrace"]]);
+  for (const { plan } of [wide, narrow, hcLayout(rooms, "mini")]) {
+    for (const p of plan.places) assert.ok(p.left >= 0 && p.top >= 0 && p.left + p.width <= 100 && p.top + p.height <= 100, p.id);
+  }
+});
+
+const plain = (n, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, type: "living", place: "house", level: null, ...extra }));
+test("the plan of any home: no room, one attic alone, thirty rooms, no floors", () => {
+  assert.equal(hcLayout([], "wide").plan, null);
+  assert.equal(hcLayout(plain(1, { place: "attic", type: "attic" }), "narrow").plan.places.length, 1);
+  assert.equal(hcLayout(plain(3, { place: "attic", type: "attic" }), "wide").plan.places.length, 3);
+  for (const mode of ["wide", "narrow", "mini"]) {
+    const { plan } = hcLayout(plain(30), mode);
+    assert.equal(new Set(plan.places.map((p) => p.id)).size, 30, mode);
+    assert.ok(Math.min(...plan.places.map((p) => p.pw)) > 60, mode);
+  }
+  const { plan } = hcLayout([...plain(4), { id: "bed", type: "bedroom", place: "house", level: null }], "narrow");
+  assert.equal(plan.places[0].id, "bed", "without floors, the bedrooms go upstairs");
+});
+
+test("`rooms` and `exclude` set the name, the kind, the place, the order", () => {
+  const m = read(makeHass(), { exclude: ["bathroom"], rooms: { kitchen: { name: "Galley", type: "office", place: "basement", order: 1 }, kids: { hidden: true } } });
+  assert.equal(m.rooms.length, 7);
+  assert.deepEqual([m.rooms[0].name, m.rooms[0].type, m.rooms[0].place], ["Galley", "office", "basement"]);
+});

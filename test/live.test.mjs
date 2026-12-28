@@ -1,0 +1,259 @@
+// The card in a real page (Chromium): Home Assistant sends an update several times a second, and nothing must flicker,
+// be drawn for nothing, nor move the page. With an <ha-card> that lays its content out a microtask late, as Home
+// Assistant's, and without the browser's scroll anchoring, which hides these bugs in Chromium and does not exist in Safari.
+// Needs the built bundle (`npm run build`) and Chromium (`npx playwright install chromium`, or CHROMIUM_PATH).
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { after, test } from "node:test";
+import { makeHass, NOW, PEOPLE } from "../scripts/screenshots/mock.mjs";
+import * as harness from "../scripts/screenshots/harness.mjs";
+
+const built = existsSync(`${harness.root}dist/ha-house-card.js`);
+const browser = built ? await harness.launch().catch(() => null) : null;
+const skip = !browser && (built ? "no Chromium" : "no bundle (npm run build)");
+after(() => browser?.close());
+
+// What the pages below use: `set(changes)` sends an update as Home Assistant does, `watch()` counts what it changes.
+const TOOLS = `
+window.card = () => document.querySelector("#root > :last-child");
+window.frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+window.set = (changes, more = {}) => {
+  const el = card(), h = el.hass, states = { ...h.states };
+  for (const [id, c] of Object.entries(changes)) states[id] = { ...states[id], entity_id: id, ...c, attributes: { ...states[id]?.attributes, ...c.attributes } };
+  el.hass = { ...h, ...more, states };
+};
+window.watch = () => {
+  const seen = { nodes: 0, attributes: [], texts: 0 };
+  const o = new MutationObserver((list) => { for (const m of list) { if (m.type === "childList") seen.nodes += m.addedNodes.length + m.removedNodes.length; else if (m.type === "attributes") seen.attributes.push([m.target.className || m.target.localName, m.attributeName].join(".")); else seen.texts++; } });
+  o.observe(card().shadowRoot, { childList: true, subtree: true, attributes: true, characterData: true });
+  return async () => { await frame(); o.disconnect(); return seen; };
+};
+window.$ = (s) => card().shadowRoot.querySelector(s);
+`;
+const open = async (config = {}, { tag = "house-card", width = 390, hass = makeHass(), setup = "", height = 700 } = {}) => {
+  const page = await harness.openPage(browser, { theme: "light", width, icons: {}, lit: true, now: NOW });
+  page.errors = [];
+  page.on("pageerror", (e) => page.errors.push(e.message));
+  await page.setViewportSize({ width: width + 32, height });
+  await page.addStyleTag({ content: "html { overflow-anchor: none; }" });
+  await page.addScriptTag({ content: TOOLS + setup });
+  await harness.mountCard(page, { tag, hass, config: { people: PEOPLE, ...config } });
+  await page.waitForTimeout(200);
+  return page;
+};
+const live = (name, options, run) =>
+  test(name, { skip }, async () => {
+    const page = await open(options.config, options);
+    try {
+      await run(page);
+      assert.deepEqual(page.errors, []);
+    } finally {
+      await page.close();
+    }
+  });
+// Stands for the Room card: counts what it is given
+const ROOM_CARD = `customElements.define("room-card", class extends HTMLElement {
+  setConfig(c) { this.config = c; window.made = (window.made || 0) + 1; this.style.display = "block"; this.style.height = "300px"; }
+  set hass(h) { this.updates = (this.updates || 0) + 1; }
+});`;
+
+for (const tag of ["house-card", "house-mini-card"]) {
+  live(`${tag}: an update about something else reads and draws nothing`, { tag }, async (page) => {
+    const r = await page.evaluate(async () => {
+      const end = watch();
+      let renders = 0;
+      const el = card(), render = el._render;
+      el._render = function (...a) { renders++; return render.apply(this, a); };
+      for (let i = 0; i < 50; i++) set({ "sensor.elsewhere": { state: String(i) }, "sensor.solar_power": { state: String(3900 + i) } });
+      return { ...(await end()), renders };
+    });
+    assert.deepEqual(r, { nodes: 0, attributes: [], texts: 0, renders: 0 });
+  });
+
+  live(`${tag}: a number that moves by a decimal nobody sees writes nothing`, { tag }, async (page) => {
+    const r = await page.evaluate(async () => {
+      const end = watch();
+      for (let i = 1; i <= 50; i++) set({ "sensor.kitchen_temperature": { state: String(21.4 + i * 1e-5) }, "light.kitchen": { attributes: { brightness: 100 + i } }, "cover.living_shutter": { attributes: { current_position: 100 } } });
+      return end();
+    });
+    assert.deepEqual(r, { nodes: 0, attributes: [], texts: 0 });
+  });
+}
+
+live("a light turned on changes one picture and the words about it, no node", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const before = $('.room[data-id="living"] img').src;
+    const shell = $(".shell").src;
+    const end = watch();
+    set({ "light.living": { state: "on" } });
+    return { ...(await end()), changed: before !== $('.room[data-id="living"] img').src, shell: shell === $(".shell").src };
+  });
+  assert.equal(r.nodes, 0);
+  assert.equal(r.changed, true);
+  assert.equal(r.shell, true, "the house itself is not drawn again");
+  assert.deepEqual(r.attributes.filter((a) => a.endsWith(".src")), ["img.src"]);
+});
+
+live("a state seen before is not drawn again: its picture is kept", {}, async (page) => {
+  const made = await page.evaluate(async () => {
+    let n = 0;
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (b) => { n++; return create.call(URL, b); };
+    for (let i = 0; i < 20; i++) set({ "light.living": { state: i % 2 ? "off" : "on" } });
+    return n;
+  });
+  assert.equal(made, 1);
+});
+
+for (const [name, options] of [["the card", {}], ["the wide card", { width: 1200, height: 500 }], ["the mini card", { tag: "house-mini-card", height: 300 }]]) {
+  live(`${name}: the page scrolled to its end stays there`, options, async (page) => {
+    const r = await page.evaluate(async () => {
+      const space = document.createElement("div");
+      space.style.height = "600px";
+      document.body.prepend(space);
+      const root = document.scrollingElement;
+      root.scrollTop = 1e6;
+      const [top, height] = [root.scrollTop, root.scrollHeight];
+      const tops = new Set();
+      root.ownerDocument.addEventListener("scroll", () => tops.add(root.scrollTop));
+      for (let i = 0; i < 30; i++) {
+        set({ "light.living": { state: i % 2 ? "off" : "on" }, "sensor.kitchen_temperature": { state: String(21 + (i % 3) / 10) }, "cover.living_shutter": { attributes: { current_position: (i * 25) % 101 } } });
+        tops.add(root.scrollTop);
+        await new Promise(requestAnimationFrame);
+        tops.add(root.scrollTop);
+      }
+      return { top, height, tops: [...tops], after: root.scrollHeight };
+    });
+    assert.ok(r.top > 100, "the page scrolls");
+    assert.deepEqual(r.tops, [r.top]);
+    assert.equal(r.after, r.height, "same height");
+  });
+}
+
+live("the place of the house is kept while its pictures load", {}, async (page) => {
+  const r = await page.evaluate(() => {
+    const el = document.createElement("house-card");
+    el.setConfig({ type: "custom:house-card" });
+    el.hass = card().hass;
+    document.getElementById("root").appendChild(el);
+    return new Promise((done) => {
+      const heights = new Set();
+      let n = 0;
+      const look = () => {
+        heights.add(el.offsetHeight);
+        if (n++ < 20) requestAnimationFrame(look);
+        else done([...heights]);
+      };
+      requestAnimationFrame(look);
+    });
+  });
+  assert.equal(r.length, 1, `heights seen: ${r}`);
+});
+
+live("the time goes by: one timer, only while an opening is shown, stopped when the card leaves", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [!!card()._timer];
+    set({ "binary_sensor.bedroom_window": { state: "off" } });
+    out.push(!!card()._timer);
+    set({ "binary_sensor.bedroom_window": { state: "on" } });
+    const first = card()._timer;
+    set({ "light.living": { state: "on" } });
+    out.push(first === card()._timer);
+    const el = card();
+    el.remove();
+    out.push(!!el._timer);
+    document.getElementById("root").appendChild(el);
+    out.push(!!el._timer);
+    return out;
+  });
+  assert.deepEqual(r, [true, false, true, false, true]);
+});
+
+live("a room opens with the Room card, made once and kept while the house goes on", { setup: ROOM_CARD }, async (page) => {
+  const r = await page.evaluate(async () => {
+    $('.room[data-id="living"]').click();
+    const kid = $("room-card");
+    const end = watch();
+    for (let i = 0; i < 10; i++) set({ "light.kitchen": { state: i % 2 ? "on" : "off" } });
+    const seen = await end();
+    const same = kid === $("room-card");
+    $(".back").click();
+    return { made: window.made, updates: kid.updates, config: kid.config, same, nodes: seen.nodes, gone: !$("room-card"), kept: card()._cards.length };
+  });
+  assert.deepEqual([r.made, r.updates, r.same, r.nodes, r.gone, r.kept], [1, 11, true, 0, true, 0]);
+  assert.equal(r.config.embedded, true);
+  assert.equal(r.config.area, "living");
+});
+
+live("a room open on a phone starts at its top; an update never moves the page", { setup: ROOM_CARD }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const root = document.scrollingElement;
+    root.scrollTop = 300;
+    $('.room[data-id="garage"]').click();
+    await frame();
+    const top = Math.round(card().getBoundingClientRect().top);
+    root.scrollTop = 60;
+    const kept = root.scrollTop;
+    for (let i = 0; i < 10; i++) set({ "light.garage": { state: i % 2 ? "on" : "off" } });
+    await frame();
+    return { top, moved: root.scrollTop - kept };
+  });
+  assert.ok(r.top >= 0 && r.top <= 64, `clear of the bar of Home Assistant: ${r.top}`);
+  assert.equal(r.moved, 0);
+});
+
+live("the width around the limit switches the layout once, not back and forth", { width: 1000 }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [];
+    for (const w of [905, 895, 880, 865, 880, 895, 905]) {
+      document.body.style.width = `${w}px`;
+      await frame();
+      out.push($("ha-card").classList.contains("wide"));
+    }
+    return out;
+  });
+  assert.deepEqual(r, [true, true, true, false, false, false, true]);
+});
+
+live("the mini card unfolds, folds back on a click elsewhere, not on one in it nor in a dialog", { tag: "house-mini-card" }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const full = () => !!$(".house") && !$(".mini");
+    const out = [full()];
+    $(".fold").click();
+    out.push(full());
+    $(".person").click();
+    out.push(full());
+    const dialog = document.body.appendChild(document.createElement("ha-more-info-dialog"));
+    dialog.click();
+    out.push(full());
+    document.body.click();
+    out.push(full(), card().offsetHeight);
+    return out;
+  });
+  assert.deepEqual(r, [false, true, true, true, false, 92]);
+});
+
+live("the buttons act on what is shown at the time of the press", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    const callService = async (...a) => calls.push(a);
+    set({ "light.living": { state: "on" } }, { callService });
+    $('[data-act="lights"]').click();
+    $('[data-act="shades"]').click();
+    set(Object.fromEntries(["bedroom", "kids", "living"].map((r) => [`cover.${r}_shutter`, { state: "closed", attributes: { current_position: 0 } }])));
+    $('[data-act="shades"]').click();
+    return calls;
+  });
+  assert.deepEqual(r[0], ["homeassistant", "turn_off", { entity_id: ["light.kitchen", "light.living", "light.laundry"] }]);
+  assert.deepEqual(r.slice(1).map((c) => c[1]), ["close_cover", "open_cover"]);
+});
+
+live("names and pictures from Home Assistant are escaped", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const evil = '"><img src=x onerror="window.hacked=1">';
+    set({ "person.robin": { attributes: { friendly_name: evil, entity_picture: evil } }, "binary_sensor.bedroom_window": { attributes: { friendly_name: evil } }, "media_player.tv": { attributes: { media_title: evil } } }, { areas: { ...card().hass.areas, kitchen: { area_id: "kitchen", name: evil, floor_id: "ground" } } });
+    await new Promise((d) => setTimeout(d, 200));
+    return [!!window.hacked, card().shadowRoot.querySelectorAll('img[src="x"]').length];
+  });
+  assert.deepEqual(r, [false, 0]);
+});

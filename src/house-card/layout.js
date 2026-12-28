@@ -1,0 +1,53 @@
+// ── Where the rooms stand ──
+import { hmPlan } from "../house-art/house.js";
+import { HC_UPSTAIRS } from "./room-types.js";
+
+// The width of the picture and of its walls, the height of a level, how many rooms side by side.
+const HC_SIZES = {
+  wide: { w: 800, x0: 96, x1: 704, rh: 136, per: 5 },
+  terrace: { w: 800, x0: 96, x1: 566, rh: 136, per: 3 },
+  narrow: { w: 390, x0: 22, x1: 368, rh: 112, per: 3 },
+  mini: { w: 4800, x0: 4090, x1: 4510, rh: 128, per: 4 },
+};
+const HC_YARDS = { wide: { w: 800, h: 120, per: 4 }, narrow: { w: 390, h: 104, per: 2 } };
+
+// `list` in rows of `per` at most, as even as possible.
+const hcRows = (list, per) => {
+  const rows = Math.ceil(list.length / per);
+  return Array.from({ length: rows }, (_, r) => list.slice(Math.round((r * list.length) / rows), Math.round(((r + 1) * list.length) / rows)));
+};
+
+// The rooms of the house by floor, the highest first. Without any floor in Home Assistant, the bedrooms go upstairs when
+// one level would not do.
+const hcFloors = (rooms, per) => {
+  const known = rooms.some((r) => r.level != null);
+  const split = !known && rooms.length > per;
+  const levels = new Map();
+  for (const room of rooms) {
+    const level = known ? (room.level ?? 0) : split && HC_UPSTAIRS.has(room.type) ? 1 : 0;
+    if (!levels.has(level)) levels.set(level, []);
+    levels.get(level).push(room.id);
+  }
+  return [...levels.entries()].sort((a, b) => b[0] - a[0]).map(([, ids]) => ids);
+};
+
+/** The plan of the house (null without a room), and the rows of places outside, under it. */
+export const hcLayout = (rooms, mode) => {
+  const at = (place) => rooms.filter((r) => r.place === place);
+  const outside = at("outside");
+  const beside = mode === "wide" && outside.length === 1;
+  const size = HC_SIZES[beside ? "terrace" : mode];
+  // One attic under the roof, the others on the top floor
+  const [loft, ...more] = at("attic");
+  const house = hcFloors([...more.map((r) => ({ ...r, level: 99 })), ...at("house")], size.per);
+  const floors = [...house.flatMap((ids) => hcRows(ids, size.per).map((row) => ({ rooms: row }))), ...hcFloors(at("basement"), size.per).flatMap((ids) => hcRows(ids, size.per).map((row) => ({ under: true, rooms: row })))];
+  const open = HC_YARDS[mode];
+  const yards = open && !beside ? hcRows(outside, open.per).map((row) => ({ w: open.w, h: open.h, ids: row.map((r) => r.id) })) : [];
+  if (!floors.length) {
+    // Only an attic: it is then a room like another
+    if (!loft) return { plan: null, yards };
+    floors.push({ rooms: [loft.id] });
+  }
+  const plan = hmPlan({ ...size, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
+  return { plan: { ...plan, key: JSON.stringify([mode, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
+};

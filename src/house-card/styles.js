@@ -1,0 +1,135 @@
+// ── Styles ──
+export const HC_STYLES = `
+  /* scroll-margin: the bar of Home Assistant covers the top of the page */
+  :host { display: block; min-width: 0; scroll-margin-top: calc(var(--header-height, 56px) + 8px); }
+  :host([hidden]) { display: none !important; }
+  ha-card {
+    --amber: #9a5200; --green: #1b7540; --blue: #1a5fc0; --violet: #6c3fc4; --cyan: #0b6f85; --grey: var(--secondary-text-color, #5b6470); --red: #b3261e;
+    --edge-amber: #d9820f; --edge-red: #d3302f; --edge-blue: #2f7de1; --tint: 14%;
+    --card: var(--ha-card-background, var(--card-background-color, #fff));
+    --text: var(--primary-text-color, #1c1e21); --sub: var(--secondary-text-color, #59626e);
+    --tile: var(--secondary-background-color, #f3f4f6); --line: var(--divider-color, #d5d9df);
+    --glass: rgba(255,255,255,.94); --onglass: #1c1e21; --onsky: #1c1e21; --sky: #8ecbfb; --grass: #6bb548;
+    position: relative; overflow: hidden; color: var(--text);
+  }
+  ha-card.dark {
+    --amber: #ffb454; --green: #74d492; --blue: #86b8ff; --violet: #c6a8ff; --cyan: #6fd3e6; --red: #ff8f86;
+    --edge-amber: #ffb454; --edge-red: #ff8f86; --edge-blue: #86b8ff; --tint: 22%;
+    --glass: rgba(20,26,40,.9); --onglass: #f1f4f9;
+  }
+  ha-card.night { --onsky: #fff; --sky: #0b1a44; --grass: #357028; }
+  .amber { --k: var(--amber); } .green { --k: var(--green); } .blue { --k: var(--blue); } .violet { --k: var(--violet); }
+  .cyan { --k: var(--cyan); } .grey { --k: var(--grey); } .red { --k: var(--red); }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; margin: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid var(--edge-blue); outline-offset: 2px; }
+  h2 { margin: 0; font-size: 17px; line-height: 21px; font-weight: 600; }
+
+  /* The header, on the sky of the house */
+  .head { display: flex; align-items: center; gap: 12px; height: 72px; padding: 6px 14px 0; box-sizing: border-box; background: var(--sky); color: var(--onsky); }
+  .badge { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--k); }
+  .titles { flex: 1; min-width: 0; }
+  .line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .title { font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { flex: none; height: 24px; padding: 0 10px; border-radius: 12px; background: var(--glass); color: var(--k); font-size: 13px; font-weight: 600; line-height: 24px; white-space: nowrap; }
+  .under { font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* The house: its place is kept by its ratio, whatever is still loading */
+  .house, .yard { position: relative; width: 100%; background: var(--sky); }
+  .shell { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .room { position: absolute; padding: 0; border: 0; border-radius: 2px; background: transparent; }
+  .room > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: inherit; }
+  .room::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .room:hover::after { box-shadow: inset 0 0 0 2px rgba(255,255,255,.9); }
+  .room.at-amber::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
+  .room.at-red::after { box-shadow: inset 0 0 0 3px var(--edge-red); }
+  .room[aria-expanded="true"]::after { box-shadow: inset 0 0 0 3px var(--edge-blue); }
+  .room.loft { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .room.loft:hover::after, .room.loft::after { box-shadow: none; }
+  .tag { position: absolute; z-index: 1; left: 50%; top: 5px; transform: translateX(-50%); max-width: calc(100% - 8px); box-sizing: border-box; overflow: hidden; padding: 3px 9px; border-radius: 13px;
+         background: var(--glass); color: var(--onglass); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.22); }
+  .what { display: flex; justify-content: center; gap: 4px; }
+  .what > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .loft .tag { top: 56%; max-width: 46%; }
+  .tag i { flex: none; font-style: normal; font-weight: 700; opacity: .72; }
+  .tag b { display: block; font-weight: 700; color: var(--k); overflow: hidden; text-overflow: ellipsis; }
+  .tag:has(b) { border-radius: 10px; }
+  .chip { position: absolute; z-index: 1; right: 5px; bottom: 5px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--k); --mdc-icon-size: 16px; }
+  .who { position: absolute; z-index: 1; left: 5px; bottom: 5px; display: flex; }
+  .who > * + * { margin-left: -10px; }
+  .face { flex: none; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--k); background: var(--card); color: var(--k); display: grid; place-items: center; overflow: hidden; }
+  .face > img, .face > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .grey .face > * { filter: grayscale(1); opacity: .75; }
+
+  .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; padding: 10px 10px 0; }
+  .person { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 60px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: var(--tile); text-align: left; }
+  .person .face { width: 44px; height: 44px; }
+  .words { min-width: 0; flex: 1; }
+  .name { display: block; font-size: 14.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .state { display: block; font-size: 13px; line-height: 17px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; }
+  .state b { font-weight: 600; color: var(--k); }
+
+  .ghost { background: transparent; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); transition: background .15s; }
+  .ghost:hover, .person:hover, .row:hover { background: color-mix(in srgb, var(--edge-blue) 7%, var(--rest, transparent)); }
+  .person, .row { --rest: var(--tile); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .action { flex: 1 1 40%; min-width: 130px; height: 48px; padding: 0 10px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+  .action ha-icon { flex: none; color: var(--k); --mdc-icon-size: 20px; }
+  .action span { overflow: hidden; text-overflow: ellipsis; }
+  .action[disabled] { cursor: default; color: var(--sub); }
+
+  .side { padding: 0 0 4px; }
+  .list { padding: 12px 12px 10px; border-top: 1px solid var(--line); }
+  .list > .line { justify-content: space-between; min-height: 24px; margin-bottom: 8px; }
+  .note { font-size: 13.5px; font-weight: 600; color: var(--k); }
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 10px 8px 12px; border-radius: 10px; background: var(--tile); }
+  .open { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .ball { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--k); background: color-mix(in srgb, var(--k) var(--tint), transparent); --mdc-icon-size: 22px; }
+  .round { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; --mdc-icon-size: 21px; }
+  .round.lit { color: var(--k); }
+  .empty { padding: 10px 14px; font-size: 14px; color: var(--sub); }
+
+  /* A room, open */
+  .art { position: relative; width: 100%; aspect-ratio: 400 / 150; background: var(--sky); overflow: hidden; }
+  .art img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .back { position: absolute; left: 6px; top: 6px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+  .back:focus-visible, .fold:focus-visible { outline: none; }
+  .back:focus-visible span, .fold:focus-visible span { outline: 3px solid var(--edge-blue); }
+  .back span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 20px; }
+  .roomhead { padding: 14px 16px 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .roomhead h2 { font-size: 20px; line-height: 26px; }
+  .roomhead .pill { background: color-mix(in srgb, var(--k) var(--tint), transparent); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 16px 10px; font-size: 15px; font-weight: 500; }
+  .facts span { display: inline-flex; align-items: center; gap: 5px; }
+  .facts ha-icon { color: var(--k); --mdc-icon-size: 18px; }
+  .about > .rows { padding: 2px 12px 12px; }
+  .cards { display: block; }
+  .cards > .extra { display: block; padding: 0 12px 12px; }
+  .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }
+
+  /* On a phone, an open room takes the place of the house */
+  ha-card.roomed:not(.wide) .home { display: none; }
+  ha-card.wide .body { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr); align-items: start; }
+  ha-card.wide .side { border-left: 1px solid var(--line); min-height: 100%; box-sizing: border-box; }
+  ha-card.wide .list:first-child { border-top: 0; }
+  ha-card.wide .action { flex: 1 1 22%; }
+  ha-card:not(.wide) .tag { font-size: 11.5px; line-height: 16px; padding: 2px 6px; max-width: calc(100% - 4px); }
+  ha-card:not(.wide) .what { gap: 3px; }
+  ha-card:not(.wide) .person { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }
+  ha-card:not(.wide) .person .words { max-width: 100%; }
+  ha-card:not(.wide) .who .face { width: 32px; height: 32px; }
+
+  /* The mini card: the header alone, the house at its right */
+  .mini { position: relative; height: 90px; overflow: hidden; background: var(--sky); color: var(--onsky); }
+  .mini .strip { position: absolute; right: 0; top: 0; height: 90px; }
+  .mini .strip .room { pointer-events: none; }
+  .mini .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--grass); }
+  .mini .head { position: relative; height: 90px; padding: 0 52px 0 14px; background: linear-gradient(90deg, var(--sky) 55%, transparent); }
+  .mini .chips { display: flex; gap: 6px; margin-top: 6px; }
+  .mini .chips span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--glass); color: var(--onglass); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .mini .chips ha-icon { color: var(--k); --mdc-icon-size: 15px; }
+  .fold { position: absolute; z-index: 2; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+  .fold span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 18px; }
+  @media (prefers-reduced-motion: reduce) { .ghost { transition: none; } }
+`;

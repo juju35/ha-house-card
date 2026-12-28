@@ -1,0 +1,401 @@
+// ── The card ──
+import { hcFace, HC_LOOKS } from "./people.js";
+import { HC_I18N } from "./i18n/hc-i18n.js";
+import { HC_STYLES } from "./styles.js";
+import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcPluralKey, hcT } from "./helpers.js";
+import { hcChanged, hcControls, hcInventory, hcRead } from "./model.js";
+import { hcFill } from "./redraw.js";
+import { hcLayout } from "./layout.js";
+import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
+
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto" };
+// From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
+// moves, or a scrollbar coming and going would switch the layout for ever.
+const HC_WIDE = 900;
+const HC_NARROW = 870;
+const HC_MINUTE = 60000;
+const HC_UNDER = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press", automation: "trigger" };
+// Setting `hidden` writes the attribute again even when nothing changes
+const hcHide = (el, hidden) => {
+  if (el.hidden !== hidden) el.hidden = hidden;
+};
+const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
+
+export class HouseCard extends HTMLElement {
+  static i18n = HC_I18N;
+  static tag = "house-card";
+  static defaults = HC_DEFAULTS;
+
+  static getStubConfig() {
+    return {};
+  }
+
+  static getConfigElement() {
+    // biome-ignore lint/complexity/noThisInStatic: the mini card opens its own editor.
+    return document.createElement(`${this.tag}-editor`);
+  }
+
+  setConfig(config) {
+    if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    this._config = { ...HC_DEFAULTS, ...config };
+    this._inventory = null;
+    if (!this.shadowRoot) this._attach();
+    this._render();
+  }
+
+  set hass(hass) {
+    const before = this._hass;
+    this._hass = hass;
+    // The cards of the open room follow every update: each decides what it shows
+    if (this._cards) for (const el of this._cards) el.hass = hass;
+    if (this._stale(before)) this._render();
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  // Is there anything to draw again? Most updates are about entities the card does not show.
+  _stale(before) {
+    const h = this._hass;
+    if (!this._config || !h) return false;
+    if (!before || !this._inventory) return true;
+    if (["entities", "devices", "areas", "floors"].some((k) => before[k] !== h[k])) {
+      this._inventory = null;
+      return true;
+    }
+    const what = hcChanged(this._inventory, before.states, h.states);
+    if (what === "inventory") this._inventory = null;
+    return !!what || before.locale !== h.locale || before.language !== h.language || before.themes !== h.themes || before.formatEntityState !== h.formatEntityState;
+  }
+
+  // The shadow root and its listeners, once: they read what the card shows at the time of the click.
+  _attach() {
+    const root = this.attachShadow({ mode: "open" });
+    root.addEventListener("click", (ev) => {
+      const el = ev.target.closest?.("[data-act]");
+      if (el && root.contains(el) && !el.disabled) this._act(el.dataset.act, el.dataset);
+    });
+    if (typeof ResizeObserver === "function") {
+      this._sizes = new ResizeObserver((entries) => this._sized(entries.at(-1).contentRect.width));
+    }
+  }
+
+  connectedCallback() {
+    this._sizes?.observe(this);
+    this._clock();
+  }
+
+  // Left: the timer stops, and the card comes back on the house.
+  disconnectedCallback() {
+    this._sizes?.disconnect();
+    clearInterval(this._timer);
+    this._timer = null;
+    if (this._open) {
+      this._show(null);
+    }
+  }
+
+  _sized(width) {
+    if (!width) return;
+    const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
+    if (wide === !!this._wide) return;
+    this._wide = wide;
+    this._render();
+  }
+
+  // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
+  _clock() {
+    const wanted = !!this._model?.timed && this.isConnected !== false;
+    if (wanted === !!this._timer) return;
+    clearInterval(this._timer);
+    this._timer = wanted ? setInterval(() => this._render(), HC_MINUTE) : null;
+  }
+
+  _t(key, vars) {
+    return hcT(HC_I18N, this._lang, key, vars);
+  }
+
+  _tn(base, n) {
+    return this._t(hcPluralKey(HC_I18N, this._lang, base, n), { n });
+  }
+
+  get _night() {
+    const forced = this._config.illustration_theme;
+    return forced === "night" || (forced !== "day" && this._dark);
+  }
+
+  get _dark() {
+    return !!this._hass.themes?.darkMode;
+  }
+
+  _mode() {
+    return this._wide ? "wide" : "narrow";
+  }
+
+  _render() {
+    const h = this._hass;
+    if (!this._config || !h?.states || !this.shadowRoot) return;
+    this._lang = hcLang(HC_I18N, h, this._config);
+    if (!this._inventory) {
+      this._inventory = hcInventory(h, this._config);
+      this._layouts = {};
+    }
+    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t: (key, vars) => this._t(key, vars), now: Date.now() });
+    if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
+    this._skeleton();
+    this._draw();
+    this._clock();
+  }
+
+  _parts() {
+    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="people"></div><div class="actions"></div></div><div class="side"><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div></div></div></div>';
+  }
+
+  // The parts of the card are written once, and again when the mini card unfolds (`_kind`), always in the same <ha-card>:
+  // a new one is empty for an instant, and the page, shorter, would move up.
+  _skeleton() {
+    const kind = this._kind ?? "full";
+    if (this._drawn === kind) return;
+    this._drawn = kind;
+    if (!this._frame) {
+      this.shadowRoot.innerHTML = `<style>${HC_STYLES}</style><ha-card></ha-card>`;
+      this._frame = this.shadowRoot.querySelector("ha-card");
+    }
+    this._frame.innerHTML = this._parts();
+    this._el = Object.fromEntries(["head", "scene", "people", "actions", "lists", "sheet", "about", "cards", "mini"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
+  }
+
+  _classes(extra = "") {
+    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${extra}`.trim();
+    if (this._frame.className !== name) this._frame.className = name;
+  }
+
+  _draw() {
+    const m = this._model;
+    const c = this._config;
+    const el = this._el;
+    this._classes(this._open ? "roomed" : "");
+    hcFill(el.head, this._head(m));
+    hcFill(el.scene, this._scene(m));
+    hcFill(el.people, m.people.map((p) => this._person(p)).join(""));
+    hcHide(el.people, !m.people.length);
+    hcFill(el.actions, c.show_actions === false ? "" : this._actions(m));
+    hcHide(el.actions, c.show_actions === false);
+    const room = this._open && m.rooms.find((r) => r.id === this._open);
+    hcFill(el.lists, room || c.show_lists === false ? "" : this._lists(m));
+    hcFill(el.about, room ? this._about(m, room) : "");
+    hcHide(el.sheet, !room);
+    this._mount(room);
+  }
+
+  _status(m) {
+    const n = m.see.length;
+    return { level: n ? (m.see[0].level === "red" ? "red" : "amber") : "green", text: n ? this._tn("to_see_to", n) : this._t("all_clear") };
+  }
+
+  _home(m) {
+    return m.people.length ? this._t("home_count", { n: m.people.filter((p) => p.home).length, total: m.people.length }) : null;
+  }
+
+  _head(m) {
+    const s = this._status(m);
+    const under = [m.temp, this._home(m)].filter(Boolean).join(" · ");
+    return `<span class="badge ${s.level}">${hcIcon("mdi:home-variant")}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._config.title || this._t("title"))}</span><span class="pill ${s.level}">${hcEsc(s.text)}</span></div><div class="under">${hcEsc(under)}</div></div>`;
+  }
+
+  // ── The house ──
+  _plan(mode) {
+    return (this._layouts[mode] ||= hcLayout(this._inventory.rooms, mode));
+  }
+
+  _picture(room, pw, ph, outside) {
+    const look = { type: room.type, w: pw, h: ph, on: room.lit.length > 0, night: this._night };
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, shut: room.shut, win: room.open });
+  }
+
+  _shell(plan, m) {
+    const loft = plan.places.find((p) => p.loft);
+    return hcShellPicture(plan, { on: !!loft && m.rooms.find((r) => r.id === loft.id).lit.length > 0, night: this._night, solar: this._inventory.solar });
+  }
+
+  _scene(m) {
+    const { plan, yards } = this._plan(this._mode());
+    if (!plan && !yards.length) return `<div class="empty">${hcEsc(this._t("no_rooms"))}</div>`;
+    const by = new Map(m.rooms.map((r) => [r.id, r]));
+    const house = plan ? `<div class="house" style="aspect-ratio:${plan.ratio.toFixed(4)}"><img class="shell" alt="" src="${this._shell(plan, m)}">${plan.places.map((p) => this._room(m, by.get(p.id), p)).join("")}</div>` : "";
+    return (
+      house +
+      yards
+        .map(({ w, h, ids }) => {
+          const width = 100 / ids.length;
+          const places = ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h }));
+          return `<div class="yard" style="aspect-ratio:${w}/${h}"><img class="shell" alt="" src="${hcYardPicture({ count: ids.length, w, h, night: this._night })}">${places.join("")}</div>`;
+        })
+        .join("")
+    );
+  }
+
+  _room(m, r, p) {
+    const here = m.people.filter((q) => q.room === r.id);
+    const label = [r.name, r.temp, r.alert?.text, r.lit.length ? this._tn("lights_on", r.lit.length) : "", ...here.map((q) => q.name)].filter(Boolean).join(", ");
+    const at = [p.left, p.top, p.width, p.height].map((v) => v.toFixed(3));
+    return `<button class="room${p.loft ? " loft" : ""}${r.alert ? ` at-${r.alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard)}">`}<span class="tag ${r.alert?.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${r.temp ? `<i>${hcEsc(r.temp)}</i>` : ""}</span>${r.alert ? `<b>${hcEsc(this._wide ? r.alert.text : r.alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${r.chip && !p.loft ? `<span class="chip ${r.chip.level}">${hcIcon(r.chip.icon)}</span>` : ""}</button>`;
+  }
+
+  // ── The people ──
+  _face(p) {
+    const inner = HC_LOOKS.includes(p.look) ? hcFace(p.look) : p.picture ? `<img alt="" src="${hcEsc(p.picture)}">` : hcIcon("mdi:account");
+    return `<span class="face ${p.level}">${inner}</span>`;
+  }
+
+  _person(p) {
+    return `<button class="person ${p.level}" data-id="${hcEsc(p.id)}" data-act="more" data-entity="${hcEsc(p.id)}">${this._face(p)}<span class="words"><span class="name">${hcEsc(p.name)}</span><span class="state"><b>${hcEsc(p.place)}</b></span></span></button>`;
+  }
+
+  // ── The buttons ──
+  _actions(m) {
+    const button = (act, level, icon, text, off = false) => `<button class="action ghost ${level}" data-id="${hcEsc(act)}" data-act="${hcEsc(act)}"${off ? " disabled" : ""}>${hcIcon(icon)}<span>${hcEsc(text)}</span></button>`;
+    const lit = m.lit.length;
+    return [
+      m.rooms.some((r) => r.lights) ? button("lights", lit ? "amber" : "grey", lit ? "mdi:lightbulb-off-outline" : "mdi:lightbulb-outline", lit ? this._tn("lights_off", lit) : this._t("lights_none"), !lit) : "",
+      m.shades.length ? button("shades", "blue", m.closed ? "mdi:window-shutter-open" : "mdi:window-shutter", this._t(m.closed ? "open_shutters" : "close_shutters")) : "",
+      ...hcList(this._config.actions).map((a, i) => button(`own-${i}`, "blue", a.icon || "mdi:play", a.name || a.entity || a.action || "")),
+    ].join("");
+  }
+
+  // ── The lists ──
+  _row(r, sub, open = "room") {
+    const target = open === "room" && r.room ? `data-act="room" data-room="${hcEsc(r.room)}"` : `data-act="more"`;
+    const act = r.act ? { media: ["mdi:pause", "pause"], vacuum: ["mdi:home-import-outline", "dock"], mower: ["mdi:home-import-outline", "dock"] }[r.kind] : null;
+    return `<div class="row ${r.level}" data-id="${hcEsc(r.id)}"><button class="open" ${target} data-entity="${hcEsc(r.id)}"><span class="ball">${hcIcon(r.icon)}</span><span class="words"><span class="name">${hcEsc(r.title)}</span><span class="state"><b>${hcEsc(r.state)}</b>${sub ? ` · ${hcEsc(sub)}` : ""}</span></span></button>${act ? `<button class="round ghost" data-act="${act[1]}" data-entity="${hcEsc(r.id)}" aria-label="${hcEsc(this._t(act[1]))}">${hcIcon(act[0])}</button>` : ""}</div>`;
+  }
+
+  _lists(m) {
+    const list = (id, title, rows, none) => `<section class="list" data-id="${id}"><div class="line"><h2>${hcEsc(this._t(title))}</h2>${rows.length ? "" : `<span class="note ${id === "see" ? "green" : "grey"}">${hcEsc(this._t(none))}</span>`}</div>${rows.length ? `<div class="rows">${rows.map((r) => this._row(r, r.sub)).join("")}</div>` : ""}</section>`;
+    return list("see", "see_to", m.see, "nothing_to_see") + list("running", "running", m.running, "nothing_running");
+  }
+
+  // ── A room, open ──
+  _about(m, r) {
+    const outside = r.place === "outside";
+    const fact = (level, icon, text) => (text ? `<span class="${level}">${hcIcon(icon)}${hcEsc(text)}</span>` : "");
+    const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
+    // The Room card has no section for the robots: they are shown here
+    const rows = [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")].filter((s) => s.room === r.id);
+    const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true })}">` : "";
+    return `<div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button></div><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div>${rows.length ? `<div class="rows">${rows.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._controls(r)}`;
+  }
+
+  // The Room card shows and controls what the room holds; without it, a short list does.
+  _controls(r) {
+    if (this._hasRoomCard()) return "";
+    const icons = { light: ["mdi:lightbulb", "amber"], shade: ["mdi:window-shutter", "blue"], climate: ["mdi:radiator", "amber"], media: ["mdi:speaker", "violet"], lock: ["mdi:lock", "green"] };
+    const round = (act, icon, id, lit = false) => `<button class="round ghost${lit ? " lit" : ""}" data-act="${act}" data-entity="${hcEsc(id)}" aria-label="${hcEsc(this._t(act))}">${hcIcon(icon)}</button>`;
+    const rows = hcControls(this._hass, this._inventory, r.id).map((c) => `<div class="row ${c.on || c.kind !== "light" ? icons[c.kind][1] : "grey"}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon(icons[c.kind][0])}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span></button>${c.kind === "light" ? round("toggle", "mdi:power", c.id, c.on) : c.kind === "shade" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : ""}</div>`);
+    return `${rows.length ? `<div class="rows">${rows.join("")}</div>` : `<div class="empty">${hcEsc(this._t("no_entities"))}</div>`}<div class="hint">${hcEsc(this._t("need_room_card"))}</div>`;
+  }
+
+  _hasRoomCard() {
+    return !!customElements.get("room-card");
+  }
+
+  // The cards of the open room: the Room card without its header, then those of the config (`rooms.<area>.cards`). Made
+  // when the room opens, kept while it stays open, dropped with it: a closed room costs nothing.
+  _mount(room) {
+    const own = room && (this._config.rooms?.[room.id] || {});
+    const known = room && this._hasRoomCard() && this._hass.areas?.[room.id] && own.card !== false;
+    const configs = room ? [...(known ? [{ show_environment: false, illustration: false, ...own.card, type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) }] : []), ...hcList(own.cards)] : [];
+    const key = room ? JSON.stringify([room.id, configs]) : "";
+    if (key === (this._mounted ?? "")) return;
+    this._mounted = key;
+    this._cards = [];
+    this._el.cards.replaceChildren();
+    configs.forEach((config, i) => {
+      if (known && i === 0) {
+        const el = document.createElement("room-card");
+        el.setConfig(config);
+        this._keep(el);
+        return;
+      }
+      const slot = document.createElement("div");
+      slot.className = "extra";
+      this._el.cards.appendChild(slot);
+      Promise.resolve(window.loadCardHelpers?.()).then((helpers) => {
+        // The room was closed, or another opened, meanwhile
+        if (!helpers || this._mounted !== key) return;
+        this._keep(helpers.createCardElement(config), slot);
+      });
+    });
+  }
+
+  _keep(el, slot = this._el.cards) {
+    el.hass = this._hass;
+    this._cards.push(el);
+    slot.appendChild(el);
+  }
+
+  // ── What a press does ──
+  _show(id) {
+    this._open = id;
+    this._render();
+  }
+
+  _act(act, { entity, room, id }) {
+    const h = this._hass;
+    const m = this._model;
+    if (act.startsWith("own-")) return this._own(hcList(this._config.actions)[Number(act.slice(4))]);
+    switch (act) {
+      case "room": {
+        const next = room || id;
+        return this._go(this._open === next ? null : next);
+      }
+      case "back":
+        return this._go(null);
+      case "more":
+        return hcMoreInfo(this, entity);
+      case "lights":
+        return hcCall(h, "homeassistant", "turn_off", { entity_id: m.lit });
+      case "shades":
+        return hcCall(h, "cover", m.closed ? "open_cover" : "close_cover", { entity_id: m.shades });
+      case "toggle":
+        return hcCall(h, "homeassistant", "toggle", { entity_id: entity });
+      case "up":
+        return hcCall(h, "cover", "open_cover", { entity_id: entity });
+      case "down":
+        return hcCall(h, "cover", "close_cover", { entity_id: entity });
+      case "pause":
+        return hcCall(h, "media_player", "media_pause", { entity_id: entity });
+      case "dock":
+        return entity.startsWith("vacuum.") ? hcCall(h, "vacuum", "return_to_base", { entity_id: entity }) : hcCall(h, "lawn_mower", "dock", { entity_id: entity });
+    }
+  }
+
+  // On a phone the room takes the place of the house: when the top of the card is above the screen, it is brought back,
+  // or the room would open on its middle. Only then, and only on a press: an update never moves the page.
+  _go(id) {
+    this._show(id);
+    if (!this._wide && this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
+    this.shadowRoot.querySelector(id ? ".back" : ".room")?.focus({ preventScroll: true });
+  }
+
+  _own(a) {
+    if (!a) return;
+    if (a.action) {
+      const [domain, service] = a.action.split(".");
+      hcCall(this._hass, domain, service, { ...a.data, ...(a.entity ? { entity_id: a.entity } : {}) });
+    } else if (a.entity) {
+      const domain = a.entity.split(".")[0];
+      const service = HC_UNDER[domain];
+      hcCall(this._hass, service ? domain : "homeassistant", service || "toggle", { entity_id: a.entity });
+    }
+  }
+
+  getCardSize() {
+    return this._wide ? 14 : 12;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+}
