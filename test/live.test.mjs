@@ -248,12 +248,13 @@ live("the width around the limit switches the layout once, not back and forth", 
     const out = [];
     for (const w of [905, 895, 880, 865, 880, 895, 905]) {
       document.body.style.width = `${w}px`;
-      await frame();
-      out.push($("ha-card").classList.contains("wide"));
+      // WebKit tells the new size a few frames later
+      for (let i = 0; i < 6; i++) await frame();
+      out.push(`${card().offsetWidth} ${$("ha-card").classList.contains("wide") ? "wide" : "narrow"}`);
     }
     return out;
   });
-  assert.deepEqual(r, [true, true, true, false, false, false, true]);
+  assert.deepEqual(r, ["905 wide", "895 wide", "880 wide", "865 narrow", "880 narrow", "895 narrow", "905 wide"]);
 });
 
 live("the mini card unfolds, folds back on a click elsewhere, not on one in it nor in a dialog", { tag: "house-mini-card" }, async (page) => {
