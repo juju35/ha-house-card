@@ -46,7 +46,7 @@ export const HC_STYLES = `
   .house, .yard { position: relative; width: 100%; background: var(--sky); }
   .shell { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .room { position: absolute; padding: 0; border: 0; border-radius: 2px; background: transparent; }
-  .room > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: inherit; }
+  .room > img { pointer-events: none; -webkit-user-drag: none; position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: inherit; }
   .room::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
   .room:hover::after { box-shadow: inset 0 0 0 2px rgba(255,255,255,.9); }
   .room.at-amber::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
