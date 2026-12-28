@@ -4,6 +4,7 @@
 // under "More". The other lists and maps (`actions`, `entities`, the cards of a room) stay in YAML. The mini card has the
 // same options: those of the card it unfolds into.
 import { HC_I18N } from "./i18n/hc-i18n.js";
+import { HA_LOOKS } from "../house-art/looks.js";
 import { HouseCard } from "./card.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
 import { HC_PLACES, HC_ROOM_TYPES, hcRoomPlace, hcRoomType } from "./room-types.js";
@@ -69,6 +70,7 @@ export class HouseCardEditor extends HTMLElement {
     const texts = (prefix, ...values) => values.map((value) => ({ value, label: t(prefix + value) }));
     return [
       { name: "title", selector: { text: {} } },
+      hcSelect("house_style", texts("house_", ...HA_LOOKS)),
       { name: "exclude", selector: { area: { multiple: true } } },
       { name: "rooms", type: "expandable", title: t("ed_rooms"), icon: "mdi:floor-plan", schema: this._rooms(t) },
       hcSection(

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HA_EFFECT_KINDS } from "../src/house-art/effects.js";
 import { hmOutsidePicture, hmRoomPicture, hmShellPicture, hmYardPicture } from "../src/house-art/house.js";
+import { HA_LOOKS } from "../src/house-art/looks.js";
 import { HA_LAMPS } from "../src/house-art/lamps.js";
 import { HA_MACHINES } from "../src/house-art/machines.js";
 import { HA_WEATHER } from "../src/house-art/weather.js";
@@ -207,4 +208,20 @@ test("a weather that comes after the card is found", () => {
 
 test("the drawn faces have their eyes: nothing but SVG elements", () => {
   for (const look of HC_LOOKS) assert.deepEqual([...new Set([...hcFace(look).matchAll(/<([a-zA-Z]+)/g)].map((m) => m[1]))].filter((n) => !["svg", "rect", "path", "circle", "ellipse"].includes(n)), [], look);
+});
+
+test("every kind of house: a sound drawing, every room in its walls, none over another", () => {
+  const { rooms } = read(makeHass());
+  for (const look of HA_LOOKS) {
+    for (const mode of ["wide", "narrow", "mini"]) {
+      const { plan, yards } = hcLayout(rooms, mode, look);
+      const shown = [...plan.places.map((p) => p.id), ...yards.flatMap((y) => y.ids)];
+      assert.deepEqual([...shown].sort(), mode === "mini" ? rooms.filter((r) => r.place !== "outside").map((r) => r.id).sort() : rooms.map((r) => r.id).sort(), `${look} ${mode}`);
+      for (const p of plan.places) assert.ok(p.left >= 0 && p.top >= 0 && p.left + p.width <= 100 && p.top + p.height <= 100, `${look} ${mode} ${p.id}`);
+      const inside = plan.places.filter((p) => !p.loft && !p.yard);
+      for (const [i, a] of inside.entries()) for (const b of inside.slice(i + 1)) assert.ok(a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + a.height <= b.top + 0.01 || b.top + b.height <= a.top + 0.01, `${look} ${a.id} ${b.id}`);
+      for (const weather of [null, ...HA_WEATHER]) for (const night of [false, true]) sound(hmShellPicture(plan, { weather, night, solar: night }), `${look} ${mode} ${weather}`);
+    }
+  }
+  assert.equal(new Set(HA_LOOKS.map((l) => hcLayout(rooms, "wide", l).plan.key)).size, HA_LOOKS.length);
 });

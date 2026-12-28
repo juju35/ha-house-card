@@ -10,5 +10,7 @@ import "./rooms.js";
 import "./lamps.js";
 import "./machines.js";
 import "./effects.js";
+import "./look-shells.js";
+import "./looks.js";
 import "./shell.js";
 import "./house.js";

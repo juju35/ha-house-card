@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-12-28
+
+### Features
+- **Seven kinds of houses** (`house_style`), the same as in Starter: the juju35 house, a country house, a modern house, an apartment, a chalet, a seaside house and a mobile home, by day, by night and in the weather outside. Chosen in the visual editor.
+
 ## 1.0.0 - 2026-12-28
 
 ### Features

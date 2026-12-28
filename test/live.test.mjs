@@ -380,7 +380,7 @@ live("the editor: each room says what was guessed, and only a correction is writ
     return { outs, count: rooms.length, lines: form.schema.length, title: kitchen.title, first: kitchen.schema[0].schema.map((s) => s.name), guess: fields(kitchen.schema)[0].selector.select.options[0].label, place: fields(rooms.find((s) => s.name === "garage").schema)[1].selector.select.options[0].label, labels: fields(form.schema).map((s) => form.computeLabel(s)), hide: form.data.hide };
   });
   assert.equal(r.count, 9);
-  assert.equal(r.lines, 5, "short when it opens");
+  assert.equal(r.lines, 6, "short when it opens");
   assert.equal(r.title, "Kitchen · Kitchen · In the house");
   assert.deepEqual(r.first, ["type", "place"], "the choices that matter first");
   assert.deepEqual([r.guess, r.place, r.hide], ["Automatic (Kitchen)", "Automatic (Basement)", ["light.attic"]]);
@@ -484,4 +484,16 @@ live("the editor keeps the options of a hidden entity", { setup: `${FIELDS}custo
     return out.entities;
   });
   assert.deepEqual(r, { "light.a": { as: "light", hidden: true }, "light.b": "hidden" });
+});
+
+live("another kind of house, an unknown one: the house changes, its rooms stay", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const seen = () => [$(".shell").src, card().shadowRoot.querySelectorAll(".room").length];
+    const [first, rooms] = seen();
+    card().setConfig({ house_style: "chalet" });
+    const [chalet, same] = seen();
+    card().setConfig({ house_style: "castle" });
+    return { rooms: rooms === same, changed: first !== chalet, back: seen()[0] === first };
+  });
+  assert.deepEqual(r, { rooms: true, changed: true, back: true });
 });
