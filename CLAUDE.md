@@ -92,7 +92,9 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   and never touches what was in the config.
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
 - `test/live.test.mjs` runs the built bundle in Chromium: no redraw for nothing, the scroll position kept, the timers
-  stopped. In CI it uses the runner's Chrome (`CHROMIUM_PATH`): never let it be skipped there.
+  stopped. In CI it uses the runner's Chrome (`CHROMIUM_PATH`), then WebKit in a job of its own: never let it be skipped there.
+  `.github/scripts/live-tests.sh` shares its tests between the CPUs (`SHARD`, `scripts/screenshots/shard.mjs`): declare each with `live()`, never `test()`.
+  « Build & check » is the check `main` requires: it only gathers the two jobs, keep its name.
 - The Room card is another project, mounted at run time when it is installed (`embedded: true`, 2.32.0 or later): no import.
 
 ## Translations

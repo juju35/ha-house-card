@@ -36,9 +36,25 @@ jobs:
           grep -q "^## $VERSION " CHANGELOG.md || { echo "::error file=CHANGELOG.md::no '## $VERSION' entry in CHANGELOG.md"; exit 1; }
           echo "Version $VERSION everywhere"
 
-  build:
-    name: Build & check
+  # Chromium, and the engine of Safari at the same time
+  tests:
+    name: Tests (${{ matrix.browser }}${{ matrix.shard && format(' {0}', matrix.shard) }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # WebKit draws with every CPU already: two of them on one machine only slow each other down, so its tests are
+        # shared out between two machines. Chromium's are, on one machine, by live-tests.sh.
+        include:
+          - browser: chromium
+          - browser: webkit
+            shard: 1/2
+          - browser: webkit
+            shard: 2/2
+    env:
+      BROWSER: ${{ matrix.browser }}
+      # The runner's own Chrome: nothing to install
+      CHROMIUM_PATH: /usr/bin/google-chrome
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,29 +68,42 @@ jobs:
         run: npm ci
 
       - name: Build and check the card
-        run: npm run check
-
-      # The runner's own Chrome: the tests of the scroll position and of the redraws need a browser
-      - name: Unit tests
-        env:
-          CHROMIUM_PATH: /usr/bin/google-chrome
-        run: npm test
-
-      - name: Check hacs.json points to the built file
         run: |
+          npm run check
           file=$(node -p "require('./hacs.json').filename")
-          test -f "dist/$file" || { echo "dist/$file not built"; exit 1; }
+          test -f "dist/$file" || { echo "::error::dist/$file, named in hacs.json, is not built"; exit 1; }
 
-      # The card and its editor in the engine of Safari. Without its browser every test would be skipped, and the job
-      # green for nothing.
       - name: Install WebKit
-        timeout-minutes: 10
-        run: npx playwright install --with-deps webkit
-
-      - name: Live tests in WebKit
-        env:
-          BROWSER: webkit
+        if: matrix.browser == 'webkit'
+        timeout-minutes: 8
+        # Its system libraries come from the runner's Ubuntu mirrors, which hang at times: a try is given up after two
+        # minutes and made again. As root, so that what hangs is stopped for good.
         run: |
-          node --test --test-reporter=tap test/live.test.mjs | tee live.tap
-          ! grep -q "# SKIP" live.tap
-        shell: bash
+          npx playwright install webkit
+          for i in 1 2 3; do
+            sudo env "PATH=$PATH" timeout -k 10 120 npx playwright install-deps webkit && exit 0
+            echo "apt attempt $i failed or timed out"; sleep 5
+          done
+          echo "::error::the libraries of WebKit could not be installed"
+          exit 1
+
+      - name: Unit tests
+        if: matrix.browser == 'chromium'
+        run: find test -name "*.test.mjs" ! -name live.test.mjs -exec node --test {} +
+
+      - name: Live tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: .github/scripts/live-tests.sh
+
+  # The check the ruleset of main requires, under its name: green only when the tests are in both browsers.
+  build:
+    name: Build & check
+    needs: tests
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every browser passed
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: test "$RESULT" = success

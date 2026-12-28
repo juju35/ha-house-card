@@ -4,6 +4,7 @@
 // local file instead; CARDS: a folder with the others.
 import { mkdirSync, readFileSync } from "node:fs";
 import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
+import { mine } from "./shard.mjs";
 import { ACTIONS, FEEDS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
 const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.32.0/ha-room-card.js";
@@ -69,7 +70,7 @@ const edit = (page, [room, tab]) =>
     root.querySelector(`[data-tab="${name}"]`).click();
   }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view } of shots) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view } of shots.filter(mine)) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
