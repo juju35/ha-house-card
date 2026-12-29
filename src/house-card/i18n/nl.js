@@ -188,6 +188,7 @@ export default {
   fam_media: "Schermen en luidsprekers",
   fam_robots: "Robots",
   fam_appliances: "Huishoudelijke apparaten",
+  fam_plugs: "Stopcontacten",
   op_roof: "Dakraam",
   op_venetian: "Jaloezie",
   fan_ceiling: "Plafondventilator",

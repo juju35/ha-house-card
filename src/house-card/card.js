@@ -555,7 +555,7 @@ export class HouseCard extends HTMLElement {
     const rows = detail.lines.map((c) => {
       const words = `<span class="ball">${hcIcon(c.icon)}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span>`;
       if (c.group) return `<div class="row ${c.level}" data-id="c-${c.id}"><button class="open" data-act="unfold" aria-expanded="${c.unfolded}">${words}${hcIcon(c.unfolded ? "mdi:chevron-up" : "mdi:chevron-down")}</button>${c.lit.length ? `<button class="round ghost lit" data-act="all_off" aria-label="${hcEsc(this._t("all_off"))}">${hcIcon("mdi:power")}</button>` : ""}</div>`;
-      const act = c.family === "lights" || c.family === "air" ? round("toggle", "mdi:power", c.id, c.on) : c.family === "covers" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : c.act ? round(c.act, c.act === "pause" ? "mdi:pause" : "mdi:home-import-outline", c.id) : "";
+      const act = ["lights", "air", "plugs"].includes(c.family) ? round("toggle", "mdi:power", c.id, c.on) : c.family === "covers" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : c.act ? round(c.act, c.act === "pause" ? "mdi:pause" : "mdi:home-import-outline", c.id) : "";
       return `<div class="row ${c.level}${c.inner ? " inner" : ""}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}">${words}</button>${act}</div>`;
     });
     return `<div class="rows">${rows.join("")}</div>${detail.rich || !detail.missing.length ? "" : `<div class="hint">${hcEsc(this._t("need_cards", { names: detail.missing.join(", ") }))}</div>`}`;

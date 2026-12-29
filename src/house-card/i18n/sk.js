@@ -188,6 +188,7 @@ export default {
   fam_media: "Obrazovky a reproduktory",
   fam_robots: "Roboty",
   fam_appliances: "Domáce spotrebiče",
+  fam_plugs: "Zásuvky",
   op_roof: "Strešné okno",
   op_venetian: "Žalúzia",
   fan_ceiling: "Stropný ventilátor",

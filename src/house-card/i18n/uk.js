@@ -188,6 +188,7 @@ export default {
   fam_media: "Екрани та колонки",
   fam_robots: "Роботи",
   fam_appliances: "Побутова техніка",
+  fam_plugs: "Розетки",
   op_roof: "Мансардне вікно",
   op_venetian: "Жалюзі",
   fan_ceiling: "Стельовий вентилятор",

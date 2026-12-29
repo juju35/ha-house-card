@@ -188,6 +188,7 @@ export default {
   fam_media: "Ecrane și boxe",
   fam_robots: "Roboți",
   fam_appliances: "Electrocasnice",
+  fam_plugs: "Prize",
   op_roof: "Fereastră de mansardă",
   op_venetian: "Jaluzea",
   fan_ceiling: "Ventilator de tavan",

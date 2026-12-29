@@ -188,6 +188,7 @@ export default {
   fam_media: "Écrans et enceintes",
   fam_robots: "Robots",
   fam_appliances: "Électroménager",
+  fam_plugs: "Prises",
   op_roof: "Fenêtre de toit",
   op_venetian: "Store vénitien",
   fan_ceiling: "Ventilateur de plafond",

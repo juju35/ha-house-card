@@ -188,6 +188,7 @@ export default {
   fam_media: "Skærme og højttalere",
   fam_robots: "Robotter",
   fam_appliances: "Husholdningsapparater",
+  fam_plugs: "Stikkontakter",
   op_roof: "Ovenlysvindue",
   op_venetian: "Persienne",
   fan_ceiling: "Loftsventilator",

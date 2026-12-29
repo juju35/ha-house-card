@@ -57,7 +57,7 @@ const hcRole = (id, st, room) => {
     case "light":
       return Array.isArray(st.attributes.entity_id) || st.attributes.is_hue_group ? "groups" : "lights";
     case "switch":
-      return HC_LIGHT_NAME.test(st.attributes.friendly_name || "") ? "lights" : null;
+      return HC_LIGHT_NAME.test(st.attributes.friendly_name || "") ? "lights" : dc === "outlet" ? "plugs" : null;
     case "cover":
       if (HC_DOORS.has(dc)) return "doors";
       if (dc === "awning") return "awnings";
@@ -93,7 +93,7 @@ export const HC_AS = {
   light: ["lights"], shutter: ["shades"], door: ["openings", "door"], window: ["openings", "window"], motion: ["motion"], panel: ["panels", "opening"],
   leak: ["dangers", "moisture"], smoke: ["dangers", "smoke"], gas: ["dangers", "gas"], co: ["dangers", "carbon_monoxide"],
   temperature: ["temperatures", "temperature"], humidity: ["humidities", "humidity"], co2: ["airs", "carbon_dioxide"], pm25: ["airs", "pm25"], pm10: ["airs", "pm10"], voc: ["airs", "volatile_organic_compounds"], aqi: ["airs", "aqi"],
-  noise: ["noises", "sound_pressure"], climate: ["climates"], fan: ["fans"], humidifier: ["humids"], player: ["players"], tv: ["players", "tv"], ...Object.fromEntries(Object.keys(HC_APPLIANCES).map((k) => [k, ["gear"]])), robot: ["robots"], lock: ["locks"],
+  noise: ["noises", "sound_pressure"], climate: ["climates"], fan: ["fans"], humidifier: ["humids"], player: ["players"], tv: ["players", "tv"], ...Object.fromEntries(Object.keys(HC_APPLIANCES).map((k) => [k, ["gear"]])), robot: ["robots"], lock: ["locks"], plug: ["plugs"],
 };
 const hcRoleOf = (fix, id) => (fix?.as && Object.hasOwn(HC_AS, fix.as) ? HC_AS[fix.as] : fix?.opening ? hcOpeningRole(fix.opening, id) : []);
 // The corrections of the config, by entity: `hidden`, or `{ as, room, name, hidden }`.
@@ -110,7 +110,7 @@ const HC_GEAR_DOMAINS = new Set(["sensor", "binary_sensor", "light", "switch", "
 const HC_TV_ROOMS = new Set(["living", "lounge"]);
 /** Is a television drawn there? `tv` of the room, else its kind. */
 export const hcHasTv = (type, own) => own.tv ?? HC_TV_ROOMS.has(type);
-const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "humids", "players", "robots", "locks", "gear"];
+const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "humids", "players", "robots", "locks", "gear", "plugs"];
 
 const hcPeople = (hass, config) => {
   if (config.show_people === false) return [];
@@ -169,7 +169,8 @@ export const hcInventory = (hass, config) => {
     if (!role) continue;
     if (room) {
       room[role].push(id);
-      room.has++;
+      // A place with a plug and nothing else is not a room to draw
+      if (role !== "plugs") room.has++;
     } else if (role === "dangers") loose.push(id);
   }
   // One line an appliance: its sensor of state, else its power
@@ -183,6 +184,9 @@ export const hcInventory = (hass, config) => {
       own[role] ??= id;
     }
     room.appliances = [...byDevice.values()].filter((g) => g.state || g.power).map(({ state, power, ...g }) => ({ ...g, id: state || power }));
+    // The plug of an appliance is shown with it
+    const plugged = new Set(room.appliances.map((g) => entities[g.id]?.device_id).filter(Boolean));
+    room.plugs = room.plugs.filter((id) => !plugged.has(entities[id]?.device_id));
     room.gear = room.appliances.flatMap((g) => (g.end ? [g.id, g.end] : [g.id]));
   }
   // A group of lights stands for those of its members the card does not have already: Home Assistant can hide them
@@ -247,7 +251,7 @@ export const hcInventory = (hass, config) => {
   return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), done: new Map(), where, limits, signs, views };
 };
 
-const HC_STRAY_ROLES = new Set(["lights", "shades", "awnings", "doors", "openings", "dangers", "climates", "fans", "humids", "players", "robots", "locks"]);
+const HC_STRAY_ROLES = new Set(["lights", "shades", "awnings", "doors", "openings", "dangers", "climates", "fans", "humids", "players", "robots", "locks", "plugs"]);
 /** What the card could draw but is in no area of Home Assistant, by device: `{ key, name, maker, ids, room }`, `room` the one of the config. */
 export const hcStrays = (hass, config) => {
   const { devices = {}, entities = {}, states } = hass;

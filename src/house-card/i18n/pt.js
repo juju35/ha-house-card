@@ -188,6 +188,7 @@ export default {
   fam_media: "Ecrãs e colunas",
   fam_robots: "Robôs",
   fam_appliances: "Eletrodomésticos",
+  fam_plugs: "Tomadas",
   op_roof: "Janela de telhado",
   op_venetian: "Persiana veneziana",
   fan_ceiling: "Ventoinha de teto",

@@ -189,6 +189,7 @@ export default {
   fam_media: "Screens and speakers",
   fam_robots: "Robots",
   fam_appliances: "Appliances",
+  fam_plugs: "Smart plugs",
   op_roof: "Roof window",
   op_venetian: "Venetian blind",
   fan_ceiling: "Ceiling fan",

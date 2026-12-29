@@ -264,6 +264,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | `media` | [Media Overview](https://github.com/juju35/ha-media-card) (1.14 or later), else Media |
 | `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
+| `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 
@@ -312,7 +313,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | The rank of an opening in the drawing, from left to right |

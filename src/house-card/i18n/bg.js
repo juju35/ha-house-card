@@ -188,6 +188,7 @@ export default {
   fam_media: "Екрани и колони",
   fam_robots: "Роботи",
   fam_appliances: "Домакински уреди",
+  fam_plugs: "Контакти",
   op_roof: "Покривен прозорец",
   op_venetian: "Венецианска щора",
   fan_ceiling: "Таванен вентилатор",

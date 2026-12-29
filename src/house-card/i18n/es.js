@@ -188,6 +188,7 @@ export default {
   fam_media: "Pantallas y altavoces",
   fam_robots: "Robots",
   fam_appliances: "Electrodomésticos",
+  fam_plugs: "Enchufes",
   op_roof: "Ventana de tejado",
   op_venetian: "Veneciana",
   fan_ceiling: "Ventilador de techo",

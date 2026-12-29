@@ -1424,3 +1424,43 @@ live("after a long press whose finger leaves the room, the next press of a key i
   });
   assert.equal(r, false);
 });
+
+live("the smart plugs: with the appliances that measure, but the plug of one of these; a lamp on a plug stays a lamp", { setup: minis("light") + overviews("power-device") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    const add = (id, name, device_id, attributes) => {
+      states[id] = { entity_id: id, state: "on", attributes: { friendly_name: name, ...attributes } };
+      entities[id] = { entity_id: id, area_id: "living", device_id };
+    };
+    add("switch.tv_plug", "TV plug", "tv_plug", { device_class: "outlet" });
+    add("switch.microwave", "Microwave", "micro", { device_class: "outlet" });
+    add("sensor.microwave_power", "Microwave power", "micro", { device_class: "power", unit_of_measurement: "W" });
+    states["sensor.microwave_power"].state = "0";
+    add("switch.sofa", "Sofa lamp", "sofa", { device_class: "outlet" });
+    add("switch.child_lock", "Child lock", "tv_plug", { device_class: "switch" });
+    const lone = { ...h.areas, shed: { area_id: "shed", name: "Shed" } };
+    states["switch.shed"] = { entity_id: "switch.shed", state: "off", attributes: { friendly_name: "Shed plug", device_class: "outlet" } };
+    entities["switch.shed"] = { entity_id: "switch.shed", area_id: "shed" };
+    card().hass = { ...h, states, entities, areas: lone, devices: { ...h.devices, micro: { id: "micro", name: "Microwave" } } };
+    await frame();
+    const cards = await shown("devices");
+    return { over: cards.filter((c) => c.type.includes("power-device")), shed: !!card()._inventory.rooms.find((r) => r.id === "shed") };
+  });
+  assert.deepEqual(r.over, [{ type: "custom:power-device-overview-card", title: "Appliances", entities: [{ entity: "sensor.microwave_power", name: "Microwave", kind: "microwave" }, { entity: "switch.tv_plug", name: "TV plug" }], illustration: false }]);
+  assert.equal(r.shed, false, "a place with a plug alone is no room");
+});
+
+live("a plug without any card: a line with its button", { setup: minis() }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    window.calls = [];
+    card().hass = { ...h, callService: async (...a) => window.calls.push(a), states: { ...h.states, "switch.heater": { entity_id: "switch.heater", state: "off", attributes: { friendly_name: "Heater plug" } } }, entities: { ...h.entities, "switch.heater": { entity_id: "switch.heater", area_id: "living" } } };
+    card().setConfig({ entities: { "switch.heater": { as: "plug" } } });
+    await shown("devices");
+    $('.lines [data-act="toggle"][data-entity="switch.heater"]').click();
+    return window.calls;
+  });
+  assert.deepEqual(r, [["homeassistant", "toggle", { entity_id: "switch.heater" }]]);
+});
