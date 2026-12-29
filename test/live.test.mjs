@@ -1898,7 +1898,7 @@ live("in a panel view the card ends at the bottom of the screen, whatever its si
     el.remove();
     customElements.define("hui-panel-view", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }); } });
     document.body.innerHTML = "";
-    document.body.style.cssText = "margin:0;padding:0";
+    document.body.style.cssText = "margin:0;padding:0;width:auto";
     const bar = Object.assign(document.createElement("div"), { id: "bar" });
     bar.style.height = "56px";
     const view = document.createElement("hui-panel-view");
@@ -1921,8 +1921,25 @@ live("in a panel view the card ends at the bottom of the screen, whatever its si
   assert.ok(taller[2] > rise);
   const seen = await page.evaluate(async () => { const stop = watch(); for (let i = 0; i < 5; i++) made.hass = { ...made.hass }; return stop(); });
   assert.deepEqual([seen.nodes, seen.attributes, seen.texts], [0, [], 0]);
-  await page.setViewportSize({ width: 1240, height: 1100 });
-  assert.equal((await at())[0], 1100);
+  // The event of the new size comes a while after it in WebKit
+  const fits = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((h) => Math.round(made.getBoundingClientRect().bottom) === h && document.documentElement.scrollHeight === h, height, { timeout: 5000 });
+    await page.evaluate(async () => { await frame(); await frame(); });
+  };
+  await fits(1240, 1100);
+  // Too low for the house: its floors sink, then it is narrower, its lists wider
+  await fits(1240, 480);
+  assert.ok(await page.evaluate(() => made._rise < 0 && made.style.getPropertyValue("--home") !== ""));
+  // Held upright, the lists under the house: the sky takes what they leave
+  await fits(800, 1700);
+  assert.ok(await page.evaluate(() => made._rise > 0 && made.style.getPropertyValue("--home") === ""));
+  const high = await page.evaluate(() => made._rise);
+  const still = await page.evaluate(async () => { const stop = watch(); for (let i = 0; i < 5; i++) made.hass = { ...made.hass }; return stop(); });
+  assert.deepEqual([still.nodes, still.attributes, still.texts], [0, [], 0]);
+  await page.evaluate(() => made._show("living"));
+  await page.evaluate(() => made._show(null));
+  assert.equal((await at())[2], high);
   await page.evaluate(() => made.setConfig({ type: "custom:house-card", full_height: false }));
   assert.equal((await at())[2], 0);
 });

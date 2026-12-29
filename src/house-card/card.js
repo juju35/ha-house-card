@@ -38,7 +38,11 @@ const HC_BARS = 134;
 const HC_HEAD = 73;
 // How much a floor is lowered at most for the house to stand in the screen: its rooms still look like rooms
 const HC_SINK = -28;
+// Then the house is narrower, down to this share of the card: its rooms are still read
+const HC_LEAST = 0.4;
 const HC_LATE = 1500;
+// The borders of the card
+const HC_EDGES = 2;
 // What must be left over on a phone for a building to have its other floors back: the bars of its browser come and go with a scroll
 const HC_SLACK = 120;
 const HC_MINUTE = 60000;
@@ -240,21 +244,45 @@ export class HouseCard extends HTMLElement {
   }
 
   // For the house and its bars to be as high as the screen, the lists beside them: the sky over the house takes what is left,
-  // or each floor is a little lower (under 0).
+  // or each floor is a little lower (under 0), then the house narrower.
   _toFill(width) {
     const full = this._inventory && this._full ? this._below() : 0;
     // A card far down a page has no screen to fill
     const fits = full > innerHeight / 2;
     if (this.classList.contains("full") !== fits) this.classList.toggle("full", fits);
     if (fits && this.style.getPropertyValue("--full") !== `${full}px`) this.style.setProperty("--full", `${full}px`);
-    if (!fits || !this._wide) return 0;
-    const { plan, yards } = this._plan("wide", this._short);
+    const { plan, yards } = fits && this._wide ? this._plan("wide", this._short) : {};
+    if (!plan) this._narrow("");
+    if (fits && !this._wide) return this._above(full);
     if (!plan) return 0;
     const home = width * HC_HOME;
     const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0);
     const bars = this._drawn && this._el.views.hidden ? HC_HEAD : HC_BARS;
     const left = Math.floor(((full - bars - tall) / home) * plan.w);
-    return left >= 0 ? left : Math.max(HC_SINK, Math.floor(left / (plan.levels.length + yards.length)));
+    const rise = left >= 0 ? left : Math.max(HC_SINK, Math.floor(left / (plan.levels.length + yards.length)));
+    const low = this._plan("wide", this._short, rise);
+    const most = Math.floor((full - bars - HC_EDGES) / (1 / low.plan.ratio + low.yards.reduce((sum, { w, h }) => sum + h / w, 0)));
+    this._narrow(rise === HC_SINK && most < home ? `${Math.max(Math.round(width * HC_LEAST), most)}px` : "");
+    return rise;
+  }
+
+  _narrow(home) {
+    if (this.style.getPropertyValue("--home") !== home) this.style.setProperty("--home", home);
+  }
+
+  // The lists under the house: the sky takes what they leave. It stays as it is while something is unfolded, a room open or
+  // a view shown: what is pressed would move under the finger.
+  _above(full) {
+    if (!this._drawn || this._laid !== this._mode()) return 0;
+    if (this._open || this._view || this._leaving || this._replay || this._unfoldedLists) return this._rise || 0;
+    const { plan } = this._plan(this._mode(), this._short);
+    const { width } = this._el.scene.getBoundingClientRect();
+    if (!plan || !width) return 0;
+    const [home, side] = [this._el.scene, this._el.people].map((el) => el.parentNode.getBoundingClientRect().height);
+    const kept = home + side - ((this._rise || 0) * width) / plan.w;
+    const rise = Math.max(0, Math.floor(((full - HC_EDGES - kept) * plan.w) / width));
+    // A pixel more or less is a rounding: not worth another drawing
+    return Math.abs(rise - (this._rise || 0)) < 2 ? this._rise || 0 : rise;
   }
 
   // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
@@ -412,6 +440,12 @@ export class HouseCard extends HTMLElement {
     this._mount(room, cards);
     for (const x of (room && m.detail?.blocks) || []) hcFill(this._lineSlots.get(x.id), this._lines(x));
     if (this._hint) hcFill(this._hint, room && m.detail && !m.detail.rich && m.detail.missing.length ? `<div class="hint">${hcEsc(this._t("need_cards", { names: m.detail.missing.join(", ") }))}</div>` : "");
+    this._laid = this._mode();
+    if (this._wide || !this._full) return;
+    const rise = this._toFill(this.clientWidth);
+    if (rise === this._rise) return;
+    this._rise = rise;
+    this._scene(m);
   }
 
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
@@ -866,6 +900,8 @@ export class HouseCard extends HTMLElement {
     }
     this._open = id;
     this._render();
+    // The column of a wide card scrolls by itself: what comes is read from its top
+    if (this._drawn) for (const el of [this._el.lists, this._el.sheet]) if (el.scrollTop) el.scrollTop = 0;
   }
 
   _act(act, { entity, room, id }) {

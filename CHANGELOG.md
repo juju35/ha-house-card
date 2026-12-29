@@ -4,6 +4,7 @@
 
 ### Features
 - **The whole height of the screen**: in a **Panel** view, in kiosk mode or not, and on the wall tablet, the card goes down to the bottom of the screen. The house keeps its proportions, the sky over it takes the height that is left, and has something to show: stars and a shooting one by night, a hot-air balloon and birds by day, far clouds when it is grey, rain and snow from higher. `full_height: true` does it in any view, `false` never.
+- On a screen too low for the house, its floors are a little lower, then the house narrower; the lists beside it scroll in their column, over the people and the buttons, which stay in place. On a screen held upright, the sky takes what the lists under the house leave.
 
 ## 1.12.0 - 2026-12-29
 
