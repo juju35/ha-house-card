@@ -60,3 +60,17 @@ test("the shell and the yard", () => {
     for (const count of [1, 4]) check(hmYardPicture({ count, w: 390, h: 104, night, sun: count === 1 }), "yard");
   }
 });
+
+test("more sky over the house: the same house lower, a sky that holds something, by any weather", () => {
+  const of = (look, air) => hmPlan({ floors: [{ rooms: ["a", "b"] }], loft: "d", w: 800, x0: 96, x1: 566, rh: 136, look, air });
+  for (const look of [null, "country", "coastal", "modern", "apartment", "chalet", "cabin"]) {
+    const [low, high] = [of(look, 0), of(look, 240)];
+    assert.equal(high.height - low.height, 240, `${look}`);
+    assert.equal(high.top - low.top, 240, `${look}`);
+    for (const weather of [null, "cloudy", "rain", "storm", "snow", "fog"]) for (const night of [false, true]) {
+      const svg = hmShellPicture(high, { night, weather });
+      check(svg, `${look} ${weather} ${night}`);
+      if (weather !== "fog") assert.ok(svg.length > hmShellPicture(low, { night, weather }).length, `${look} ${weather} ${night}`);
+    }
+  }
+});

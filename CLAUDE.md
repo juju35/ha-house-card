@@ -75,6 +75,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - `src/house-art/{looks,look-shells}.js` are the other kinds of houses (`house_style`), from the panel of `ha-starter`: same names, copied.
   `shell.js` is the first one, the only one with its roof open on the attic.
   The building (`apartment`) has a `short` shape, without the floors of its neighbours: the card takes it on any screen too low for the whole one (`_tooTall`), phones included.
+  In a panel view the card is as high as the screen (`_toFill`): the plan gets `air`, more sky over the house, which `haHeavens` (`weather.js`) fills; what is drawn over the house takes the roof from `haLookOutline`, never from the top of the plan.
   Three widths: `narrow` (a phone), `wide` from 560 px (`_broad`, the lists under the house), the lists beside it from 900 px (`_wide`).
 - `src/house-art/folk*.js` draw who is in a room: `folk-figure.js` and `folk-head.js` are `figure()` of `ha-seasons` (`scripts/people.py`), copied and kept to what is worn here,
   `folk-things.js` what they hold, `folk.js` the role of each kind of room (`HF_ROLES`: a new kind of room needs its own) and the looks of someone known, those of `people.js`.

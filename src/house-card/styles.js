@@ -240,6 +240,12 @@ export const HC_STYLES = `
   .open > ha-icon { flex: none; color: var(--sub); }
   .roomed .cards { padding-bottom: 4px; }
   .cards { display: block; }
+
+  /* Down to the bottom of the screen: what the floors do not take is ground, over the bar of the views */
+  :host(.full) ha-card { min-height: var(--full); box-sizing: border-box; display: flex; flex-direction: column; }
+  :host(.full) .body { flex: 1 0 auto; }
+  :host(.full) ha-card.wide .home { align-self: stretch; display: flex; flex-direction: column; }
+  :host(.full) ha-card.wide .views { margin-top: auto; }
   /* The cards of a room fold on a chevron, and their whole header takes the press */
   .cards > .extra { display: block; padding: 0 12px 8px; --fold-arrows: none; --fold-chevron: block; --fold-position: static; --fold-width: 28px; --fold-height: 40px; --fold-margin: 0 -4px 0 auto;
           --fold-align: center; --fold-area: 0; --fold-radius: 10px; --fold-hover: none; --fold-corner: 0; --fold-wide: 100%; --fold-padding: 6px; --fold-place: start end; --fold-plate: none; }

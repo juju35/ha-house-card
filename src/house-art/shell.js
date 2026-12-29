@@ -1,7 +1,7 @@
 // The outside of the house: the sky and the hills behind the rooms, the garden, the roof open on its loft, whose slope
 // follows the width.
 import { haPuff, haR } from "./scenery.js";
-import { haSkyOf } from "./weather.js";
+import { haHeavens, haSkyOf } from "./weather.js";
 import { haEffect } from "./effects.js";
 import { haLamps } from "./lamps.js";
 import { haN } from "./look-shells.js";
@@ -10,12 +10,12 @@ import { hrBloom, hrBush, hrFence, hrHills, hrSun, hrTree } from "./rooms-outdoo
 import { haDraw, haWall } from "./rooms.js";
 import { HR_LOFT } from "./rooms-site.js";
 
-export const haShell = ({ w, x0, X1, top, G, H, ground, night, solar, loft: kept = null, weather = null }) => {
+export const haShell = ({ w, x0, X1, top, G, H, ground, night, solar, loft: kept = null, weather = null, over = 0 }) => {
   const lamps = kept?.lamps || [];
   const on = lamps.some((l) => l.b);
   const bw = X1 - x0, k = (bw + 76) / 1208, wide = x0 > 80, roof = 280;
-  const sky = `${haDraw((a) => a(hrSun(0, 0)), { night }).replace(/^/, `<g transform="translate(${haR(w * 0.075)} ${wide ? 52 : 34}) scale(${wide ? 1.25 : 0.8})">`)}</g>${[[0.86, 60, 0.95], [0.2, 104, 0.6]].map(([x, y, s]) => haPuff(haR(w * x), wide ? y : y * 0.5, wide ? s : s * 0.5, night ? 0.16 : 0.95)).join("")}`;
-  const { clouds, fall } = haSkyOf(weather, { w, ground: G, night, z: wide ? 1 : 0.62, drops: Math.min(700, w * (wide ? 0.6 : 0.75)) });
+  const sky = `${haDraw((a) => a(hrSun(0, 0)), { night }).replace(/^/, `<g transform="translate(${haR(w * 0.075)} ${haR((wide ? 52 : 34) + over * 0.3)}) scale(${wide ? 1.25 : 0.8})">`)}</g>${[[0.86, 60, 0.95], [0.2, 104, 0.6]].map(([x, y, s]) => haPuff(haR(w * x), wide ? y : y * 0.5, wide ? s : s * 0.5, night ? 0.16 : 0.95)).join("")}`;
+  const { clouds, fall } = haSkyOf(weather, { w, ground: G, night, z: wide ? 1 : 0.62, drops: Math.min(1100, w * (wide ? 0.6 : 0.75) * (1 + over / 400)) });
   const land = haDraw((a) => a(hrHills()), { night });
   const plants = wide ? hrTree(haR(x0 * 0.4), G, 0.95) + hrBush(x0 - 18, G, 0.75) + hrTree(haR(w - (w - X1) * 0.3), G, 0.8) + hrBloom(X1 + 16, G, 30, "#ff5fa8") + hrBloom(X1 + 34, G, 42, "#ff7a4d") + hrBloom(X1 + 52, G, 28, "#8a6bea") + hrBush(w - 8, G, 0.65) : "";
   const shade = night ? `<defs><linearGradient id="u-dusk" x2="0" y2="1"><stop stop-color="#101a3a" stop-opacity="0"/><stop offset=".45" stop-color="#101a3a" stop-opacity=".4"/></linearGradient></defs><rect y="${G - 190}" width="${w}" height="190" fill="url(#u-dusk)"/>` : "";
@@ -49,7 +49,7 @@ export const haShell = ({ w, x0, X1, top, G, H, ground, night, solar, loft: kept
   const front = `<g transform="translate(${x0 - 38} ${haR(top - roof * k)}) scale(${k.toFixed(4)})"><defs><clipPath id="u-loft"><path d="M604 42L1120 280H88Z"/></clipPath><linearGradient id="u-brick" x2="1"><stop stop-color="#c8674a"/><stop offset="1" stop-color="#8f3d27"/></linearGradient><pattern id="u-tiles" width="34" height="26" patternUnits="userSpaceOnUse"><path d="M0 0v7a17 15 0 0 0 34 0V0M-17 13v7a17 15 0 0 0 34 0v-7M17 13v7a17 15 0 0 0 34 0v-7" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="2"/></pattern></defs>${chimney}<g clip-path="url(#u-loft)">${haWall("boards", 1208, 280, night)}${loft}${lamps.length ? haLamps("loft", lamps, { x: 330, w: 548, top: 143 }) : ""}${haEffect(kept?.fx, { type: "attic", w: 1208, h: roof, night, lit: lamps.some((l) => l.b) })}</g>${hrP("M604 4L1208 280H1120L604 42L88 280H0Z", R[0])}${hrP("M604 4L1208 280H1120L604 42L88 280H0Z", "url(#u-tiles)")}${hrL("M90 279L604 42L1118 279", R[1], 8)}${solar ? panels(false) + panels(true) : ""}${white ? cap : ""}</g>`;
   const lawn = `<rect y="${G}" width="${w}" height="14" fill="${white || (night ? "#3f7a30" : "#6bb548")}"/>${haN(Math.ceil(w / 36), (n) => `<rect x="${n * 36 + 18}" y="${G}" width="18" height="14" fill="${white || (night ? "#357028" : "#5aa53a")}"/>`)}`;
   return {
-    back: `${weather ? clouds : sky}<g transform="translate(${haR(w / 2)} ${G - 268}) scale(${haR(Math.max(1, w / 1540))} 1) translate(-270 0)">${land}</g>${wide ? `<g transform="translate(0 ${G - 67})">${hrFence(Math.max(30, Math.ceil(w / 36)), night ? "#aab3cf" : "#fff")}</g>` : ""}${plants}${shade}${fall}`,
+    back: `${haHeavens({ w, over, night, weather })}${weather ? clouds : sky}<g transform="translate(${haR(w / 2)} ${G - 268}) scale(${haR(Math.max(1, w / 1540))} 1) translate(-270 0)">${land}</g>${wide ? `<g transform="translate(0 ${G - 67})">${hrFence(Math.max(30, Math.ceil(w / 36)), night ? "#aab3cf" : "#fff")}</g>` : ""}${plants}${shade}${fall}`,
     behind: (ground ? (night ? `<rect y="${G}" width="${w}" height="${H - G}" fill="#101a3a" opacity=".5"/>` : "") + lawn : `<rect y="${G}" width="${w}" height="${H - G}" fill="${night ? "#3a2a22" : "#6b4d3a"}"/>${lawn}`) + drift,
     front,
   };

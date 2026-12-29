@@ -1,6 +1,6 @@
 // ── The weather around the house ──
 // The sky, the clouds, what falls from them, and the same weather in the windows of the rooms.
-import { haR, haRng } from "./scenery.js";
+import { haPuff, haR, haRng } from "./scenery.js";
 
 export const HA_WEATHER = ["cloudy", "rain", "storm", "snow", "fog"];
 // By day, by night: the sky from top to bottom, then in the windows
@@ -61,6 +61,44 @@ export const haSkyOf = (weather, { w, ground, night, z, drops = w * 0.6 }) => {
     fall = `<defs><filter id="mist" x="-20%" width="140%" y="-60%" height="220%"><feGaussianBlur stdDeviation="${haR(9 * z)}"/></filter></defs><g filter="url(#mist)" fill="${night ? "#8d9ab5" : "#fff"}">${banks.map(([x, y, rx, o]) => `<ellipse cx="${haR(w * x)}" cy="${haR(ground * y)}" rx="${haR(w * rx)}" ry="${haR(22 * z)}" opacity="${haR(night ? o * 0.45 : o)}"/>`).join("")}</g>`;
   }
   return { clouds, fall };
+};
+
+/**
+ * A sky higher than usual (`over`), for a house that fills a screen: stars and a shooting one by night, a balloon, birds and more
+ * clouds by day, far clouds when it is grey. From its top; nothing without that height.
+ */
+export const haHeavens = ({ w, over, night, weather }) => {
+  if (over < 40) return "";
+  const next = haRng(43);
+  const z = w > 500 ? 1 : 0.62;
+  const grey = HA_TONES[weather];
+  if (weather) {
+    if (!grey) return "";
+    const far = grey[0].map((c) => (night ? haNight(c, 0.42) : c));
+    // Smaller and smaller toward the horizon, none in line with another
+    const count = Math.min(9, 2 + Math.round(over / 38));
+    let art = "";
+    for (let i = 0; i < count; i++) {
+      const down = (i + 0.4 + next() * 0.5) / count;
+      art += haCloud(w * ((i * 0.382 + 0.3 + next() * 0.08) % 1), 112 * z + down * over, (0.9 - down * 0.5) * (0.8 + next() * 0.4) * z, far, i % 2 ? -1 : 1, night ? 0.1 : 0.35);
+    }
+    return `<g opacity="${night ? 0.75 : 0.7}">${art}</g>`;
+  }
+  if (night) {
+    let art = "";
+    for (let i = 0; i < Math.min(120, Math.round((over * w) / 2600)); i++) {
+      const r = haR((0.7 + next() * 1.3) * z);
+      art += `<circle cx="${haR(next() * w)}" cy="${haR(next() * (over + 60))}" r="${r}" opacity="${haR(0.35 + next() * 0.6)}"/>`;
+    }
+    const [x, y] = [w * 0.7, over * 0.32];
+    return `<g fill="#fff">${art}</g><path d="M${haR(x)} ${haR(y)}l${haR(-74 * z)} ${haR(26 * z)}" stroke="#fff" stroke-width="${haR(1.8 * z)}" stroke-linecap="round" opacity=".55"/><circle cx="${haR(x)}" cy="${haR(y)}" r="${haR(2.4 * z)}" fill="#fff"/>`;
+  }
+  const puffs = [[0.36, 0.16, 0.95], [0.62, 0.62, 0.72], [0.9, 0.34, 0.8], [0.12, 0.86, 0.6]].slice(0, over > 110 ? 4 : 2);
+  const bird = (x, y, s) => `<path d="M${haR(x)} ${haR(y)}q${haR(6 * s)} ${haR(-7 * s)} ${haR(12 * s)} 0q${haR(6 * s)} ${haR(-7 * s)} ${haR(12 * s)} 0" fill="none" stroke="#40566e" stroke-width="${haR(1.8 * s)}" stroke-linecap="round"/>`;
+  const birds = bird(w * 0.27, over * 0.62, z) + bird(w * 0.3, over * 0.62 - 13 * z, 0.75 * z) + bird(w * 0.325, over * 0.62 + 5 * z, 0.7 * z);
+  // The balloon needs the room to fly
+  const balloon = over < 110 ? "" : `<g transform="translate(${haR(w * 0.78)} ${haR(over * 0.5)}) scale(${haR(Math.min(1, over / 190) * z)})"><path d="M-8 44L-5 58M8 44L5 58" stroke="#7a4c29" stroke-width="1.500"/><rect x="-7" y="57" width="14" height="10" rx="2" fill="#a5692f"/><path d="M0 -44C30 -44 42 -22 38 0C34 20 14 34 9 45H-9C-14 34 -34 20 -38 0C-42 -22 -30 -44 0 -44Z" fill="#f0531f"/><path d="M0 -44C15 -44 21 -22 19 0C17 20 7 34 5 45H-5C-7 34 -17 20 -19 0C-21 -22 -15 -44 0 -44Z" fill="#ffd56b"/><path d="M0 -44C5 -44 7 -22 6 0C5 20 2 34 2 45H-2C-2 34 -5 20 -6 0C-7 -22 -5 -44 0 -44Z" fill="#f0531f"/></g>`;
+  return puffs.map(([x, y, s]) => haPuff(haR(w * x), haR(40 * z + y * over), haR(s * z), 0.85)).join("") + birds + balloon;
 };
 
 /** In a window, in place of its sun and its stars. */
