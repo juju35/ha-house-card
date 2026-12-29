@@ -91,6 +91,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   entry a project, one reader each), `views-home.js` those of the security and the family, whose projects publish no sensor; `feeds.js` what a view asks for only while it is open; `view-parts.js` and `signs-art.js` write and draw them.
   A project is known by the platform of its entities, its sensors by their attributes, never by their entity ID (it changes with the language).
   What it publishes is another's text: always through `hcEsc`. The same fact is counted in one view only.
+- `info.js` finds and reads the view « Info » (`HC_INFO`: one entry a family, one reader each, `info` in the config), `info-view.js` draws it, `card.js` puts the cards in
+  its `.host` elements (`_mountInfo`): they carry `data-keep`, which `hcFill` never writes in. The house under it stays as without a view.
 - `robots.js` finds and draws the robots in the rooms, `leaving.js` the list before leaving (never a garage door nor a gate, never a lock whose door
   is open), `replay.js` the last 24 hours: it rebuilds `hass.states` at a moment and gives it to `hcRead`, with an inventory of its own so that the past
   changes nothing known now. `seasons.js` draws over the house, `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.

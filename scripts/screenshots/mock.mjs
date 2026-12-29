@@ -170,6 +170,16 @@ const addProjects = (add, entities, states, { car, bins, alarm }) => {
   own("pronote", null, st("sensor.charlie_tomorrow", "4", { friendly_name: "Charlie Tomorrow", lessons: [{ start_at: at(1020), lesson: "Maths" }] }));
   own("family_link", null, st("sensor.charlie_remaining", "20", { friendly_name: "Charlie Remaining time", unit_of_measurement: "min" }));
   own("caldav", null, st("calendar.family", "off", { friendly_name: "Family" }));
+  // What comes from outside: the view « Info »
+  own("remote_calendar", null, st("calendar.school_holidays", "off", { friendly_name: "School holidays" }));
+  own("parcel", null, st("sensor.parcel_deliveries", "3", { friendly_name: "Deliveries", deliveries: [
+    { carrier_code: "dhl", carrier_name: "DHL", tracking_number: "EX0001", description: "Headphones", status_code: 4, date_expected: at(0).slice(0, 10) },
+    { carrier_code: "ups", carrier_name: "UPS", tracking_number: "EX0002", description: "Light bulbs", status_code: 3 },
+    { carrier_code: "ups", carrier_name: "UPS", tracking_number: "EX0003", description: "Books", status_code: 2, date_expected: at(2 * 1440).slice(0, 10) },
+  ] }));
+  const trip = (line, color, destination, minutes, delay = 0) => ({ line_id: line, line, color, text_color: "#ffffff", destination, departure: at(minutes), scheduled: at(minutes - delay), delay, realtime: true });
+  own("public_transport", null, st("sensor.main_square_next_departure", at(4), { friendly_name: "Main square", mode: "bus", stop_name: "Main square", departures: [trip("C4", "#e5007d", "Station", 4), trip("11", "#3e9d44", "University", 9, 2), trip("C4", "#e5007d", "Station", 16)] }));
+  own("local_todo", null, st("todo.shopping", "5", { friendly_name: "Shopping" }));
   own("mealie", null, st("calendar.dinner", "off", { friendly_name: "Dinner" }));
   own("waze_travel_time", null, st("sensor.robin_way_home", "18", { friendly_name: "Robin way home", unit_of_measurement: "min" }));
   // The car, the bins, the alarm
@@ -203,7 +213,8 @@ window.__connection = { subscribeMessage: async (told, { type }) => {
 const at = (minutes) => new Date(now + minutes * 60000).toISOString();
 const ANSWERS = {
   "family_panel/inventory": { children: [{ id: "charlie", name: "Charlie", school: { source: "pronote", entities: { to_sign: "sensor.charlie_to_sign", homework: "sensor.charlie_homework", lessons_tomorrow: "sensor.charlie_tomorrow" } }, family_link: { source: "family_link", entities: { remaining_time: "sensor.charlie_remaining" } } }], calendars: ["calendar.family"], meals: ["calendar.dinner"], chores: [] },
-  call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] } } },
+  call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] }, "calendar.school_holidays": { events: [{ start: at(12 * 1440).slice(0, 10), end: at(60 * 1440).slice(0, 10), summary: "Summer holidays" }] }, "weather.home": { forecast: [{ datetime: at(0), temperature: 16, templow: 8, condition: "sunny" }, { datetime: at(200), condition: "rainy", precipitation: 1.2 }] } } },
+  "todo/item/list": { items: ["Tomatoes", "Milk", "Butter", "Coffee", "Bread"].map((summary) => ({ summary, status: "needs_action" })) },
 };
 ANSWERS["network_panel/inventory"] = { box: { id: "box", name: "Internet box", kind: "box", entities: { rate_down: "sensor.box_download", rate_up: "sensor.box_upload", clients: "sensor.box_clients" } }, routers: [{ id: "ap", name: "Access point", kind: "ap", entities: { clients: "sensor.ap_clients" } }], switches: [] };
 // The evening before: the family comes home, cooks, watches a film, goes to bed
@@ -218,7 +229,7 @@ const EVENING = {
   "binary_sensor.bedroom_window": [ago(24, "off"), ago(17.8, "on"), ago(16, "off")],
 };
 window.asked = [];
-window.__ws = async ({ type, statistic_ids = [], entity_ids = [] }) => (window.asked.push(type), type === "history/history_during_period" ? Object.fromEntries(entity_ids.filter((id) => EVENING[id]).map((id) => [id, EVENING[id]])) : ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
+window.__ws = async ({ type, target, statistic_ids = [], entity_ids = [] }) => (window.asked.push(type), type === "call_service" ? { response: Object.fromEntries(target.entity_id.map((id) => [id, ANSWERS.call_service.response[id] || {}])) } : type === "history/history_during_period" ? Object.fromEntries(entity_ids.filter((id) => EVENING[id]).map((id) => [id, EVENING[id]])) : ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
 `;
 export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman", eta: "sensor.robin_way_home" }];
 export const ACTIONS = [{ name: "Movie night", icon: "mdi:movie-open", entity: "script.movie" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];

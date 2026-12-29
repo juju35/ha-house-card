@@ -46,6 +46,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
+- **What comes from outside**: the [Info view](#the-info-view) gathers the weather and its alerts, the school, the calendars, the parcels, the next buses and trains, the bins, the lists and the codes for a guest, and opens your installed card for each.
 - **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
 - **Today**: the bins to take out and the next move of the shutters.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
@@ -168,7 +169,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
 | `thresholds` | see below | Limits of the air and of the comfort of the rooms |
-| `views` | those installed | The [views](#the-views) to show: a list among `comfort`, `security`, `energy`, `family`, `rules`, `network`, `upkeep`, `notify` and `starter`, or `false` for none |
+| `views` | those installed | The [views](#the-views) to show: a list among `info`, `comfort`, `security`, `energy`, `family`, `rules`, `network`, `upkeep`, `notify` and `starter`, or `false` for none |
 | `alarm` | the first one | The alarm, `false` for none (**YAML only**) |
 | `bins` | found | The sensors or calendars of the waste collection, `false` for none (**YAML only**) |
 | `car` | found | An entity of the car. **YAML only**: `false` for none, or its entities, `{ tracker, battery, charging, plug }` |
@@ -185,6 +186,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
 | `language` | Home Assistant's | The language of the card |
+| `info` | | What the [Info view](#the-info-view) shows |
 | `rooms` | | What to correct for a room, by area ID: see [Correct what the card guesses](#correct-what-the-card-guesses) |
 | `entities` | | What to correct for an entity |
 | `actions` | | Your own buttons. **YAML only** |
@@ -252,6 +254,47 @@ Under the house, a bar shows it from another side, one for each of these project
 What is urgent stays on the house itself, once: a task late or due within the week, a school note to sign, an alarm that rings.
 
 Under the lists, [Starter](https://github.com/juju35/ha-starter) names the projects that would suit your home.
+
+### The Info view
+
+The first view gathers what comes from outside the house. Each family is found by itself, is unfolded when something concerns today, and is left out when it has nothing to say. A press on a tile opens your installed card under it, a second press or Escape closes it. Without the card, the details of Home Assistant open.
+
+| Family | What it reads | The card it opens |
+|---|---|---|
+| `weather` | The weather entity and its forecast, the alerts of [Météo-France](https://www.home-assistant.io/integrations/meteo_france/) and [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/) | [Weather Card](https://github.com/juju35/ha-weather-card) |
+| `school` | A calendar of school holidays, known by its name, and [Holiday](https://www.home-assistant.io/integrations/holiday/) | [Family Day Card](https://github.com/juju35/ha-family-day-card) |
+| `agenda` | Your calendars (local, Google, CalDAV, remote…), seven days ahead | [Calendar Card](https://github.com/juju35/ha-calendar-card) |
+| `parcels` | [Parcel](https://github.com/juju35/ha-parcel) | Its card, for this parcel alone |
+| `transport` | [Public Transport](https://github.com/juju35/ha-public-transport), [DB Infoscreen](https://github.com/FaserF/ha-db_infoscreen) | Its card, [Train Board Card](https://github.com/juju35/ha-train-board-card) |
+| `bins` | The waste collection, as in the house | [Waste Card](https://github.com/juju35/ha-waste-card) |
+| `lists` | The to-do lists with something to do | [To-do Card](https://github.com/juju35/ha-todo-card) |
+| `share` | A Wero link and a Wi-Fi, to be given | [Wero Card](https://github.com/juju35/ha-wero-card), [Wi-Fi Card](https://github.com/juju35/ha-wifi-card), large over the page |
+| `cards` | Any other card | |
+
+The view shows as soon as there is more to say than the weather and the bins. The visual editor sets it under **Info view**; in YAML:
+
+```yaml
+type: custom:house-card
+info:
+  order: [weather, agenda, cards]   # the others come after
+  hide: [bins]
+  unfold:
+    transport: true                 # always; false: never; auto by default
+  calendars: [calendar.family]      # instead of those found
+  lists: [todo.shopping]
+  wero:                             # the options of Wero Card
+    url: https://example.com/your-wero-link
+  wifi:                             # the options of Wi-Fi Card
+    ssid: Guests
+    password_entity: input_text.guest_wifi
+  cards:                            # any card
+    - type: custom:saint-of-the-day-mini-card
+  options:                          # YAML only: the options of the card a family opens
+    school:
+      school_days: [mon, tue, thu, fri]
+```
+
+A Wi-Fi password written here can be read by whoever can open the dashboard: `password_entity` keeps it out of it.
 
 ### An open room
 
@@ -408,6 +451,8 @@ And with the scene of the room behind each card (`card_style: scene`):
 ### The views
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-energy.png" alt="The view of the energy" width="480"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-energy-dark.png" alt="The view of the energy, dark theme" width="480">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-info.png" alt="The Info view" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-info-dark.png" alt="The Info view, dark theme" width="260">
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-comfort.png" alt="The view of the comfort" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-comfort-dark.png" alt="The view of the comfort, dark theme" width="260">
 

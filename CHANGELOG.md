@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0 - 2026-12-29
+
+### Features
+- **The Info view**: a new view beside the house for what comes from outside. The weather with the rain to come and the alerts, the school, the calendars, the parcels, the next buses and trains, the bins, the lists, and the Wero and Wi-Fi codes for a guest. It looks like an open room: families that fold on their header, unfolded when something concerns today.
+- A press on a tile opens your installed card under it (Weather, Family Day, Calendar, Parcel for this parcel alone, Public Transport, Train Board, Waste, To-do); a code shows large over the page. Without the card, the details of Home Assistant open.
+- **All of it can be set**, in the visual editor or in YAML (`info`): the order of the families, those unfolded, folded or hidden, the calendars and the lists read, and **any other card** you add. `views` leaves the whole view out.
+
 ## 1.13.0 - 2026-12-29
 
 ### Features

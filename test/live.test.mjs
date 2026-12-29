@@ -874,7 +874,7 @@ live("a view for each project installed, none without", { ...PROJECTS, setup: FE
     out.back = $(".head .title").textContent;
     return out;
   });
-  assert.deepEqual(r.bar, ["home", "comfort", "security", "energy", "family", "rules", "upkeep"]);
+  assert.deepEqual(r.bar, ["home", "info", "comfort", "security", "energy", "family", "rules", "upkeep"]);
   assert.equal(r.bell, true);
   assert.deepEqual(r.comfort, ["Comfort", "/smart-comfort", true, "none"]);
   assert.deepEqual([r.energy[1], r.rules[1], r.upkeep[1], r.notify[1]], ["/energy-hub", "/house-rules", "/home-maintenance", "/notify-hub"]);
@@ -1028,7 +1028,7 @@ live("the editor keeps the signs set in YAML, and the views as they are picked",
     el.remove();
     return [data.views.length, sent];
   });
-  assert.equal(r[0], 9);
+  assert.equal(r[0], 10);
   const signs = { car: { tracker: "device_tracker.car" }, bins: false, alarm: false };
   assert.deepEqual(r[1], [{ type: "custom:house-card", title: "Home", ...signs }, { type: "custom:house-card", views: ["energy"], ...signs }, { type: "custom:house-card", views: false, ...signs }]);
 });
@@ -1064,7 +1064,7 @@ live("a user kept from Family Panel or Security Panel has neither view, and noth
     await frame();
     return [[...card().shadowRoot.querySelectorAll(".view")].map((v) => v.dataset.id), window.asked.length, !!card().shadowRoot.querySelector('[data-id="starter"]')];
   });
-  assert.deepEqual(r, [["home", "comfort", "energy", "rules", "upkeep"], 0, false]);
+  assert.deepEqual(r, [["home", "info", "comfort", "energy", "rules", "upkeep"], 0, false]);
 });
 live("a door is locked from the view of the security, never unlocked", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
   const r = await page.evaluate(async () => {
@@ -1950,4 +1950,105 @@ live("out of a panel view the house keeps its height, unless it is asked for", {
   await page.evaluate(() => card().setConfig({ type: "custom:house-card", full_height: true }));
   const [rise, full] = await read();
   assert.ok(rise > 0 && full);
+});
+
+// ── The view « Info » ──
+const FULL = `for (const n of ["parcel-card", "public-transport-card", "wifi-qr-card", "own-card"]) customElements.define(n, class extends HTMLElement { setConfig(c) { this.config = c; this.style.display = "block"; this.style.height = "120px"; window.made = (window.made || 0) + 1; } set hass(h) { this.h = h; this.updates = (this.updates || 0) + 1; } });
+window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
+window.press = async (s) => { $(s).click(); await frame(); await new Promise((r) => setTimeout(r, 40)); };`;
+const INFO = { hass: makeHass({ projects: true }), setup: FEEDS + VIEWS + FULL, config: { info: { wifi: { ssid: "Guests", password: "a-secret" }, cards: [{ type: "custom:own-card" }] } } };
+
+live("the info: a tile opens its card under its row, one at a time, which stays through the updates; Escape closes it", INFO, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = {};
+    await view("info");
+    out.families = [...card().shadowRoot.querySelectorAll(".fam")].map((el) => el.dataset.id);
+    out.asked = window.asked.filter((x) => ["call_service", "todo/item/list"].includes(x)).length;
+    out.house = !!$(".room .tag, .room img") && !$("ha-card.viewed.wide");
+    await press('.info-tile[data-id="parcels:ups-EX0002"]');
+    const el = $("parcel-card");
+    out.only = el.h.states["sensor.parcel_deliveries"].attributes.deliveries.map((d) => d.description);
+    out.place = [...$('.fam[data-id="f-parcels"] .info-tiles').children].map((x) => x.dataset.id);
+    const updates = el.updates;
+    set({ "sensor.unknown_thing": { state: "1" } });
+    set({ "sensor.main_square_next_departure": { attributes: { departures: [] } } });
+    await frame();
+    out.kept = [$("parcel-card") === el, el.updates - updates, !!$('[data-id="f-transport"]')];
+    await press('[data-act="tile"][data-id="parcels:dhl-EX0001"]');
+    out.one = card().shadowRoot.querySelectorAll("parcel-card").length;
+    $(".info-tile").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    await frame();
+    out.closed = [!$("parcel-card"), card().shadowRoot.activeElement?.dataset.id];
+    out.own = $("own-card").updates > 1;
+    await view("home");
+    out.left = [card()._infoSlots.size, !$("own-card")];
+    return out;
+  });
+  assert.deepEqual(r.families, ["f-weather", "f-school", "f-agenda", "f-parcels", "f-transport", "f-bins", "f-lists", "f-share"]);
+  assert.equal(r.asked, 5, "two forecasts, the calendars twice, one list");
+  assert.deepEqual(r.only, ["Light bulbs"]);
+  assert.deepEqual(r.place, ["parcels:dhl-EX0001", "parcels:ups-EX0002", "under", "parcels:ups-EX0003"]);
+  assert.deepEqual([r.kept, r.one, r.closed, r.own, r.left], [[true, 0, false], 1, [true, "parcels:dhl-EX0001"], true, [0, true]]);
+});
+live("the info: nothing asked nor written while nothing changes, folded and unfolded by its header", INFO, async (page) => {
+  const r = await page.evaluate(async () => {
+    const before = window.asked.length;
+    set({ "sensor.parcel_deliveries": { state: "3" } });
+    await frame();
+    const out = [window.asked.slice(before).length];
+    await view("info");
+    const asked = window.asked.length;
+    const end = watch();
+    for (let i = 0; i < 10; i++) set({ "sensor.unknown_thing": { state: String(i) }, "todo.shopping": { attributes: { x: i } } });
+    const seen = await end();
+    out.push(window.asked.length - asked, seen.nodes + seen.texts + seen.attributes.length);
+    await press('.fam-head[data-id="parcels"]');
+    out.push(!!$('.fam[data-id="f-parcels"] .info-tiles'), $('.fam-head[data-id="parcels"]').getAttribute("aria-expanded"));
+    return out;
+  });
+  assert.deepEqual(r, [0, 0, 0, false, "false"]);
+});
+live("the info: a code shows large over the page, and leaves nothing behind", { ...INFO, config: { info: { ...INFO.config.info, unfold: { share: true } } } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    await view("info");
+    await press('.info-tile[data-id="share:wifi"]');
+    const open = [$("dialog.code").open, $("dialog.code wifi-qr-card").config.password];
+    await press('[data-act="uncode"]');
+    return [...open, $("dialog.code").open, !!$("wifi-qr-card")];
+  });
+  assert.deepEqual(r, [true, "a-secret", false, false]);
+});
+live("the info in the editor: hidden, unfolded, moved, its Wi-Fi, its other cards; what YAML says stays", { setup: `customElements.define("ha-form", class extends HTMLElement {});` }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const ed = document.createElement("house-card-editor");
+    const sent = [];
+    ed.addEventListener("config-changed", (ev) => {
+      sent.push(ev.detail.config.info);
+      ed.setConfig(ev.detail.config);
+    });
+    ed.setConfig({ type: "custom:house-card", info: { options: { lists: { sort: "due" } }, wifi: { security: "SAE" } } });
+    ed.hass = card().hass;
+    document.body.append(ed);
+    const root = ed.querySelector("house-rooms-editor").shadowRoot;
+    const set = (id, to) => {
+      const el = root.querySelector(`[data-info="${id}"]`);
+      el.value = to;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    set("bins", "hidden");
+    set("lists", "true");
+    set("bins", "auto");
+    set("lists", "auto");
+    root.querySelector('[data-id="f-info"]').dispatchEvent(new CustomEvent("value-changed", { bubbles: true, detail: { value: { calendars: ["calendar.a"], lists: [], wero: "", wifi: "Guests", wifi_password: "" } } }));
+    root.querySelector('[data-of="info"]').dispatchEvent(new CustomEvent("cards-changed", { bubbles: true, detail: { cards: [{ type: "tile" }] } }));
+    const row = root.querySelector('[data-drag="info"][data-id="school"] .grip');
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    return sent;
+  });
+  const yaml = { options: { lists: { sort: "due" } }, wifi: { security: "SAE" } };
+  assert.deepEqual(r[0], { ...yaml, hide: ["bins"] });
+  assert.deepEqual(r[1], { ...yaml, hide: ["bins"], unfold: { lists: true } });
+  assert.deepEqual(r[3], yaml);
+  assert.deepEqual(r[5], { ...yaml, wifi: { security: "SAE", ssid: "Guests" }, calendars: ["calendar.a"], cards: [{ type: "tile" }] });
+  assert.deepEqual(r[6].order.slice(0, 2), ["school", "weather"]);
 });

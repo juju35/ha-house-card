@@ -15,6 +15,7 @@ import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays } from "./model.js";
 import { HC_LOOKS } from "./people.js";
 import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
+import { HC_INFO, hcInfoConfig, hcInfoOrder, hcInfoShown } from "./info.js";
 import { hcFill } from "./redraw.js";
 import { hcRoomPlace, hcRoomPlaces, hcRoomType } from "./room-types.js";
 
@@ -61,7 +62,8 @@ export class HouseRoomsEditor extends HTMLElement {
     });
     root.addEventListener("input", (ev) => ev.target.matches(".search") && this._search(ev.target.value));
     root.addEventListener("change", (ev) => {
-      const { stray, unfold, room } = ev.target.dataset;
+      const { stray, unfold, room, info } = ev.target.dataset;
+      if (info) this._infoAs(info, ev.target.value);
       if (stray) this._settle(stray, ev.target.value);
       if (unfold) this._unfold(room, unfold, ev.target.value);
     });
@@ -76,6 +78,7 @@ export class HouseRoomsEditor extends HTMLElement {
     root.addEventListener("cards-changed", (ev) => {
       ev.stopPropagation();
       const { cards } = ev.detail;
+      if (ev.target.dataset.of) return this._sendInfo({ cards });
       this._send({ rooms: this._rooms(this._room, { cards: cards.length ? cards : undefined }) });
     });
     this._redraw = () => this._render();
@@ -118,8 +121,7 @@ export class HouseRoomsEditor extends HTMLElement {
     if (!same) this._inventory = this._strays = null;
     // The states of the entities are shown in an open room alone
     else {
-      const cards = this._list.querySelector("house-cards-editor");
-      if (cards) cards.hass = hass;
+      for (const cards of this._list.querySelectorAll("house-cards-editor")) cards.hass = hass;
       const what = this._room && hcChanged(this._inventory, before.states, hass.states);
       if (!what) return;
       if (what === "inventory") this._inventory = null;
@@ -174,7 +176,7 @@ export class HouseRoomsEditor extends HTMLElement {
     if (!this._inventory.rooms.some((r) => r.id === this._room && !this._isOut(r.id))) this._room = null;
     const night = !!this._hass.themes?.darkMode;
     const fixed = Object.values(hcObject(this._config.rooms)).some((r) => r && ["type", "place", "order"].some((k) => r[k] !== undefined));
-    hcFill(this._list, `<details class="box"${this._list.firstElementChild?.open ? " open" : ""}><summary>${hcIco("mdi:floor-plan")}<span>${hcEsc(this._t("ed_rooms"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_rooms_help"))}</p>${this._groups().map(({ name, rooms, out }) => `<h3 data-id="t-${hcEsc(name)}">${hcEsc(name)}</h3><div class="group" data-id="g-${hcEsc(name)}">${rooms.map((r, i) => this._row(r, { out, night, first: !i, last: i === rooms.length - 1 })).join("")}</div>`).join("")}${fixed ? `<button class="text" data-id="reset" data-do="reset">${hcIco("mdi:restore")}${hcEsc(this._t("ed_reset_all"))}</button>` : ""}</details>${this._sectionsBox()}${this._straysBox()}`);
+    hcFill(this._list, `<details class="box"${this._list.firstElementChild?.open ? " open" : ""}><summary>${hcIco("mdi:floor-plan")}<span>${hcEsc(this._t("ed_rooms"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_rooms_help"))}</p>${this._groups().map(({ name, rooms, out }) => `<h3 data-id="t-${hcEsc(name)}">${hcEsc(name)}</h3><div class="group" data-id="g-${hcEsc(name)}">${rooms.map((r, i) => this._row(r, { out, night, first: !i, last: i === rooms.length - 1 })).join("")}</div>`).join("")}${fixed ? `<button class="text" data-id="reset" data-do="reset">${hcIco("mdi:restore")}${hcEsc(this._t("ed_reset_all"))}</button>` : ""}</details>${this._sectionsBox()}${this._straysBox()}${this._infoBox()}`);
     this._fields();
   }
 
@@ -192,6 +194,44 @@ export class HouseRoomsEditor extends HTMLElement {
 
   _sectionsBox() {
     return `<details class="box sections" data-id="sections"${this._list.querySelector(".sections")?.open ? " open" : ""}><summary>${hcIco("mdi:format-list-bulleted")}<span>${hcEsc(this._t("ed_sections"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_sections_help"))}</p>${this._roomCards(hcCardOrder(this._config))}</details>`;
+  }
+
+  // The view « Info »: its families in their order, each unfolded, folded or left out, what is not found by itself, the other cards
+  _infoBox() {
+    const rows = hcInfoOrder(this._config).map((x) => {
+      const { icon, text } = HC_INFO[x];
+      const name = this._t(text);
+      const now = String(hcInfoShown(this._config, x));
+      const kinds = [["auto", "solar_auto"], ...(x === "cards" ? [] : [["true", "ed_unfolded"], ["false", "ed_folded"]]), ["hidden", "ed_hidden"]];
+      return `<div class="entity" data-drag="info" data-id="${x}">${this._grip(name)}<span class="ball">${hcIco(icon)}</span><div class="words"><b>${hcEsc(name)}</b></div><select data-info="${x}" aria-label="${hcEsc(name)}">${kinds.map(([v, key]) => `<option value="${v}"${v === now ? " selected" : ""}>${hcEsc(this._t(key))}</option>`).join("")}</select></div>`;
+    });
+    return `<details class="box sections" data-id="info"${this._list.querySelector('.sections[data-id="info"]')?.open ? " open" : ""}><summary>${hcIco("mdi:information-variant")}<span>${hcEsc(this._t("ed_info"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_info_help"))}</p><div class="group" data-id="g-info">${rows.join("")}</div><ha-form data-id="f-info"></ha-form><house-cards-editor data-id="info-cards" data-of="info"></house-cards-editor></details>`;
+  }
+
+  _infoFields() {
+    const own = hcInfoConfig(this._config);
+    // Not in the page yet, as Home Assistant sets an editor up: what was just written is still bare elements
+    customElements.upgrade(this._list);
+    this._list.querySelector('[data-of="info"]').setup({ hass: this._hass, lovelace: this._lovelace, room: "info", cards: hcList(own.cards), help: "ed_info_cards_help", t: (key, vars) => this._t(key, vars) });
+    const several = (name, domain) => ({ name, selector: { entity: { multiple: true, filter: { domain } } } });
+    const text = (name, type = "text") => ({ name, selector: { text: { type } } });
+    return [
+      [several("calendars", "calendar"), several("lists", "todo"), text("wero", "url"), text("wifi"), text("wifi_password", "password")],
+      { calendars: hcList(own.calendars), lists: hcList(own.lists), wero: hcObject(own.wero).url ?? "", wifi: hcObject(own.wifi).ssid ?? "", wifi_password: hcObject(own.wifi).password ?? "" },
+    ];
+  }
+
+  // Without what is empty; the options written in YAML stay
+  _sendInfo(more) {
+    const own = Object.fromEntries(Object.entries({ ...hcInfoConfig(this._config), ...more }).filter(([, v]) => v !== undefined && v !== "" && !(Array.isArray(v) && !v.length) && !(v && typeof v === "object" && !Object.keys(v).length)));
+    this._send({ info: Object.keys(own).length ? own : undefined });
+  }
+
+  _infoAs(id, to) {
+    const own = hcInfoConfig(this._config);
+    const { [id]: _, ...unfold } = hcObject(own.unfold);
+    const hide = hcList(own.hide).filter((x) => x !== id);
+    this._sendInfo({ hide: to === "hidden" ? [...hide, id] : hide, unfold: to === "true" || to === "false" ? { ...unfold, [id]: to === "true" } : unfold });
   }
 
   // Those the room has something for
@@ -310,11 +350,12 @@ export class HouseRoomsEditor extends HTMLElement {
 
   // The fields of Home Assistant in what was just written: they get their data once there
   _fields() {
+    const info = this._infoFields();
     const room = this._inventory.rooms.find((r) => r.id === this._room);
-    if (!room) return;
+    if (!room) return this._fill({ "f-info": info });
     const own = this._own(room.id);
     this._list.querySelector("house-card-car-picker")?.setup({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(own) });
-    this._list.querySelector("house-cards-editor")?.setup({ hass: this._hass, lovelace: this._lovelace, room: room.id, cards: hcList(own.cards), t: (key, vars) => this._t(key, vars) });
+    this._list.querySelector("house-cards-editor:not([data-of])")?.setup({ hass: this._hass, lovelace: this._lovelace, room: room.id, cards: hcList(own.cards), t: (key, vars) => this._t(key, vars) });
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
       "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "character", selector: { select: { mode: "dropdown", options: [["auto", "solar_auto"], ...HC_LOOKS.map((look) => [look, `look_${look}`]), ["none", "card_none"]].map(([value, key]) => ({ value, label: this._t(key) })) } } }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, character: own.character === false ? "none" : own.character || "auto", tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
@@ -323,7 +364,12 @@ export class HouseRoomsEditor extends HTMLElement {
         { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
       ],
       "f-add": [[{ name: "add", selector: { entity: {} } }], {}],
+      "f-info": info,
     };
+    this._fill(forms);
+  }
+
+  _fill(forms) {
     for (const el of this._list.querySelectorAll("ha-form")) {
       const [schema, data] = forms[el.dataset.id];
       el.hass = this._hass;
@@ -395,6 +441,10 @@ export class HouseRoomsEditor extends HTMLElement {
   }
 
   _form(form, value) {
+    if (form === "f-info") {
+      const { wero, wifi } = hcInfoConfig(this._config);
+      return this._sendInfo({ calendars: value.calendars, lists: value.lists, wero: hcWith(hcObject(wero), { url: value.wero || undefined }), wifi: hcWith(hcObject(wifi), { ssid: value.wifi || undefined, password: value.wifi_password || undefined }) });
+    }
     const id = this._room;
     if (form === "f-add") {
       if (value.add) this._add(value.add);
@@ -448,7 +498,7 @@ export class HouseRoomsEditor extends HTMLElement {
       if (!Object.keys(config[k]).length) delete config[k];
     }
     if (!hcList(config.exclude).length) delete config.exclude;
-    for (const k of HC_ROOM_LAYOUT) if (config[k] === undefined) delete config[k];
+    for (const k of [...HC_ROOM_LAYOUT, "info"]) if (config[k] === undefined) delete config[k];
     this.dispatchEvent(new CustomEvent("rooms-changed", { detail: { config } }));
   }
 
@@ -477,6 +527,7 @@ export class HouseRoomsEditor extends HTMLElement {
   // The rows of a list in their new order: rooms, sections of the house or of the room open, entities of a family of it
   _moved(ids, kind) {
     if (kind === "room") return this._reorder(ids);
+    if (kind === "info") return this._sendInfo({ order: ids.join() === Object.keys(HC_INFO).join() ? undefined : ids });
     if (kind !== "house" && kind !== "section") {
       const entities = { ...this._config.entities };
       ids.forEach((id, i) => {

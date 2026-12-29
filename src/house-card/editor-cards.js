@@ -33,8 +33,9 @@ export class HouseCardsEditor extends HTMLElement {
     });
   }
 
-  /** `room`: whose cards they are, `t`: the texts. */
-  setup({ hass, lovelace, room, cards, t }) {
+  /** `room`: whose cards they are, `t`: the texts, `help`: the one under the title. */
+  setup({ hass, lovelace, room, cards, t, help = "ed_other_cards_help" }) {
+    this._help = help;
     if (room !== this._of) {
       this._of = room;
       this._box.open = false;
@@ -62,7 +63,7 @@ export class HouseCardsEditor extends HTMLElement {
     this._failed = failed;
     const n = this._cards.length;
     hcFill(this._box.querySelector("summary span"), `${hcEsc(this._t("ed_other_cards"))}${n ? ` <i>${n}</i>` : ""}`);
-    hcFill(this._box.querySelector("p"), hcEsc(failed ? this._t("ed_yaml_cards", { n }) : this._t("ed_other_cards_help")));
+    hcFill(this._box.querySelector("p"), hcEsc(failed ? this._t("ed_yaml_cards", { n }) : this._t(this._help)));
   }
 
   _drop() {
