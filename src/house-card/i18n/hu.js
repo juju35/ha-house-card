@@ -344,4 +344,11 @@ export default {
   lim_low: "túl alacsony",
   lim_high: "túl magas",
   lim_noise: "Zaj",
+  ed_character: "Megrajzolt szereplő",
+  look_man: "Férfi",
+  look_woman: "Nő",
+  look_boy: "Fiú",
+  look_girl: "Lány",
+  look_grandfather: "Nagypapa",
+  look_grandmother: "Nagymama",
 };

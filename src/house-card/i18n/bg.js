@@ -344,4 +344,11 @@ export default {
   lim_low: "твърде ниско",
   lim_high: "твърде високо",
   lim_noise: "Шум",
+  ed_character: "Нарисуван герой",
+  look_man: "Мъж",
+  look_woman: "Жена",
+  look_boy: "Момче",
+  look_girl: "Момиче",
+  look_grandfather: "Дядо",
+  look_grandmother: "Баба",
 };

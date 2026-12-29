@@ -344,4 +344,11 @@ export default {
   lim_low: "příliš nízké",
   lim_high: "příliš vysoké",
   lim_noise: "Hluk",
+  ed_character: "Nakreslená postava",
+  look_man: "Muž",
+  look_woman: "Žena",
+  look_boy: "Chlapec",
+  look_girl: "Dívka",
+  look_grandfather: "Dědeček",
+  look_grandmother: "Babička",
 };

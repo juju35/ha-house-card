@@ -344,4 +344,11 @@ export default {
   lim_low: "for lav",
   lim_high: "for høj",
   lim_noise: "Støj",
+  ed_character: "Tegnet person",
+  look_man: "Mand",
+  look_woman: "Kvinde",
+  look_boy: "Dreng",
+  look_girl: "Pige",
+  look_grandfather: "Bedstefar",
+  look_grandmother: "Bedstemor",
 };

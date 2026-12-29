@@ -344,4 +344,11 @@ export default {
   lim_low: "par zemu",
   lim_high: "par augstu",
   lim_noise: "Troksnis",
+  ed_character: "Uzzīmētais tēls",
+  look_man: "Vīrietis",
+  look_woman: "Sieviete",
+  look_boy: "Zēns",
+  look_girl: "Meitene",
+  look_grandfather: "Vectēvs",
+  look_grandmother: "Vecmāmiņa",
 };

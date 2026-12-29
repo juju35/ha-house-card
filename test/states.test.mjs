@@ -119,6 +119,22 @@ test("someone is drawn where there is motion, or where someone known is, as they
   assert.deepEqual(living({ look: "man" }), { kind: "motion", look: "man", ...aside });
   assert.deepEqual(living({ look: "man", character: "grandfather" }), { kind: "motion", look: "grandfather", ...aside });
   assert.equal(living({ character: false }), null, "their face alone");
+  const chosen = (character, config) => room(read(makeHass({ quiet: true }), { rooms: { living: { character } }, ...config }), "living").fx;
+  assert.deepEqual(chosen("girl"), { kind: "motion", look: "girl", ...aside }, "the one chosen for the room");
+  assert.deepEqual(chosen("girl", people), { kind: "motion", look: "girl", ...aside }, "for someone known without a look too");
+  assert.equal(chosen(false), null);
+});
+
+test("someone said away by mistake is where a sensor places them, as long as something moves there", () => {
+  const people = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }];
+  const alex = (motion) => {
+    const h = update(makeHass({ quiet: true }), { "person.alex": { state: "not_home" } });
+    h.states["binary_sensor.living_motion"] = { ...h.states["binary_sensor.living_motion"], state: motion };
+    const m = read(h, { people });
+    return [m.people[0].home, m.people[0].room, room(m, "living").fx?.look ?? null];
+  };
+  assert.deepEqual(alex("on"), [true, "living", "man"]);
+  assert.deepEqual(alex("off"), [false, null, null], "that sensor may have stayed on the last room");
 });
 
 test("the electrical panel is no door", () => {

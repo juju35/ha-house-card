@@ -729,6 +729,12 @@ live("the editor of the rooms: the kind of an entity, its window, its card; a co
       return last().rooms?.living?.tv;
     };
     const tvs = [tv(false), tv(true) ?? null];
+    const drawn = (value) => {
+      const form = at('ha-form[data-id="f-room"]');
+      form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, character: value } }, bubbles: true }));
+      return [last().rooms?.living?.character ?? null, at('ha-form[data-id="f-room"]').data.character];
+    };
+    const characters = ["girl", "none", "auto"].map(drawn);
     at('[data-tab="lights"]').click();
     at('[data-do="card"][data-family="lights"]').click();
     at('dialog [data-value="light"]').click();
@@ -744,9 +750,10 @@ live("the editor of the rooms: the kind of an entity, its window, its card; a co
     add.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { add: "light.garage" } }, bubbles: true }));
     const added = last().entities["light.garage"];
     add.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { add: "sensor.solar_power" } }, bubbles: true }));
-    return { tvs, lamp, same, cleared, fixed, lights, warned, veiled, shown: last().entities["light.living_strip"], added, strange: last().entities["sensor.solar_power"], room: last().rooms.living, labels: ed.querySelector("house-rooms-editor").shadowRoot.textContent.match(/\b(ed|op|fam|tab|lamp|fan|gear|style|card)_\w+/g) };
+    return { tvs, characters, lamp, same, cleared, fixed, lights, warned, veiled, shown: last().entities["light.living_strip"], added, strange: last().entities["sensor.solar_power"], room: last().rooms.living, labels: ed.querySelector("house-rooms-editor").shadowRoot.textContent.match(/\b(ed|op|fam|tab|lamp|fan|gear|style|card)_\w+/g) };
   }, full);
   assert.deepEqual(r.tvs, [false, null], "written only when it is not the usual one");
+  assert.deepEqual(r.characters, [["girl", "girl"], [false, "none"], [null, "auto"]], "who is drawn in the room");
   assert.equal(r.lamp, "spot");
   assert.deepEqual(r.same, { type: "custom:house-card", ...full }, "opened, applied, nothing changed");
   assert.deepEqual(r.cleared, { name: "Big" });

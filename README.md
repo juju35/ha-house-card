@@ -299,6 +299,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
 | `order` | Its rank among the rooms of its floor, from left to right |
 | `temperature`, `humidity` | The sensor to show |
+| `character` | Who is drawn there when a sensor sees motion: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`, or `false` for nobody. Not set: the one of the kind of room |
 | `tv` | A television in the drawing: `true` or `false`. Not set: the ones of Home Assistant, and one turned off in a living room without any |
 | `map_name` | The name of this room on the map of the robot, when it is another one |
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
@@ -462,7 +463,7 @@ And with the scene of the room behind each card (`card_style: scene`):
 - **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
 - **Car**: the device with an odometer and a tracker or a battery; a phone is never one. It is drawn in the first garage. **Bins**: Waste Collection Schedule, else a calendar or a date sensor named like one, shown the day before and the day itself.
 - **Views**: a view reads the sensors of its project; the security, which has none, is told from the openings, locks, detectors and cameras of your rooms, and the family from the inventory of Family Panel, its calendars and its vote; the flow of Energy Hub and the hourly means of the temperatures are asked for only while their view is open. What a room draws counts one sensor a device, without what makes, stores or meters the energy of the home.
-- **Who is there**: someone is drawn in a room where a sensor sees motion, or where someone known is, doing what is done there: a cook in the kitchen, a gardener in the garden, a child with a teddy bear in their room… Someone known looks like their `look` or their `character`. What is wrong in the room is drawn in their place.
+- **Who is there**: someone is drawn in a room where a sensor sees motion, or where someone known is, doing what is done there: a cook in the kitchen, a gardener in the garden, a child with a teddy bear in their room… Someone known looks like their `look` or their `character`. A motion sensor does not say who moves, and the card never guesses it from who is home: choose who is drawn in a room with its `character`. Someone said away by mistake is still shown where their `room` places them, as long as something moves there. What is wrong in the room is drawn in their place.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `opening: garage`.
 - **Attic**: under the open roof of the juju35 house, on the top floor of the others. A basement is dug under the houses that have one: under a modern house, an apartment or a mobile home, it is the lowest level.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.

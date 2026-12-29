@@ -344,4 +344,11 @@ export default {
   lim_low: "πολύ χαμηλό",
   lim_high: "πολύ υψηλό",
   lim_noise: "Θόρυβος",
+  ed_character: "Σχεδιασμένος χαρακτήρας",
+  look_man: "Άνδρας",
+  look_woman: "Γυναίκα",
+  look_boy: "Αγόρι",
+  look_girl: "Κορίτσι",
+  look_grandfather: "Παππούς",
+  look_grandmother: "Γιαγιά",
 };

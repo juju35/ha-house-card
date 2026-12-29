@@ -344,4 +344,11 @@ export default {
   lim_low: "prenisko",
   lim_high: "previsoko",
   lim_noise: "Buka",
+  ed_character: "Nacrtani lik",
+  look_man: "Muškarac",
+  look_woman: "Žena",
+  look_boy: "Dečak",
+  look_girl: "Devojčica",
+  look_grandfather: "Deda",
+  look_grandmother: "Baka",
 };
