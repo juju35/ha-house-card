@@ -9,6 +9,16 @@
 - **Someone in the rooms**: where there is motion or someone known, a character does what is done there, one for each of the 28 kinds of rooms: a cook in the kitchen, a mechanic in the garage, a child with a teddy bear in their room. Someone known looks like their `look`, or their `character`; for the others, the visual editor sets who is drawn in each room.
 - **Someone said away by mistake** by their phone is still shown in the room where a sensor places them, as long as something moves there.
 
+### Fixes
+
+- **An open room no longer moves the page**: with another tab, or a device added to the room, its height is held while its cards change, and those that stay are kept instead of being made again.
+- **In Safari, a line that comes above what you read** in the card no longer pushes it down, as was already the case under the card.
+- **On a phone, Replay** opens on the house, with its slider on the screen.
+- **A washing machine that rests between two phases** is no longer said to be finished when an area or a device changes in Home Assistant at that moment.
+- **On a wall tablet**: the house takes the new size of the screen when it goes full screen or is turned, and a card left alone since the day is dimmed when the night falls.
+- **The mini card**: folded during a replay, it is back on the house of now; its full screen button works.
+- **The visual editor**: the list of the devices without a room stays open while you settle them, and the search of the drawings starts empty.
+
 ## 1.8.1 - 2026-12-29
 
 ### Fixes

@@ -31,12 +31,20 @@ export class HouseMiniCard extends HouseCard {
     this._kind = open ? "full" : "mini";
     this._open = null;
     this._view = null;
+    this._leaving = false;
+    this._replay?.play(false);
+    this._replay = null;
     this._feeds?.follow(null);
     this._mounted = "";
-    this._cards = null;
+    this._roomOf = null;
+    this._slots = new Map();
     this._roomCard = null;
+    this._watchTablet();
     document[open ? "addEventListener" : "removeEventListener"]("click", this._outside);
     this._render();
+    if (open) return;
+    this.classList.remove("spread");
+    this.style.removeProperty("--spread");
   }
 
   _parts() {
@@ -45,7 +53,10 @@ export class HouseMiniCard extends HouseCard {
   }
 
   _act(act, data) {
-    if (act === "fold") return this._unfold(this._kind === "mini");
+    if (act === "fold") {
+      if (this._tablet?.spread) this._tablet.spreadOut(false);
+      return this._unfold(this._kind === "mini");
+    }
     return super._act(act, data);
   }
 

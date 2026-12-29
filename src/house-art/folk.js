@@ -62,8 +62,8 @@ const HF_LOOKS = {
 const HF_SKIRTS = new Set(["woman", "girl", "grandmother"]);
 
 const hfDressed = (role, look) => {
+  if (!Object.hasOwn(HF_LOOKS, look ?? "")) return role;
   const own = HF_LOOKS[look];
-  if (!own) return role;
   const { style, beard, kind, dress, ...rest } = role;
   return {
     ...rest,

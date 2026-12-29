@@ -47,6 +47,8 @@ const HC_SLIP = 10;
 const HC_FOLD = 3;
 // The machines to empty: known by the page, whatever the card or its view
 const HC_DONE = new Map();
+// How long the height of an open room is held while its cards are changed
+const HC_SETTLE = 600;
 const HC_UNDER = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press", automation: "trigger" };
 // Setting `hidden` writes the attribute again even when nothing changes
 const hcHide = (el, hidden) => {
@@ -56,6 +58,10 @@ const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
 export class HouseCard extends HTMLElement {
   _spared = new Set();
+  // The cards of the open room: `{ node, card }`, by their config
+  _slots = new Map();
+  // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
+  _levels = new Map();
 
   static i18n = HC_I18N;
   static tag = "house-card";
@@ -103,6 +109,8 @@ export class HouseCard extends HTMLElement {
     }
     const what = hcChanged(this._inventory, before.states, h.states, this._view);
     if (what === "inventory") this._inventory = null;
+    // Left alone on the wall, it dims when the night falls
+    if (this._resting && before.states["sun.sun"]?.state !== h.states["sun.sun"]?.state) return true;
     return !!what || before.locale !== h.locale || before.language !== h.language || before.themes !== h.themes || before.formatEntityState !== h.formatEntityState;
   }
 
@@ -126,7 +134,12 @@ export class HouseCard extends HTMLElement {
       }
       // The link to a project: another tab when the visitor asks for it
       if (el.dataset.act === "goto") return this._goto(ev, el.getAttribute("href"));
-      this._act(el.dataset.act, el.dataset);
+      this._acting = true;
+      try {
+        this._act(el.dataset.act, el.dataset);
+      } finally {
+        this._acting = false;
+      }
     });
     root.addEventListener("pointerdown", (ev) => this._press(ev));
     for (const type of ["pointerup", "pointercancel", "pointermove"]) root.addEventListener(type, (ev) => this._release(ev));
@@ -164,6 +177,7 @@ export class HouseCard extends HTMLElement {
     this._view = null;
     this._leaving = false;
     clearTimeout(this._holding);
+    this._unpress();
     this._replay?.play(false);
     this._replay = null;
     this._tablet?.stop();
@@ -177,7 +191,8 @@ export class HouseCard extends HTMLElement {
     this._wide = wide;
     this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
     this._short = this._tooTall(width);
-    if (was === [this._wide, this._broad, this._short].join()) return;
+    // Over the whole screen, the house is as wide as the height of the screen lets it be
+    if (was === [this._wide, this._broad, this._short].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
     requestAnimationFrame(() => this.isConnected && this._render());
   }
@@ -250,6 +265,7 @@ export class HouseCard extends HTMLElement {
     if (!this._inventory) {
       this._inventory = hcInventory(h, this._config);
       this._inventory.done = HC_DONE;
+      this._inventory.levels = this._levels;
       this._inventory.swept = this._inventory.rooms.some((r) => r.robots.some((id) => id.startsWith("vacuum.")));
       this._shown = null;
       this._layouts = {};
@@ -278,12 +294,16 @@ export class HouseCard extends HTMLElement {
     this._model.folds = [this._unfoldedLists, [...this._spared]];
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
     this._model.detail = this._open ? this._detail(t) : null;
+    const sun = h.states["sun.sun"];
+    this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
     const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._short, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
     if (shown !== this._shown) {
       this._shown = shown;
-      this._skeleton();
-      this._draw();
+      this._still(() => {
+        this._skeleton();
+        this._draw();
+      });
     }
     this._clock();
   }
@@ -320,6 +340,9 @@ export class HouseCard extends HTMLElement {
     const m = this._model;
     const c = this._config;
     const el = this._el;
+    const room = this._open && m.rooms.find((r) => r.id === this._open);
+    const cards = this._wanted(room);
+    this._hold(room, cards.key);
     this._classes([this._open && "roomed", m.view && "viewed", m.leaving && "leaves", this._replay && "past"].filter(Boolean).join(" "));
     const bar = hcViewBar(Object.keys(this._inventory.views.found || {}), this._view ?? "home", { counts: m.counts, t: (key) => this._t(key) });
     hcFill(el.views, bar);
@@ -335,21 +358,23 @@ export class HouseCard extends HTMLElement {
     hcHide(el.people, !m.people.length || (!!m.leaving && !this._wide));
     hcFill(el.actions, c.show_actions === false ? "" : this._actions(m));
     hcHide(el.actions, c.show_actions === false || !!m.leaving || !!this._replay);
-    const room = this._open && m.rooms.find((r) => r.id === this._open);
-    this._steady(el.lists, room || (c.show_lists === false && !m.view && !m.leaving) ? "" : this._lists(m));
+    hcFill(el.lists, room || (c.show_lists === false && !m.view && !m.leaving) ? "" : this._lists(m));
     hcFill(el.about, room ? this._about(m, room) : "");
     hcFill(el.lines, room ? this._lines(m.detail) : "");
     hcHide(el.sheet, !room);
-    this._mount(room);
+    this._mount(room, cards);
   }
 
-  // A line of the lists comes or goes while the page is read under the card: what is read must not move. Browsers hold it
-  // themselves (overflow-anchor), but not every Safari: there the page is moved by as much, when the card is above it.
-  _steady(el, html) {
-    if (HouseCard.anchored || el.hcHtml === html || this.getBoundingClientRect().bottom > 0) return hcFill(el, html);
-    const before = this.offsetHeight;
-    hcFill(el, html);
-    const moved = this.offsetHeight - before;
+  // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
+  // (overflow-anchor), but not every Safari: there the page is moved by as much. What a press changes is left as it falls.
+  _still(draw) {
+    if (HouseCard.anchored || this._acting || !this._el || !(this.getBoundingClientRect().top < 0)) return draw();
+    const seen = [...this.shadowRoot.querySelectorAll(".views, .person, .action, .list, .row, .tabs, .extra")].map((el) => [el, el.getBoundingClientRect()]);
+    const [el] = seen.find(([, box]) => box.height && box.top >= 0) || [];
+    const at = () => (el ? el.getBoundingClientRect().top : this.getBoundingClientRect().bottom);
+    const before = at();
+    draw();
+    const moved = !el || (el.isConnected && el.offsetHeight) ? at() - before : 0;
     if (moved) window.scrollBy(0, moved);
   }
 
@@ -550,69 +575,103 @@ export class HouseCard extends HTMLElement {
   }
 
   // The cards of the open room: the Room card without its header, or the mini cards of the tab, then those of the config
-  // (`rooms.<area>.cards`). Made when the room opens, kept while it stays open, dropped with it: a closed room costs nothing.
-  _mount(room) {
-    const own = room && (this._config.rooms?.[room.id] || {});
+  // (`rooms.<area>.cards`).
+  _wanted(room) {
+    if (!room) return { key: "", configs: [] };
+    const own = this._config.rooms?.[room.id] || {};
     const { detail } = this._model;
-    const known = room && !detail;
-    const configs = room ? [...(detail?.cards || []), ...(known ? [{ show_environment: false, illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) }] : []), ...hcList(own.cards)] : [];
-    const key = room ? JSON.stringify([room.id, configs]) : "";
+    const known = detail ? null : { show_environment: false, illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
+    const configs = [...(detail?.cards || []), ...hcList(own.cards)];
+    return { key: JSON.stringify([room.id, known, configs]), known, configs };
+  }
+
+  // Emptied, then filled a moment later, an open room would be shorter in between and the page would move up: its height is held
+  _hold(room, key) {
+    const { sheet } = this._el;
+    if (room && this._roomOf === room.id && key === this._mounted) return;
+    clearTimeout(this._settling);
+    const held = room && this._roomOf === room.id ? `${sheet.offsetHeight}px` : "";
+    if (sheet.style.minHeight !== held) sheet.style.minHeight = held;
+    if (held) this._settling = setTimeout(() => sheet.style.removeProperty("min-height"), HC_SETTLE);
+  }
+
+  // Made when the room opens, kept while it stays open, each as long as its config is the same, dropped with the room: a
+  // closed room costs nothing.
+  _mount(room, { key, known, configs }) {
     if (key === (this._mounted ?? "")) return;
     this._mounted = key;
-    this._cards = [];
+    const before = room && this._roomOf === room.id ? this._slots : new Map();
+    this._roomOf = room?.id ?? null;
+    this._slots = new Map();
     this._roomCard = null;
     clearTimeout(this._late);
     this._late = null;
-    this._el.cards.replaceChildren();
-    configs.forEach((config, i) => {
-      if (known && i === 0) {
-        const el = document.createElement("room-card");
-        try {
-          el.setConfig(config);
-          this._roomIds = this._idsOf(room.id, config);
-          this._roomCard = el;
-          this._keep(el);
-        } catch (err) {
-          // A wrong option in `rooms.<area>.card`: the rest of the room still shows
-          console.error("ha-house-card: the Room card refused its options:", err.message);
-        }
-        return;
-      }
-      const slot = document.createElement("div");
-      slot.className = "extra";
-      this._el.cards.appendChild(slot);
-      Promise.resolve(window.loadCardHelpers?.()).then((helpers) => {
-        // The room was closed, or another opened, meanwhile
-        if (!helpers || this._mounted !== key) return;
-        // A card whose code comes late asks to be made again
-        const make = () => {
-          const el = helpers.createCardElement(config);
-          el.addEventListener("ll-rebuild", (ev) => {
-            ev.stopPropagation();
-            if (this._mounted !== key) return;
-            this._cards = this._cards.filter((c) => c !== el);
-            slot.replaceChildren();
-            make();
-          }, { once: true });
-          this._keep(el, slot);
-        };
-        make();
-      }).catch((err) => console.error("ha-house-card: a card of the room failed:", err.message));
+    const keep = (config, make) => {
+      let id = JSON.stringify(config);
+      // The same card written twice
+      while (this._slots.has(id)) id += " ";
+      const slot = before.get(id) ?? make(config);
+      if (slot) this._slots.set(id, slot);
+      return slot;
+    };
+    if (known) this._roomCard = keep(known, (config) => this._makeRoomCard(room, config))?.card ?? null;
+    for (const config of configs) keep(config, (c) => this._makeCard(c));
+    const nodes = [...this._slots.values()].map((s) => s.node);
+    const { cards } = this._el;
+    for (const node of [...cards.childNodes]) if (!nodes.includes(node)) node.remove();
+    // A card that stays is not taken out of the page
+    nodes.forEach((node, i) => {
+      if (cards.childNodes[i] !== node) cards.insertBefore(node, cards.childNodes[i] ?? null);
     });
   }
 
-  _keep(el, slot = this._el.cards) {
+  _makeRoomCard(room, config) {
+    const el = document.createElement("room-card");
+    try {
+      el.setConfig(config);
+    } catch (err) {
+      // A wrong option in `rooms.<area>.card`: the rest of the room still shows
+      console.error("ha-house-card: the Room card refused its options:", err.message);
+      return null;
+    }
+    this._roomIds = this._idsOf(room.id, config);
     el.hass = this._hass;
-    this._cards.push(el);
-    slot.appendChild(el);
+    return { node: el, card: el };
+  }
+
+  _makeCard(config) {
+    const node = document.createElement("div");
+    node.className = "extra";
+    const slot = { node, card: null };
+    // The room was closed, or the card left it, meanwhile
+    const gone = () => ![...this._slots.values()].includes(slot);
+    Promise.resolve(window.loadCardHelpers?.()).then((helpers) => {
+      if (!helpers || gone()) return;
+      // A card whose code comes late asks to be made again
+      const make = () => {
+        const el = helpers.createCardElement(config);
+        el.addEventListener("ll-rebuild", (ev) => {
+          ev.stopPropagation();
+          if (gone()) return;
+          slot.card = null;
+          node.replaceChildren();
+          make();
+        }, { once: true });
+        el.hass = this._hass;
+        slot.card = el;
+        node.appendChild(el);
+      };
+      make();
+    }).catch((err) => console.error("ha-house-card: a card of the room failed:", err.message));
+    return slot;
   }
 
   // The cards of the config get every update, as from a dashboard. The Room card, which looks through its whole room each
   // time, gets at once what changes in its room, and the rest of the house once a second at most.
   _follow(before) {
-    if (!this._cards?.length) return;
+    if (!this._slots.size) return;
     const h = this._hass;
-    for (const el of this._cards) if (el !== this._roomCard) el.hass = h;
+    for (const { card } of this._slots.values()) if (card && card !== this._roomCard) card.hass = h;
     if (!this._roomCard) return;
     const same = before && Object.keys(h).every((k) => k === "states" || h[k] === before[k]);
     if (same && this._roomIds.every((id) => h.states[id] === before.states[id])) {
@@ -654,6 +713,14 @@ export class HouseCard extends HTMLElement {
     this._view = null;
     this._replay = new HcReplay(this._hass, this._inventory, Date.now(), () => this.isConnected && this._replay && this._render());
     this._show(null);
+    // On a phone the button is far under the house, which is what is looked at, with the slider under it
+    this._toTop();
+    this._el.bar.scrollIntoView({ block: "nearest" });
+  }
+
+  // On a phone, when the top of the card is above the screen, it is brought back. Only on a press: an update never moves the page.
+  _toTop() {
+    if (!this._wide && this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
   }
 
   // ── A long press ──
@@ -693,10 +760,10 @@ export class HouseCard extends HTMLElement {
     if (!this._config?.tablet || this._kind === "mini") {
       this._tablet?.stop();
       this._tablet = null;
-      this._dim = false;
+      this._resting = false;
       return;
     }
-    this._tablet ||= new HcTablet(this, () => this._rest());
+    this._tablet ||= new HcTablet(this, (left) => this._rest(left));
     if (this.isConnected) this._tablet.start();
   }
 
@@ -715,11 +782,12 @@ export class HouseCard extends HTMLElement {
   }
 
   // Left alone: back on the house, dimmed by night
-  _rest() {
+  _rest(left = true) {
+    this._resting = left;
+    if (!left) return;
     this._leaving = false;
     this._replay?.play(false);
     this._replay = null;
-    this._dim = this._spread && (this._hass?.states["sun.sun"]?.state === "below_horizon" || (!this._hass?.states["sun.sun"] && this._dark));
     if (this._view || this._open) this._turn(null);
     else this._render();
   }
@@ -768,7 +836,7 @@ export class HouseCard extends HTMLElement {
         this._tablet.spreadOut(!this._tablet.spread);
         return this._render();
       case "wake":
-        this._dim = false;
+        this._resting = false;
         return this._render();
       case "room": {
         // The past is looked at: its rooms do not open
@@ -828,12 +896,11 @@ export class HouseCard extends HTMLElement {
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
 
-  // On a phone the room takes the place of the house: when the top of the card is above the screen, it is brought back,
-  // or the room would open on its middle. Only then, and only on a press: an update never moves the page.
+  // On a phone the room takes the place of the house, and would open on its middle.
   _go(id) {
     const left = this._open;
     this._show(id);
-    if (!this._wide && this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
+    this._toTop();
     // The focus goes in the room, then back to it
     const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
     to?.focus({ preventScroll: true });

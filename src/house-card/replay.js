@@ -56,11 +56,14 @@ export class HcReplay {
     const states = {};
     for (const [id, list] of this._past) {
       const now = hass.states[id];
-      let last = null;
-      for (const e of list) {
-        if (e.at > at) break;
-        last = e;
+      // The last one before this moment, by halves: a plug that measures writes thousands of them a day
+      let [low, high] = [0, list.length];
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (list[middle].at > at) high = middle;
+        else low = middle + 1;
       }
+      const last = list[low - 1];
       if (!last || !now) continue;
       states[id] = { ...now, state: last.s, attributes: this._attributes(id, now, last.s), last_changed: new Date(last.at).toISOString(), last_updated: new Date(last.at).toISOString() };
     }

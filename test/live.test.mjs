@@ -221,7 +221,7 @@ live("a room opens with the Room card, made once and kept while the house goes o
     const seen = await end();
     const same = kid === $("room-card");
     $(".back").click();
-    return { made: window.made, updates: kid.updates, config: kid.config, same, nodes: seen.nodes, gone: !$("room-card"), kept: card()._cards.length };
+    return { made: window.made, updates: kid.updates, config: kid.config, same, nodes: seen.nodes, gone: !$("room-card"), kept: card()._slots.size };
   });
   assert.deepEqual([r.made, r.updates, r.same, r.nodes, r.gone, r.kept], [1, 1, true, 0, true, 0]);
   assert.equal(r.config.embedded, true);
@@ -953,7 +953,7 @@ live("a hallway with lights and the electrical panel opens on tabs, as the livin
     $('.room[data-id="hallway"]').click();
     await frame();
     await frame();
-    return { room: !!$("room-card"), tabs: [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.dataset.id), kind: card()._cards[0]?.config?.opening_type };
+    return { room: !!$("room-card"), tabs: [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.dataset.id), kind: [...card()._slots.values()][0]?.card.config?.opening_type };
   });
   assert.deepEqual([r.room, r.tabs], [false, ["openings", "lights"]]);
 });
@@ -1240,4 +1240,172 @@ live("the editor: a device without a room gets one, the limits typed are written
     return [data.lim_pm25_warn, data.lim_pm25_alert, sent.map((c) => c.entities ?? c.thresholds ?? null)];
   });
   assert.deepEqual(r, [20, 40, [{ "light.desk": { room: "kids" } }, { pm25: [5, 10, 20, 40], co2: [1800, 2700] }, null]]);
+});
+
+// ── What the card must not lose, nor move ──
+live("an area renamed while a machine rests between two phases: it is not said to be over", { hass: makeHass({ rich: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const plug = { attributes: { device_class: "power", unit_of_measurement: "W", friendly_name: "Washing machine power" } };
+    const h = card().hass;
+    card().hass = { ...h, entities: { ...h.entities, "sensor.wm_power": { entity_id: "sensor.wm_power", area_id: "kitchen", device_id: "wm" } }, devices: { ...h.devices, wm: { id: "wm", name: "Washing machine" } }, states: { ...h.states, "sensor.wm_power": { entity_id: "sensor.wm_power", state: "400", last_changed: h.states["person.alex"].last_changed, ...plug } } };
+    const now = Date.now;
+    const from = now();
+    Date.now = () => from + 1200000;
+    set({ "sensor.wm_power": { state: "401" } });
+    Date.now = () => from + 1260000;
+    set({ "sensor.wm_power": { state: "1" } });
+    const over = () => [...card().shadowRoot.querySelectorAll('[data-id="see"] .row')].some((el) => el.dataset.id === "sensor.wm_power");
+    const before = over();
+    set({}, { entities: { ...card().hass.entities } });
+    const after = over();
+    Date.now = now;
+    return { before, after };
+  });
+  assert.deepEqual(r, { before: false, after: false });
+});
+
+live("the wall tablet follows the height of the screen, and dims when the night falls on it", { width: 1240, height: 800, config: { tablet: true } }, async (page) => {
+  await page.evaluate(() => {
+    document.documentElement.requestFullscreen = async () => {};
+    $('[data-act="spread"]').click();
+  });
+  const wide = () => page.evaluate(() => Number.parseInt(card().style.getPropertyValue("--spread"), 10));
+  const before = await wide();
+  await page.setViewportSize({ width: 1272, height: 900 });
+  await page.waitForTimeout(100);
+  assert.ok((await wide()) > before, "a taller screen, a wider house");
+  const dims = await page.evaluate(async () => {
+    const out = [];
+    set({ "sun.sun": { state: "above_horizon" } });
+    card()._tablet._rest();
+    out.push($(".dim").hidden);
+    set({ "sun.sun": { state: "below_horizon" } });
+    out.push($(".dim").hidden);
+    set({ "sun.sun": { state: "above_horizon" } });
+    out.push($(".dim").hidden);
+    set({ "sun.sun": { state: "below_horizon" } });
+    $(".dim").click();
+    set({ "light.living": { state: "on" } });
+    out.push($(".dim").hidden);
+    return out;
+  });
+  assert.deepEqual(dims, [true, false, true, true]);
+});
+
+live("the mini card folds on the house of now, and has its full screen once unfolded", { tag: "house-mini-card", setup: FEEDS, width: 1240, height: 800, config: { tablet: true } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    document.documentElement.requestFullscreen = async () => {};
+    const el = card();
+    const fold = () => $(".fold").click();
+    fold();
+    $('[data-act="replay"]').click();
+    await new Promise((done) => setTimeout(done, 80));
+    $('[data-act="play"]').click();
+    fold();
+    const out = [!!el._replay, $(".mini") !== null];
+    fold();
+    $('[data-act="leaving"]').click();
+    fold();
+    fold();
+    out.push(!!$('[data-id="leaving"].list'));
+    $('[data-act="spread"]').click();
+    out.push(el.classList.contains("spread"));
+    fold();
+    out.push(el.classList.contains("spread"));
+    return out;
+  });
+  assert.deepEqual(r, [false, true, false, true, false]);
+});
+
+live("the editor: the devices without a room stay open while they are settled, the search starts empty", { setup: EDITOR }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const lamp = (id) => ({ entity_id: id, state: "off", attributes: { friendly_name: id } });
+    card().hass = { ...h, states: { ...h.states, "light.a1": lamp("light.a1"), "light.b1": lamp("light.b1") }, entities: { ...h.entities, "light.a1": { entity_id: "light.a1" }, "light.b1": { entity_id: "light.b1" } } };
+    edit({});
+    at(".strays").open = true;
+    const select = at('select[data-stray="light.a1"]');
+    select.value = "kids";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    await frame();
+    const open = at(".strays").open;
+    at('[data-do="drawing"][data-room="kids"]').click();
+    const search = at(".search");
+    search.value = "garage";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    const few = all(".tile:not([hidden])").length;
+    at('dialog [data-do="close"]').click();
+    at('[data-do="drawing"][data-room="kids"]').click();
+    return { open, few, value: at(".search").value, tiles: all(".tile:not([hidden])").length > few };
+  });
+  assert.deepEqual(r, { open: true, few: 1, value: "", tiles: true });
+});
+
+// Cards that draw a moment after they are made, as those of Home Assistant
+const SLOW = (...names) => `${names.map((n) => `customElements.define("${n}-overview-card", class extends HTMLElement { static get takesEntities() { return true; } setConfig(c) { this.config = c; window.made = (window.made || 0) + 1; this.style.display = "block"; setTimeout(() => { this.style.height = "900px"; }, 60); } set hass(h) {} });`).join("")}
+window.loadCardHelpers = async () => { await new Promise((r) => setTimeout(r, 30)); return { createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } }; };`;
+live("another tab, or an entity more in the room: the page stays where it is, the other cards are kept", { setup: SLOW("light", "cover", "opening", "media"), hass: makeHass({ rich: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+    $('.room[data-id="living"]').click();
+    await wait(300);
+    $('.tab[data-id="openings"]').click();
+    await wait(300);
+    const tops = [];
+    const follow = async () => {
+      for (let i = 0; i < 12; i++) {
+        tops.push(Math.round(scrollY));
+        await new Promise(requestAnimationFrame);
+        await wait(15);
+      }
+    };
+    scrollTo(0, 500);
+    await wait(30);
+    const at = Math.round(scrollY);
+    const kept = $(".cards opening-overview-card");
+    const h = card().hass;
+    const more = { "cover.more": { entity_id: "cover.more", state: "open", attributes: { device_class: "shutter", friendly_name: "More" } } };
+    card().hass = { ...h, states: { ...h.states, ...more }, entities: { ...h.entities, "cover.more": { entity_id: "cover.more", area_id: "living" } } };
+    await follow();
+    const same = $(".cards opening-overview-card") === kept;
+    $('.tab[data-id="lights"]').click();
+    await follow();
+    await wait(700);
+    return { at, tops: [...new Set(tops)], same, left: $(".sheet").style.minHeight };
+  });
+  assert.equal(r.at, 500);
+  assert.deepEqual(r.tops, [500]);
+  assert.equal(r.same, true);
+  assert.equal(r.left, "");
+});
+
+live("a line that comes above what is read, inside the card, does not move it, in a browser that does not hold it", { hass: makeHass({ trouble: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    document.body.append(Object.assign(document.createElement("div"), { style: "height:3000px" }));
+    Object.getPrototypeOf(customElements.get("house-card")).anchored = false;
+    const line = $('[data-id="running"]');
+    scrollTo(0, scrollY + line.getBoundingClientRect().top - 40);
+    await frame();
+    const before = Math.round(line.getBoundingClientRect().top);
+    const height = card().offsetHeight;
+    const h = card().hass;
+    card().hass = { ...h, states: { ...h.states, "binary_sensor.leak9": { entity_id: "binary_sensor.leak9", state: "on", last_changed: h.states["person.alex"].last_changed, attributes: { device_class: "moisture", friendly_name: "Leak" } } }, entities: { ...h.entities, "binary_sensor.leak9": { entity_id: "binary_sensor.leak9", area_id: "kitchen" } } };
+    await frame();
+    return { grew: card().offsetHeight > height, moved: Math.round($('[data-id="running"]').getBoundingClientRect().top) - before };
+  });
+  assert.deepEqual(r, { grew: true, moved: 0 });
+});
+
+live("on a phone the day again opens on the house, its slider in the screen", { setup: FEEDS, hass: makeHass({ trouble: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const button = $('[data-act="replay"]');
+    button.scrollIntoView({ block: "center" });
+    await frame();
+    const above = $(".scene").getBoundingClientRect().bottom < innerHeight / 2;
+    button.click();
+    await frame();
+    const bar = $(".bar").getBoundingClientRect();
+    return { above, slider: bar.top >= 0 && bar.bottom <= innerHeight, house: $(".scene").getBoundingClientRect().bottom > innerHeight / 2 };
+  });
+  assert.deepEqual(r, { above: true, slider: true, house: true });
 });
