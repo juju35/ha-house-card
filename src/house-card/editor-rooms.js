@@ -7,7 +7,7 @@ import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
 import { HC_EDITOR_STYLES } from "./editor-styles.js";
-import { HC_GROUPED, HC_OPEN_FIRST, HC_SECTION_ICONS, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcOpenSections, hcPlugPictures, hcSameSections, hcSectionName, hcSectionOrder } from "./families.js";
+import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF, HC_TABS, hcCan, hcCardName, hcCardOrder, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcPlugPictures, hcUnfold } from "./families.js";
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
@@ -60,7 +60,11 @@ export class HouseRoomsEditor extends HTMLElement {
       else if (ev.target === this._window) this._window.close();
     });
     root.addEventListener("input", (ev) => ev.target.matches(".search") && this._search(ev.target.value));
-    root.addEventListener("change", (ev) => ev.target.dataset.stray && this._settle(ev.target.dataset.stray, ev.target.value));
+    root.addEventListener("change", (ev) => {
+      const { stray, unfold, room } = ev.target.dataset;
+      if (stray) this._settle(stray, ev.target.value);
+      if (unfold) this._unfold(room, unfold, ev.target.value);
+    });
     root.addEventListener("value-changed", (ev) => {
       ev.stopPropagation();
       this._form(ev.target.dataset.id, ev.detail.value);
@@ -174,28 +178,29 @@ export class HouseRoomsEditor extends HTMLElement {
     this._fields();
   }
 
-  // The sections of an open room: their order, and those unfolded from the start. For the house, or for a room (`id`)
-  _sections(ids, id) {
-    const open = hcOpenSections(this._config, id) ?? HC_OPEN_FIRST;
+  // The cards of an open room: their order, and how each is as the room opens. For the house, or for a room (`id`)
+  _roomCards(ids, id) {
     const rows = ids.map((x) => {
-      const name = this._t(hcSectionName(x));
-      const box = x === "cards" ? "" : `<label class="check"><span>${hcEsc(this._t("ed_unfolded"))}</span><input type="checkbox" data-do="unfold" data-value="${x}"${id ? ` data-room="${hcEsc(id)}"` : ""} aria-label="${hcEsc(`${name}: ${this._t("ed_unfolded")}`)}"${open.includes(x) ? " checked" : ""}></label>`;
-      return `<div class="entity" data-drag="${id ? "section" : "house"}" data-id="${x}">${this._grip(name)}<span class="ball">${hcIco(HC_SECTION_ICONS[x])}</span><div class="words"><b>${hcEsc(name)}</b></div>${box}</div>`;
+      const name = this._t(hcCardName(x));
+      const now = String(hcUnfold(this._config, id, x));
+      const options = [["auto", "solar_auto"], ["true", "ed_unfolded"], ["false", "ed_folded"]].map(([v, key]) => `<option value="${v}"${v === now ? " selected" : ""}>${hcEsc(this._t(key))}</option>`).join("");
+      const box = x === "cards" ? "" : `<select data-unfold="${x}"${id ? ` data-room="${hcEsc(id)}"` : ""} aria-label="${hcEsc(name)}">${options}</select>`;
+      return `<div class="entity" data-drag="${id ? "section" : "house"}" data-id="${x}">${this._grip(name)}<span class="ball">${hcIco(HC_CARD_ICONS[x])}</span><div class="words"><b>${hcEsc(name)}</b></div>${box}</div>`;
     });
     return `<div class="group" data-id="g-sections">${rows.join("")}</div>`;
   }
 
   _sectionsBox() {
-    return `<details class="box sections" data-id="sections"${this._list.querySelector(".sections")?.open ? " open" : ""}><summary>${hcIco("mdi:format-list-bulleted")}<span>${hcEsc(this._t("ed_sections"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_sections_help"))}</p>${this._sections(hcSectionOrder(this._config))}</details>`;
+    return `<details class="box sections" data-id="sections"${this._list.querySelector(".sections")?.open ? " open" : ""}><summary>${hcIco("mdi:format-list-bulleted")}<span>${hcEsc(this._t("ed_sections"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_sections_help"))}</p>${this._roomCards(hcCardOrder(this._config))}</details>`;
   }
 
   // Those the room has something for
   _roomSections(room) {
-    const ids = hcSectionOrder(this._config, room.id).filter((x) => (x === "cards" ? hcList(this._own(room.id).cards).length : HC_TABS[x].some((family) => hcFamily(this._hass, this._inventory, room, family).length)));
+    const ids = hcCardOrder(this._config, room.id).filter((x) => (x === "cards" ? hcList(this._own(room.id).cards).length : hcFamily(this._hass, this._inventory, room, HC_CARD_FAMILY[x]).length));
     if (!ids.length) return "";
     const own = this._own(room.id);
-    const back = own.open_sections != null || own.section_order != null ? `<button class="text" data-id="unsection" data-do="unsection">${hcIco("mdi:restore")}${hcEsc(this._t("ed_like_house"))}</button>` : "";
-    return `<h4 data-id="h-sections">${hcEsc(this._t("ed_sections"))}</h4>${this._sections(ids, room.id)}${back}`;
+    const back = HC_ROOM_LAYOUT.some((k) => own[k] != null) ? `<button class="text" data-id="unsection" data-do="unsection">${hcIco("mdi:restore")}${hcEsc(this._t("ed_like_house"))}</button>` : "";
+    return `<h4 data-id="h-sections">${hcEsc(this._t("ed_sections"))}</h4>${this._roomCards(ids, room.id)}${back}`;
   }
 
   _grip(name) {
@@ -361,10 +366,8 @@ export class HouseRoomsEditor extends HTMLElement {
         return this._send({ entities: this._entity(entity, { hidden: true }) });
       case "unveil":
         return this._send({ entities: this._entity(entity, { hidden: undefined }) });
-      case "unfold":
-        return this._unfold(room, value, el.checked);
       case "unsection":
-        return this._send({ rooms: this._rooms(id, { open_sections: undefined, section_order: undefined }) });
+        return this._send({ rooms: this._rooms(id, Object.fromEntries(HC_ROOM_LAYOUT.map((k) => [k, undefined]))) });
       case "drawing":
         return this._drawings(id, el);
       case "kind":
@@ -445,7 +448,7 @@ export class HouseRoomsEditor extends HTMLElement {
       if (!Object.keys(config[k]).length) delete config[k];
     }
     if (!hcList(config.exclude).length) delete config.exclude;
-    for (const k of ["section_order", "open_sections"]) if (config[k] === undefined) delete config[k];
+    for (const k of HC_ROOM_LAYOUT) if (config[k] === undefined) delete config[k];
     this.dispatchEvent(new CustomEvent("rooms-changed", { detail: { config } }));
   }
 
@@ -484,20 +487,23 @@ export class HouseRoomsEditor extends HTMLElement {
     const room = kind === "section" ? this._room : undefined;
     // Those the room does not show keep their place
     const left = [...ids];
-    this._setSections(room, { section_order: hcSectionOrder(this._config, room).map((id) => (ids.includes(id) ? left.shift() : id)) });
+    this._layOut(room, { card_order: hcCardOrder(this._config, room).map((id) => (ids.includes(id) ? left.shift() : id)) });
   }
 
-  _unfold(room, section, on) {
-    const open = hcOpenSections(this._config, room) ?? HC_OPEN_FIRST;
-    this._setSections(room, { open_sections: on ? [...open, section] : open.filter((id) => id !== section) });
+  _unfold(room, id, to) {
+    const now = Object.fromEntries(Object.keys(HC_CARD_FAMILY).map((x) => [x, hcUnfold(this._config, room, x)]));
+    this._layOut(room, { unfold: { ...now, [id]: to === "auto" ? to : to === "true" } });
   }
 
-  // Only what differs is written: from the house for a room, from the card for the house
-  _setSections(room, { section_order: order, open_sections: open }) {
+  // Only what differs is written: from the house for a room, from the card for the house. The names of before 1.12 go
+  _layOut(room, { card_order: order = hcCardOrder(this._config, room), unfold = Object.fromEntries(Object.keys(HC_CARD_FAMILY).map((x) => [x, hcUnfold(this._config, room, x)])) }) {
     const above = room ? this._config : {};
+    const own = Object.entries(unfold).filter(([x, v]) => v !== hcUnfold(above, undefined, x));
     const next = {
-      ...(order && { section_order: order.join() === hcSectionOrder(above).join() ? undefined : order }),
-      ...(open && { open_sections: hcSameSections(open, hcOpenSections(above) ?? HC_OPEN_FIRST) ? undefined : open }),
+      section_order: undefined,
+      open_sections: undefined,
+      card_order: order.join() === hcCardOrder(above).join() ? undefined : order,
+      unfold: own.length ? Object.fromEntries(own) : undefined,
     };
     this._send(room ? { rooms: this._rooms(room, next) } : next);
   }

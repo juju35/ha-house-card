@@ -140,7 +140,7 @@ export class HouseCardEditor extends HTMLElement {
     else if (config.views && !config.views.length) config.views = false;
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";
     // No section unfolded at all is a choice too
-    for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length && k !== "open_sections")) delete config[k];
+    for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length)) delete config[k];
     this._pass(config);
   }
 

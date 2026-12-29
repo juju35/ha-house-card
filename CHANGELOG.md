@@ -3,6 +3,9 @@
 ## 1.12.0 - 2026-12-29
 
 ### Features
+- **An open room is a list of cards that fold on their own header**, no longer sections with a line over each: the environment and the detectors first, then the openings, the shutters, the locks, the lights, the heating, the air, the screens, the appliances, the robots and the plugs. A folded card still says how it is and keeps its buttons.
+- **Unfolded when there is something to see**: as a room opens, a card is unfolded when something in it is on, open, playing, running or wrong, and folded when all is quiet. The new `unfold` option, and the visual editor, say otherwise for a card, for the house or for a room.
+- `card_order` sets the order of these cards, in place of `section_order`; `section_order` and `open_sections` are still read. The overviews fold from their versions of this day on (see the README), and stay unfolded before.
 - **The picture of a smart plug can be chosen**: in the visual editor, under its name in the **Devices** of its room, among all the appliances of Power Device Card and their models (1.18.0 or later). In YAML: `entities.<entity ID>.plug`.
 
 ## 1.11.1 - 2026-12-29
