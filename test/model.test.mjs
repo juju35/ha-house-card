@@ -12,6 +12,7 @@ test("the kind of a room comes from the name of its area, else from its icon", (
   for (const [name, kind] of [["Terrace", "terrace"], ["Terrasse", "terrace"], ["Salle de bain", "bathroom"], ["Chambre", "bedroom"], ["Wohnzimmer", "living"], ["Cuisine", "kitchen"], ["WC", "toilet"], ["Couloir", "corridor"], ["Entrée", "hall"], ["Allée", "facade"], ["Grenier", "attic"], ["Cave", "cellar"]]) assert.equal(type(name), kind, name);
   assert.equal(hcRoomType({ area_id: "x", name: "Zed", icon: "mdi:bed" }), "bedroom");
   assert.equal(type("Zed"), "lounge");
+  assert.deepEqual(["Séjour", "sejour", "Salon"].map(type), ["lounge", "lounge", "living"], "a séjour has its table, a salon does not");
   assert.equal(hcRoomType({ name: "Kitchen" }, "office"), "office");
   assert.equal(hcRoomType({ name: "Kitchen" }, "castle"), "kitchen", "an unknown kind is not taken");
 });

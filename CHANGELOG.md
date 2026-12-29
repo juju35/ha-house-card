@@ -16,6 +16,7 @@
 
 - **The alert of a room** is its gravest: a window open for long no longer hides an air that is bad.
 - **The header of an open room** is lighter: the temperature, the humidity and who is there are plain text over its picture.
+- **A room named *Séjour*** has the drawing with a sofa and a dining table, as in the other projects, and this drawing is called *Séjour* in French, no longer *Petit salon*.
 - **The smart plugs of HomeKit**, and those Home Assistant gives no class but that are named as a plug, are in their room too. The outlets of a power strip have their own name, without the *outlet* of their device.
 - **The card of the plugs** is titled *Smart plugs*, even when it starts with an appliance.
 - A name loses the dash that stood before the name of its room: *Apple TV*, not *Apple TV -*.

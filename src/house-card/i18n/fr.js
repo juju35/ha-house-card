@@ -145,7 +145,7 @@ export default {
   ed_advanced: "Avancé",
   ed_hide: "Entités masquées",
   ed_hide_helper: "La carte ne les compte pas et ne les montre pas",
-  room_lounge: "Petit salon",
+  room_lounge: "Séjour",
   room_facade: "Allée, devant la maison",
   room_balcony: "Balcon",
   room_living: "Salon",
