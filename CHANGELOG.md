@@ -7,7 +7,7 @@
 - **An open room uses the overviews**: one card for the lights, one for the shutters, the locks, the doors and windows, the radiators, the air conditioners with the fans and the purifiers, the players, the robots, the appliances, a tile each, the one tapped unfolding in place. They come with Light 1.7, Cover 1.21, Smart Lock 1.14, Opening, Heating, Climate & Air 2.36, Media 1.14, Vacuum 2.32, Smart Appliance 2.26 and Power Device 1.16; with an older version, the mini cards stay. A mini card can still be chosen for a room, in the visual editor or by its name (`openings: opening`).
 - **A lower header for an open room**: 90 px as on the other cards, with its name, its temperature, its humidity and who is there beside its picture.
 - **Someone in the rooms**: where there is motion or someone known, a character does what is done there, one for each of the 28 kinds of rooms: a cook in the kitchen, a mechanic in the garage, a child with a teddy bear in their room. Someone known looks like their `look`, or their `character`; for the others, the visual editor sets who is drawn in each room.
-- **Someone said away by mistake** by their phone is still shown in the room where a sensor places them, as long as something moves there.
+- **Someone said away by mistake** by their phone is still shown in the room where a sensor places them, as long as something moves there and that sensor has given news since they left: one that stayed on their last room is not believed.
 
 ### Fixes
 

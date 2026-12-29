@@ -422,9 +422,10 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
   const people = seen(inventory.people.map((p) => p.entity)).map(([id, st]) => {
     const own = inventory.people.find((p) => p.entity === id);
     const told = own.room ? byName.get(String(hass.states[own.room]?.state).toLowerCase()) : null;
-    // A phone may be said away by mistake: where a sensor places them and something moves, they are there. Without motion, that
-    // sensor may have stayed on the room they left
-    const home = st.state === "home" || (!!told && moves(told));
+    // A phone may be said away by mistake: where a sensor places them and something moves, they are there. But a sensor that has
+    // said nothing since they left has stayed on their last room, and who moves there is someone else
+    const heard = told && Date.parse(hass.states[own.room].last_updated) > Date.parse(st.last_changed);
+    const home = st.state === "home" || (!!heard && moves(told));
     const room = home ? told : null;
     // On the way: the minutes of a travel time sensor
     const minutes = home || !own.eta ? Number.NaN : Number.parseFloat(hass.states[own.eta]?.state);

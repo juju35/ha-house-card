@@ -127,14 +127,19 @@ test("someone is drawn where there is motion, or where someone known is, as they
 
 test("someone said away by mistake is where a sensor places them, as long as something moves there", () => {
   const people = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }];
-  const alex = (motion) => {
-    const h = update(makeHass({ quiet: true }), { "person.alex": { state: "not_home" } });
+  // Left an hour ago; the sensor of their room has given news `news` minutes ago
+  const alex = (motion, news) => {
+    const h = makeHass({ quiet: true });
+    const ago = (minutes) => new Date(now - minutes * 60000).toISOString();
+    Object.assign(h.states["person.alex"], { state: "not_home", last_changed: ago(60), last_updated: ago(60) });
+    Object.assign(h.states["sensor.alex_room"], { last_changed: ago(200), last_updated: ago(news) });
     h.states["binary_sensor.living_motion"] = { ...h.states["binary_sensor.living_motion"], state: motion };
     const m = read(h, { people });
     return [m.people[0].home, m.people[0].room, room(m, "living").fx?.look ?? null];
   };
-  assert.deepEqual(alex("on"), [true, "living", "man"]);
-  assert.deepEqual(alex("off"), [false, null, null], "that sensor may have stayed on the last room");
+  assert.deepEqual(alex("on", 1), [true, "living", "man"]);
+  assert.deepEqual(alex("off", 1), [false, null, null], "nothing moves: they may have left the room");
+  assert.deepEqual(alex("on", 90), [false, null, null], "silent since they left: someone else moves there");
 });
 
 test("the electrical panel is no door", () => {
