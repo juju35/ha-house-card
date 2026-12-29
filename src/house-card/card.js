@@ -3,7 +3,7 @@ import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
-import { hcDetail, hcOpenSections, hcSectionOrder, hcSenses } from "./families.js";
+import { HC_ROOM_LAYOUT, hcCardOrder, hcDetail, hcSenses } from "./families.js";
 import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
@@ -60,9 +60,9 @@ export class HouseCard extends HTMLElement {
   _spared = new Set();
   // The cards of the open room: `{ node, card }`, by their config
   _slots = new Map();
-  // The sections of the open room, and those unfolded
-  _sections = new Map();
-  _opened = new Set();
+  // The lines of the open room, by card, and those folded or unfolded there
+  _lineSlots = new Map();
+  _folds = new Map();
   // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
   _levels = new Map();
 
@@ -82,10 +82,11 @@ export class HouseCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-    const before = this._open && JSON.stringify(hcOpenSections(this._config, this._open));
+    const layout = (c) => JSON.stringify(HC_ROOM_LAYOUT.map((k) => [c?.[k], c?.rooms?.[this._open]?.[k]]));
+    const before = layout(this._config);
     this._config = { ...HC_DEFAULTS, ...config };
     // Set from the visual editor, with the room open beside it
-    if (this._open && JSON.stringify(hcOpenSections(this._config, this._open)) !== before) this._opened = new Set(hcOpenSections(this._config, this._open));
+    if (layout(this._config) !== before) this._folds = new Map();
     this._inventory = null;
     this._shown = null;
     if (!this.shadowRoot) this._attach();
@@ -368,7 +369,8 @@ export class HouseCard extends HTMLElement {
     hcFill(el.about, room ? this._about(m, room) : "");
     hcHide(el.sheet, !room);
     this._mount(room, cards);
-    for (const x of (room && m.detail?.sections) || []) this._section(x, m.detail);
+    for (const x of (room && m.detail?.blocks) || []) hcFill(this._lineSlots.get(x.id), this._lines(x));
+    if (this._hint) hcFill(this._hint, room && m.detail && !m.detail.rich && m.detail.missing.length ? `<div class="hint">${hcEsc(this._t("need_cards", { names: m.detail.missing.join(", ") }))}</div>` : "");
   }
 
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
@@ -539,35 +541,27 @@ export class HouseCard extends HTMLElement {
     const outside = r.place === "outside";
     const fact = (icon, text) => (text ? `<span>${hcIcon(icon)}${hcEsc(text)}</span>` : "");
     const facts = fact("mdi:thermometer", r.temp) + fact("mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("mdi:account", p.name)).join("");
-    // The Room card has no section for the robots: they are shown here. The sections have it all, but for what is wrong
+    // The Room card has no section for the robots: they are shown here. The cards have it all, but for what is wrong
     const wrong = [...m.see.filter((s) => s.room === r.id), ...r.felt].map((s) => ({ ...s, act: false }));
     const own = [...wrong, ...(m.detail ? [] : m.running.filter((s) => s.room === r.id && s.kind !== "media"))];
     // The gravest beside the name, how many others, and each under the header
     const others = wrong.filter((s) => s.kind !== "done").length - 1;
     const pills = r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>${others > 0 ? `<span class="pill others">+${others}</span>` : ""}` : "";
     const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky })}">` : "";
-    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${pills}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows tiles">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${m.detail && !m.detail.sections.length && !hcList(this._config.rooms?.[r.id]?.cards).length ? `<div class="empty">${hcEsc(this._t("no_entities"))}</div>` : ""}`;
-  }
-
-  // A section of the room: its line, which says how it is and unfolds it, and its simple lines.
-  _section(x, { rich }) {
-    const { head, lines } = this._sections.get(x.id);
-    const words = `<span class="ball">${hcIcon(x.icon)}</span><span class="words"><span class="name">${hcEsc(x.title)}</span><span class="state"><b>${hcEsc(x.state)}</b></span></span>`;
-    hcFill(head, x.bare ? "" : `<div class="row ${x.level}"><button class="open sect" data-id="${x.id}" data-act="section" aria-expanded="${x.open}">${words}${hcIcon(x.open ? "mdi:chevron-up" : "mdi:chevron-down")}</button></div>`);
-    hcFill(lines, this._lines(x, rich));
+    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${pills}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows tiles">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${m.detail && !m.detail.blocks.length && !hcList(this._config.rooms?.[r.id]?.cards).length ? `<div class="empty">${hcEsc(this._t("no_entities"))}</div>` : ""}`;
   }
 
   // The simple lines: what no installed card shows.
-  _lines(detail, rich) {
+  _lines(detail) {
     if (!detail.lines.length) return "";
     const round = (act, icon, id, lit = false) => `<button class="round ghost${lit ? " lit" : ""}" data-act="${act}" data-entity="${hcEsc(id)}" aria-label="${hcEsc(this._t(act))}">${hcIcon(icon)}</button>`;
     const rows = detail.lines.map((c) => {
       const words = `<span class="ball">${hcIcon(c.icon)}</span><span class="words"><span class="name">${hcEsc(c.title)}</span><span class="state">${hcEsc(c.state)}</span></span>`;
-      if (c.group) return `<div class="row ${c.level}" data-id="c-${c.id}"><button class="open" data-act="unfold" aria-expanded="${c.unfolded}">${words}${hcIcon(c.unfolded ? "mdi:chevron-up" : "mdi:chevron-down")}</button>${c.lit.length ? `<button class="round ghost lit" data-act="all_off" aria-label="${hcEsc(this._t("all_off"))}">${hcIcon("mdi:power")}</button>` : ""}</div>`;
+      if (c.group) return `<div class="row ${c.level}" data-id="c-${c.id}"><button class="open" data-act="unfold" data-id="${c.id}" aria-expanded="${c.unfolded}">${words}${hcIcon(c.unfolded ? "mdi:chevron-up" : "mdi:chevron-down")}</button>${c.lit.length ? `<button class="round ghost lit" data-act="all_off" aria-label="${hcEsc(this._t("all_off"))}">${hcIcon("mdi:power")}</button>` : ""}</div>`;
       const act = ["lights", "air", "plugs"].includes(c.family) ? round("toggle", "mdi:power", c.id, c.on) : c.family === "covers" ? round("up", "mdi:arrow-up", c.id) + round("down", "mdi:arrow-down", c.id) : c.act ? round(c.act, c.act === "pause" ? "mdi:pause" : "mdi:home-import-outline", c.id) : "";
       return `<div class="row ${c.level}${c.inner ? " inner" : ""}" data-id="c-${hcEsc(c.id)}"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}">${words}</button>${act}</div>`;
     });
-    return `<div class="rows">${rows.join("")}</div>${rich || !detail.missing.length ? "" : `<div class="hint">${hcEsc(this._t("need_cards", { names: detail.missing.join(", ") }))}</div>`}`;
+    return `<div class="rows">${rows.join("")}</div>`;
   }
 
   _hasRoomCard() {
@@ -578,24 +572,24 @@ export class HouseCard extends HTMLElement {
   // when no mini card has something to show there.
   _detail(t) {
     const { card } = this._config.rooms?.[this._open] || {};
-    const detail = hcDetail(this._hass, this._inventory, this._config, this._open, { t, tn: (base, n) => this._tn(base, n), lang: this._lang, opened: this._opened, unfolded: !!this._unfolded, running: this._model.running.filter((x) => x.room === this._open) });
+    const detail = hcDetail(this._hass, this._inventory, this._config, this._open, { t, tn: (base, n) => this._tn(base, n), lang: this._lang, folds: this._folds, running: this._model.running.filter((x) => x.room === this._open) });
     const wanted = card == null ? !detail.rich && this._config.use_cards !== false : card !== false;
     return wanted && this._hasRoomCard() && this._hass.areas?.[this._open] ? null : detail;
   }
 
-  // The cards of the open room: the Room card without its header, or those of the sections unfolded, then those of the config
+  // The cards of the open room: the Room card without its header, or those of its families, with those of the config
   // (`rooms.<area>.cards`).
   _wanted(room) {
-    if (!room) return { key: "", sections: [] };
+    if (!room) return { key: "", blocks: [] };
     const own = this._config.rooms?.[room.id] || {};
     const { detail } = this._model;
     const known = detail ? null : { show_environment: hcSenses(this._inventory.rooms.find((r) => r.id === room.id)), illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
-    const sections = (detail?.sections || []).map(({ id, cards }) => ({ id, cards }));
-    // Those of the config, at their place among the sections
-    const order = hcSectionOrder(this._config, room.id);
-    sections.push({ id: "cards", cards: hcList(own.cards) });
-    sections.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    return { key: JSON.stringify([room.id, known, sections]), known, sections };
+    const blocks = (detail?.blocks || []).map(({ id, cards }) => ({ id, cards }));
+    // Those of the config, at their place among the others
+    const order = hcCardOrder(this._config, room.id);
+    blocks.push({ id: "cards", cards: hcList(own.cards) });
+    blocks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    return { key: JSON.stringify([room.id, known, blocks]), known, blocks };
   }
 
   // Emptied, then filled a moment later, an open room would be shorter in between and the page would move up: its height is held
@@ -610,12 +604,12 @@ export class HouseCard extends HTMLElement {
 
   // Made when the room opens, kept while it stays open, each as long as its config is the same, dropped with the room: a
   // closed room costs nothing.
-  _mount(room, { key, known, sections }) {
+  _mount(room, { key, known, blocks }) {
     if (key === (this._mounted ?? "")) return;
     this._mounted = key;
     const same = room && this._roomOf === room.id;
     const before = same ? this._slots : new Map();
-    const parts = same ? this._sections : new Map();
+    const parts = same ? this._lineSlots : new Map();
     this._roomOf = room?.id ?? null;
     this._slots = new Map();
     this._roomCard = null;
@@ -633,18 +627,18 @@ export class HouseCard extends HTMLElement {
     const nodes = [...this._slots.values()].map((s) => s.node);
     const add = (config) => nodes.push(keep(config, (c) => this._makeCard(c)).node);
     const part = (name) => Object.assign(document.createElement("div"), { className: name });
-    this._sections = new Map();
-    for (const { id, cards } of sections) {
+    this._lineSlots = new Map();
+    for (const { id, cards } of blocks) {
       if (id === "cards") {
         cards.forEach(add);
         continue;
       }
-      const own = parts.get(id) || { head: part("section"), lines: part("lines") };
-      this._sections.set(id, own);
-      nodes.push(own.head);
+      const own = parts.get(id) || part("lines");
+      this._lineSlots.set(id, own);
       cards.forEach(add);
-      nodes.push(own.lines);
+      nodes.push(own);
     }
+    if (room) nodes.push((this._hint = (same && this._hint) || part("lines")));
     const { cards } = this._el;
     for (const node of [...cards.childNodes]) if (!nodes.includes(node)) node.remove();
     // A card that stays is not taken out of the page
@@ -827,8 +821,7 @@ export class HouseCard extends HTMLElement {
   _show(id) {
     if (id) this._leaving = false;
     if (id !== this._open) {
-      this._opened = new Set(id && hcOpenSections(this._config, id));
-      this._unfolded = null;
+      this._folds = new Map();
     }
     this._open = id;
     this._render();
@@ -888,14 +881,11 @@ export class HouseCard extends HTMLElement {
         return hcCall(h, "notify_hub", "acknowledge", { id: entity });
       case "back":
         return this._go(null);
-      case "section":
-        if (!this._opened.delete(id)) this._opened.add(id);
-        return this._render();
       case "unfold":
-        this._unfolded = !this._unfolded;
+        this._folds.set(id, !this._folds.get(id));
         return this._render();
       case "all_off":
-        return hcCall(h, "homeassistant", "turn_off", { entity_id: m.detail.sections.flatMap((x) => x.lines).find((c) => c.group).lit });
+        return hcCall(h, "homeassistant", "turn_off", { entity_id: m.detail.blocks.find((x) => x.id === "lights").lines.find((c) => c.group).lit });
       case "more":
         return hcMoreInfo(this, entity);
       case "lights":

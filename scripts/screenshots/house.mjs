@@ -7,7 +7,7 @@ import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfCha
 import { mine } from "./shard.mjs";
 import { ACTIONS, FEEDS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
-const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.32.0/ha-room-card.js";
+const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.34.0/ha-room-card.js";
 const bundle = async (url, local) => {
   if (local) return readFileSync(local, "utf8");
   const answer = await fetch(url);
@@ -15,7 +15,10 @@ const bundle = async (url, local) => {
   return answer.text();
 };
 const roomCard = await bundle(ROOM_CARD, process.env.ROOM_CARD);
-const MINIS = ["ha-opening-card/releases/download/v1.8.0/opening-card.js", "ha-cover-card/releases/download/v1.20.0/cover-card.js", "ha-light-card/releases/download/v1.6.1/ha-light-card.js"];
+const MINIS = [
+  "ha-opening-card/releases/download/v1.10.0/opening-card.js", "ha-cover-card/releases/download/v1.22.0/cover-card.js", "ha-light-card/releases/download/v1.9.0/ha-light-card.js",
+  "ha-heating-card/releases/download/v1.28.0/heating-card.js", "ha-climate-air-card/releases/download/v2.38.0/ha-climate-air-card.js", "ha-media-card/releases/download/v1.15.0/media-card.js",
+];
 // Each in a scope of its own, as the modules they are
 const minis = await Promise.all(MINIS.map(async (path) => `(() => {${await bundle(`https://github.com/juju35/${path}`, process.env.CARDS && `${process.env.CARDS}/${path.split("/")[0]}.js`)}\n})()`));
 // Stands for the dialog of Home Assistant that makes the cards, and for its forms, left out of the captures
@@ -28,8 +31,8 @@ const shots = [
   ...pair("house", { width: 1240 }),
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
-  ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', unfold: "openings", mock: { rich: true }, minis: true }),
-  ...pair("house-scenes", { width: 1240, press: '.room[data-id="living"]', unfold: "openings", mock: { rich: true }, minis: true, config: { card_style: "scene" } }),
+  ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true }),
+  ...pair("house-scenes", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true, config: { card_style: "scene" } }),
   ...pair("house-openings", { width: 390, mock: { rich: true, lit: ["kitchen"] } }),
   ...pair("house-editor", { width: 460, mock: { rich: true }, editor: ["living", "openings"] }),
   ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),
@@ -77,7 +80,7 @@ const edit = (page, [room, tab]) =>
     root.querySelector(`[data-tab="${name}"]`).click();
   }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, unfold, mock = {}, config = {}, minis: cards = false, editor, view, at } of shots.filter(mine)) {
+for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view, at } of shots.filter(mine)) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
@@ -85,8 +88,6 @@ for (const { file, theme, width, tag = "house-card", press, unfold, mock = {}, c
   if (editor) await edit(page, editor);
   if (view) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`[data-act="view"][data-id="${id}"]`).click(), view);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
-  // A section of the open room
-  if (unfold) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`.sect[data-id="${id}"]`).click(), unfold);
   // The day again, stopped in the evening
   if (at) {
     await page.waitForTimeout(200);

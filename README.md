@@ -178,8 +178,8 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
-| `section_order` | | The order of the sections of an open room: the names below, and `cards` for your own cards. Those left out come after. A room has its own with `rooms.<area ID>.section_order` |
-| `open_sections` | `[environment]` | The sections already unfolded when a room opens: `environment`, `openings`, `lights`, `air`, `devices`, or `[]` for none. Without `environment`, its card folds into a line as the others. A room has its own with `rooms.<area ID>.open_sections` |
+| `card_order` | | The order of the cards of an open room: `environment`, `safety`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |
+| `unfold` | | The cards unfolded as a room opens, by the same names: `lights: true` always, `plugs: false` never. The others are `auto`: unfolded when something in them is on, open, playing, running or wrong, folded when all is quiet. A room has its own with `rooms.<area ID>.unfold` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
@@ -256,7 +256,7 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
 
-Under the alerts comes the environment of the room, on the Environment card of Room Cards when it is installed. The rest is sorted in sections, a line each: *Openings*, *Lights*, *Heating and air*, *Devices*. The line says how it is (*3 lights on*, *Heating to 20°*) and unfolds it in place, several at a time; `open_sections` says which ones are unfolded from the start, for the house or for a room; the only one of a room has no line. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
+Under the alerts come the cards of the room, one for each kind of things: its environment and its detectors first, then what is open, lit, warm, and what runs (`card_order`). Each folds on its own header, which says how it is (*4 of 6 on*, *2 alerts*) and keeps its buttons. As the room opens, a card is unfolded when something in it is on, open, playing, running or wrong, and folded when all is quiet; `unfold` says otherwise, for the house or for a room. The overviews need their versions of the end of December 2026 to fold (Light 1.9, Cover 1.22, Opening 1.10, Heating 1.28, Climate & Air 2.38, Media 1.15, Vacuum 2.33, Smart Appliance 2.27, Smart Lock 1.15, Power Device 1.18, Safety 1.11, Room Cards 2.34); before them, they stay unfolded. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
 | | Card |
 |---|---|
@@ -290,7 +290,7 @@ rooms:
 
 `card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety` or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
-With one of these cards installed (those of Room Cards left aside), every room opens on its sections. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
+With one of these cards installed (those of Room Cards left aside), every room opens on its cards. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
 ### Correct what the card guesses
 
@@ -313,10 +313,10 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
-| `section_order` | The order of its sections, in place of the one of the house |
-| `open_sections` | Its sections already unfolded, in place of those of the house |
-| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
-| `cards` | Other cards shown under its sections, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
+| `card_order` | The order of its cards, in place of the one of the house |
+| `unfold` | Its cards unfolded or not as it opens, over those of the house |
+| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the cards, `false` for never. Its options instead of `true` are **YAML only** |
+| `cards` | Other cards shown with its own, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
 
 **An entity** (`entities.<entity ID>`), `hidden`, or:
 
@@ -328,6 +328,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
+| `plug` | What is on a smart plug, as [Power Device Card](https://github.com/juju35/ha-power-device-card) names (`kind`) it: `tv`, `network_switch`, `coffee`…, with its model after a slash (`fridge/wine`). In the visual editor, among its pictures (1.18 or later); without it, found from the name |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
 | `name` | Another name |
 
@@ -387,7 +388,7 @@ The cars are drawn by [juju35/vehicle-images](https://github.com/juju35/vehicle-
 
 ### A room, open, with the mini cards
 
-<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards.png" alt="The openings of the living room, each with its card" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards-dark.png" alt="The openings of the living room, each with its card, dark theme" width="420">
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards.png" alt="The living room open, a card for each kind of things" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-cards-dark.png" alt="The openings of the living room, each with its card, dark theme" width="420">
 
 And with the scene of the room behind each card (`card_style: scene`):
 

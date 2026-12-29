@@ -238,11 +238,11 @@ export const HC_STYLES = `
   .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .row.inner { margin-left: 20px; }
   .open > ha-icon { flex: none; color: var(--sub); }
-  .section:not(:empty) { padding: 0 12px 8px; }
-  .section .ball { width: 36px; height: 36px; --mdc-icon-size: 20px; }
   .roomed .cards { padding-bottom: 4px; }
   .cards { display: block; }
-  .cards > .extra { display: block; padding: 0 12px 8px; }
+  /* The cards of a room fold on a chevron, and their whole header takes the press */
+  .cards > .extra { display: block; padding: 0 12px 8px; --fold-arrows: none; --fold-chevron: block; --fold-position: static; --fold-width: 28px; --fold-height: 40px; --fold-margin: 0 -4px 0 auto;
+          --fold-align: center; --fold-area: 0; --fold-radius: 10px; --fold-hover: none; --fold-corner: 0; --fold-wide: 100%; --fold-padding: 6px; --fold-place: start end; --fold-plate: none; }
   .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }
 
   /* On a phone, an open room takes the place of the house */
