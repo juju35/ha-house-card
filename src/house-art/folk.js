@@ -21,6 +21,7 @@ const hfRole = (top, bottom, skin, hair, more) => ({ top, bottom, skin: HF_SKINS
 const HF_ROLES = {
   living: hfRole("#2aa79a", "#3a4a6a", 1, 2, { x: 0.57, style: "long", pose: HF_FRONT, hold: hfB("book") }),
   lounge: hfRole("#7a4a9a", "#3a3a4a", 0, 6, { style: "bald", beard: "#d8d8d8", collar: "#f2f0ea", pose: [[-4, -64], [-7, -52]], hold: hfR("mug") }),
+  open_plan: hfRole("#e0703a", "#3a4a6a", 1, 1, { x: 0.32, style: "ponytail", apron: "#f4f2ee", pose: HF_FRONT, hold: hfB("dish", -1) }),
   kitchen: hfRole("#f4f2ee", "#3a4456", 1, 1, { hat: "chef", apron: "#e5484d", pose: [[8, -60], [6, -74]], hold: hfAll(hfR("pan", 4, -1), hfL("spoon", 0, 0, -14)) }),
   dining: hfRole("#c83a5a", "#2a2a3a", 2, 0, { x: 0.7, style: "bun", dress: -20, pose: HF_FRONT, hold: hfB("dish", -1) }),
   office: hfRole("#5b8fd0", "#2a3040", 3, 0, { x: 0.33, beard: "#1a1410", collar: "shirt", pose: HF_FRONT, hold: hfB("laptop") }),

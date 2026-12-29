@@ -109,7 +109,7 @@ export const hcFamilyIds = (inventory) => [...(inventory?.children || []).flatMa
 /** What is to sign, for the house itself. */
 export const hcToSign = (hass, inventory, { t, now }) => hcChildren(hass, inventory, now).filter((c) => c.sign).map((c) => ({ id: `sign-${c.id}`, go: "family", kind: "sign", level: "blue", icon: "mdi:pen", title: t("note_to_sign"), state: c.name, sub: "" }));
 
-const HC_KITCHENS = ["kitchen", "dining", "living"];
+const HC_KITCHENS = ["kitchen", "open_plan", "dining", "living"];
 export const hcFamilyView = (hass, _, { m, rooms, t, tn, lang, now, feed }) => {
   const { inventory, events = [], vote } = feed || {};
   const kids = hcChildren(hass, inventory, now);

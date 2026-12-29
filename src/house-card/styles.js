@@ -225,17 +225,22 @@ export const HC_STYLES = `
   .roomhead { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
   .roomhead h2 { font-size: 18px; line-height: 24px; }
   .roomhead .pill { background: var(--glass); color: var(--onglass); }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 5px; font-size: 12.5px; font-weight: 600; }
+  .roomhead .pill:not(.others)::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--k); }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 13px; line-height: 20px; font-weight: 600; }
   .facts:empty { display: none; }
-  .facts span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--glass); color: var(--onglass); white-space: nowrap; }
-  .facts ha-icon { color: var(--k); --mdc-icon-size: 15px; }
-  .about > .rows, .lines > .rows { padding: 2px 12px 12px; }
+  .facts span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .facts ha-icon { opacity: .8; --mdc-icon-size: 16px; }
+  .about > .rows, .lines > .rows { padding: 2px 12px 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles .ball { width: 32px; height: 32px; --mdc-icon-size: 18px; }
+  .tiles .open { gap: 8px; }
+  .tiles .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; overflow-wrap: anywhere; }
+  .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .row.inner { margin-left: 20px; }
   .open > ha-icon { flex: none; color: var(--sub); }
-  .tabs { display: flex; gap: 6px; padding: 2px 12px 10px; overflow-x: auto; scrollbar-width: none; }
-  .tab { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px; background: var(--tile); font-size: 14px; font-weight: 500; white-space: nowrap; }
-  .tab i { font-style: normal; opacity: .72; }
-  .tab[aria-selected="true"] { background: #1a5fc0; color: #fff; }
+  .section:not(:empty) { padding: 0 12px 8px; }
+  .section .ball { width: 36px; height: 36px; --mdc-icon-size: 20px; }
+  .roomed .cards { padding-bottom: 4px; }
   .cards { display: block; }
   .cards > .extra { display: block; padding: 0 12px 8px; }
   .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }

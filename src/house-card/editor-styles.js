@@ -10,7 +10,7 @@ export const HC_EDITOR_STYLES = `
   .box { border: 1px solid var(--divider-color); border-radius: 6px; padding: 0 12px; }
   .box[open] { padding-bottom: 12px; }
   .strays { margin-top: 12px; }
-  .strays summary i { font-style: normal; color: var(--secondary-text-color); }
+  summary i { font-style: normal; color: var(--secondary-text-color); }
   .strays small { display: block; font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
   select { font: inherit; font-size: 14px; color: inherit; flex: 0 1 46%; min-width: 0; height: 44px; padding: 0 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); }
   select:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
@@ -24,9 +24,14 @@ export const HC_EDITOR_STYLES = `
   .group { display: grid; gap: 6px; }
   .room { min-width: 0; border-radius: 12px; border: 1px solid transparent; background: var(--secondary-background-color); }
   .room.on { border-color: var(--on); background: color-mix(in srgb, var(--on) 7%, var(--card-background-color)); }
-  .room.drag { position: relative; z-index: 3; background: var(--card-background-color); box-shadow: 0 0 0 2px var(--on), 0 10px 24px rgb(10 20 50 / .3); }
+  [data-drag].drag { position: relative; z-index: 3; background: var(--card-background-color); box-shadow: 0 0 0 2px var(--on), 0 10px 24px rgb(10 20 50 / .3); }
   .line { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 4px; }
   .out .line { padding-left: 10px; }
+  button.grip { border: 0; background: none; }
+  .check { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; color: var(--secondary-text-color); cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--on); }
+  .sections { margin-top: 12px; }
+  .sections .entity { background: var(--soft); }
   .grip { flex: none; padding: 10px 0; color: var(--secondary-text-color); cursor: grab; touch-action: none; }
   .drag .grip { cursor: grabbing; }
   .line > img { flex: none; width: 76px; aspect-ratio: 5 / 3; border-radius: 8px; }
@@ -77,7 +82,7 @@ export const HC_EDITOR_STYLES = `
   .wide small { font-size: 12.5px; color: var(--secondary-text-color); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
   .tile { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; font-size: 13px; line-height: 16px; text-align: center; }
-  .pictures .tile { padding: 4px 4px 8px; }
+  .pictures .tile { align-content: start; padding: 4px 4px 8px; }
   .tile img { width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; }
   .foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--divider-color); }
   .plain { min-height: 44px; padding: 0 18px; border: 1px solid var(--divider-color); border-radius: 22px; background: none; font-size: 14px; font-weight: 500; }

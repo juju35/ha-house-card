@@ -28,8 +28,8 @@ const shots = [
   ...pair("house", { width: 1240 }),
   ...pair("house-phone", { width: 390 }),
   ...pair("house-room", { width: 390, press: '.room[data-id="living"]' }),
-  ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true }),
-  ...pair("house-scenes", { width: 1240, press: '.room[data-id="living"]', mock: { rich: true }, minis: true, config: { card_style: "scene" } }),
+  ...pair("house-cards", { width: 1240, press: '.room[data-id="living"]', unfold: "openings", mock: { rich: true }, minis: true }),
+  ...pair("house-scenes", { width: 1240, press: '.room[data-id="living"]', unfold: "openings", mock: { rich: true }, minis: true, config: { card_style: "scene" } }),
   ...pair("house-openings", { width: 390, mock: { rich: true, lit: ["kitchen"] } }),
   ...pair("house-editor", { width: 460, mock: { rich: true }, editor: ["living", "openings"] }),
   ...pair("house-air", { width: 390, mock: { air: true, quiet: true } }),
@@ -77,7 +77,7 @@ const edit = (page, [room, tab]) =>
     root.querySelector(`[data-tab="${name}"]`).click();
   }, [room, tab]);
 const browser = await launch();
-for (const { file, theme, width, tag = "house-card", press, mock = {}, config = {}, minis: cards = false, editor, view, at } of shots.filter(mine)) {
+for (const { file, theme, width, tag = "house-card", press, unfold, mock = {}, config = {}, minis: cards = false, editor, view, at } of shots.filter(mine)) {
   const dark = theme === "dark";
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
@@ -85,6 +85,8 @@ for (const { file, theme, width, tag = "house-card", press, mock = {}, config = 
   if (editor) await edit(page, editor);
   if (view) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`[data-act="view"][data-id="${id}"]`).click(), view);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
+  // A section of the open room
+  if (unfold) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`.sect[data-id="${id}"]`).click(), unfold);
   // The day again, stopped in the evening
   if (at) {
     await page.waitForTimeout(200);

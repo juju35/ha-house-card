@@ -1,9 +1,10 @@
 // ── A row dragged by its handle ──
-// Among those of its floor, with the finger or the mouse; Escape gives up. From ha-smart-comfort.
-export const hcDragRow = (ev, done) => {
+// Among those of its list (a floor, a section, a family), with the finger or the mouse; Escape gives up. From ha-smart-comfort.
+// `over`: called at the end, moved or not. True when a row is held: the list must not be drawn again until then.
+export const hcDragRow = (ev, done, over) => {
   const grip = ev.target.closest?.(".grip");
-  const item = grip?.closest(".room");
-  if (!item || ev.button || ev.isPrimary === false) return;
+  const item = grip?.closest("[data-drag]");
+  if (!item || ev.button || ev.isPrimary === false) return false;
   ev.preventDefault();
   const list = item.parentElement;
   const ids = () => [...list.children].map((el) => el.dataset.id);
@@ -42,7 +43,8 @@ export const hcDragRow = (ev, done) => {
     const after = ids();
     // Back in the order it was written in: the new one comes with the config
     back();
-    if (after.join() !== before.join()) done(after);
+    over();
+    if (after.join() !== before.join()) done(after, item.dataset.drag);
   };
   const cancel = () => {
     back();
@@ -64,4 +66,5 @@ export const hcDragRow = (ev, done) => {
     cancel();
   }, true);
   grip.setPointerCapture(ev.pointerId);
+  return true;
 };

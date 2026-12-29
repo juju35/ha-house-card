@@ -10,10 +10,11 @@ export const HA_MACHINES = ["washer", "dryer", "dishwasher", "oven", "hob", "mic
 // The screens that are part of a drawing: `[x, y, width, height]`
 const HA_SCREENS = { games: [408, 146, 104, 66], cinema: [148, 68, 252, 133], teen: [45, 140, 112, 63] };
 // Where a television stands: its middle, its foot; without a place, at the right of what is seen
-const HA_TV_AT = { living: 440, lounge: 262, kitchen: 262, dining: 176, bedroom: 566, baby: 330, kids: 366, guest: 420, office: 60, gym: 268 };
+const HA_TV_AT = { living: 440, lounge: 262, open_plan: 450, kitchen: 262, dining: 176, bedroom: 566, baby: 330, kids: 366, guest: 420, office: 60, gym: 268 };
 // The drums and the doors that are part of a drawing
 const HA_IN_PLACE = {
   kitchen: { dishwasher: [76, 239, 48], oven: [368, 243, 46], hob: [366, 160, 30], coffee: [60, 160, 30], fridge: [549, 200, 60] },
+  open_plan: { dishwasher: [99, 244, 26], oven: [154, 249, 26], hob: [154, 196, 22], coffee: [96, 190, 20], fridge: [35, 200, 40] },
   cellar: { washer: [630, 241, 34] },
   laundry: { washer: [63.5, 235, 40], dryer: [153.5, 235, 40] },
 };
@@ -76,7 +77,11 @@ const haBare = (type, openings, view) => {
 };
 // What the drawing of the room has already, at work. The kitchen lights its own (rooms-site.js).
 const haOwnGear = (type, k, [x, y, r]) => {
-  if (k === "fridge") return hrR(502, 132, 94, 142, "#fff6cf", 4) + [168, 204, 240].map((v) => hrR(502, v, 94, 3, "#c3ccd6")).join("") + hrC(520, 161, 6, "#d9534f") + hrR(540, 147, 10, 21, "#5fae3c", 2) + hrR(566, 188, 16, 16, "#f0c24b", 2) + hrR(514, 186, 18, 18, "#5b98f7", 2) + hrR(544, 224, 22, 16, "#8bc34a", 6) + hrP("M596 132L640 142V286L596 274z", "#eef4f8", 'stroke="#aeb9c4"');
+  if (k === "fridge") {
+    const open = hrR(502, 132, 94, 142, "#fff6cf", 4) + [168, 204, 240].map((v) => hrR(502, v, 94, 3, "#c3ccd6")).join("") + hrC(520, 161, 6, "#d9534f") + hrR(540, 147, 10, 21, "#5fae3c", 2) + hrR(566, 188, 16, 16, "#f0c24b", 2) + hrR(514, 186, 18, 18, "#5b98f7", 2) + hrR(544, 224, 22, 16, "#8bc34a", 6) + hrP("M596 132L640 142V286L596 274z", "#eef4f8", 'stroke="#aeb9c4"');
+    // The one of the room for all is smaller
+    return type === "open_plan" ? `<g transform="translate(-327.300 92.500) scale(.66)">${open}</g>` : open;
+  }
   const glow = `<circle cx="${x}" cy="${y}" r="${r}" fill="${k === "oven" ? "#ff9a3d" : "#35c5f0"}" opacity=".22"/>`;
   return (type === "kitchen" && (k === "hob" || k === "coffee") ? "" : glow) + (k === "washer" || k === "dryer" ? haTurn(x, y, r - 13) : "");
 };
@@ -84,11 +89,11 @@ const haOwnGear = (type, k, [x, y, r]) => {
 const haTurn = (x, y, r) => `<g fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M${haR(x - r * 0.75)} ${haR(y - r * 0.35)}A${haR(r * 0.83)} ${haR(r * 0.83)} 0 0 1 ${haR(x + r * 0.6)} ${haR(y - r * 0.57)}l-1 -7m1 7l-7 0"/><path d="M${haR(x + r * 0.75)} ${haR(y + r * 0.35)}A${haR(r * 0.83)} ${haR(r * 0.83)} 0 0 1 ${haR(x - r * 0.6)} ${haR(y + r * 0.57)}l1 7m-1 -7l7 0"/></g>`;
 
 // Where the others go: in the place of the drawers, of the toaster (HA_GEAR_DROP)
-const HA_GEAR_AT = { kitchen: { washer: [172, 278], microwave: [183, 184] } };
-export const HA_GEAR_DROP = { kitchen: { microwave: [70, 71, 72, 73, 74, 75] } };
+const HA_GEAR_AT = { kitchen: { washer: [172, 278], microwave: [183, 184] }, open_plan: { microwave: [212, 209] } };
+export const HA_GEAR_DROP = { kitchen: { microwave: [70, 71, 72, 73, 74, 75] }, open_plan: { microwave: [19] } };
 // The free places on the floor, by their middle, in the order they are taken
 const HA_FREE = {
-  living: [520, 372, 580], lounge: [225, 335, 150], kitchen: [458, 232, 100], dining: [165, 490, 440], office: [830, 470, 640], games: [385, 125, 520], cinema: [115, 440, 280], gym: [310, 200, 440], bedroom: [548, 145, 330],
+  living: [520, 372, 580], lounge: [225, 335, 150], open_plan: [450, 758], kitchen: [458, 232, 100], dining: [165, 490, 440], office: [830, 470, 640], games: [385, 125, 520], cinema: [115, 440, 280], gym: [310, 200, 440], bedroom: [548, 145, 330],
   baby: [136, 350, 505], kids: [440, 352, 200], teen: [218, 520, 60], guest: [140, 510, 250], bathroom: [394, 250, 520], toilet: [105, 358, 510], laundry: [322, 440, 245], hall: [215, 415, 100], corridor: [300, 200, 355],
   garage: [1000, 926, 1060], workshop: [252, 380, 120], cellar: [836, 690, 1030], attic: [430, 270, 600],
 };

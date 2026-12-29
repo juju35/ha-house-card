@@ -1,6 +1,6 @@
 // ── The visual editor ──
 // A short form: the title, the kind of house, and two folded sections; then the rooms (editor-rooms.js), with all that can be
-// corrected in them. The buttons (`actions`) and the added cards of a room stay in YAML. The mini card has the same options: those
+// corrected in them. The buttons (`actions`) stay in YAML. The mini card has the same options: those
 // of the card it unfolds into.
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HA_LOOKS } from "../house-art/looks.js";
@@ -71,7 +71,7 @@ export class HouseCardEditor extends HTMLElement {
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),
-        ...["use_cards", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
+        ...["use_cards", "show_remote", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
         hcGrid(hcSelect("illustration_theme", texts("theme_", "auto", "day", "night")), hcSelect("solar", texts("solar_", "auto", "yes", "no"))),
         hcSelect("season", HC_SEASONS.map((value) => ({ value, label: t(value === "auto" ? "solar_auto" : `season_${value}`) }))),
         { name: "tablet", selector: { boolean: {} } },
@@ -139,8 +139,19 @@ export class HouseCardEditor extends HTMLElement {
     if (config.views?.length === Object.keys(HC_VIEWS).length) delete config.views;
     else if (config.views && !config.views.length) config.views = false;
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";
-    for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length)) delete config[k];
+    // No section unfolded at all is a choice too
+    for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length && k !== "open_sections")) delete config[k];
     this._pass(config);
+  }
+
+  // Home Assistant gives the dashboard to an editor that knows the word: the picker of cards asks for it
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._update();
+  }
+
+  get lovelace() {
+    return this._lovelace;
   }
 
   _pass(config) {
@@ -163,7 +174,7 @@ export class HouseCardEditor extends HTMLElement {
     // The form draws itself again with each new object: only for a new config, or a language just loaded
     const lang = hcLang(HC_I18N, this._hass, this._config);
     const words = `${lang}${Object.keys(HC_I18N[lang]).length}`;
-    this._rooms.update(this._hass, this._config, lang, words);
+    this._rooms.update(this._hass, this._config, lang, words, this._lovelace);
     if (this._shown === this._config && this._words === words) return;
     this._shown = this._config;
     this._words = words;

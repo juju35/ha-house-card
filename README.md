@@ -30,13 +30,13 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 
 ### House
 
-- **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
+- **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 29 kinds in all.
 - **Your kind of house**: the juju35 house, a country house, a modern house, an apartment, a chalet, a seaside house or a mobile home, each with its own roof and surroundings.
 - **Your openings**: every window, bay, French window, roof window, door, garage door and gate of a room, open or closed, each with its own roller shutter, hinged shutters, venetian blind, shade, curtains or awning, as far down as it is. The card finds out which cover goes with which window.
 - **Alive**: a radiator glows, the blades of a fan turn, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
 - **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise. One at a time, the gravest.
-- **Who is there**: a character for each of the 28 kinds of rooms, where there is motion or someone known, who then looks like them.
+- **Who is there**: a character for each of the 29 kinds of rooms, where there is motion or someone known, who then looks like them.
 - **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
 - **The robots where they are**: a vacuum or a mower goes about in the room it cleans, then rests on its base. A sensor of the robot names the room; when its map has other names than your areas, the visual editor matches them.
 - **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
@@ -54,7 +54,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Replay the day**: a slider goes through the last 24 hours, the lights, the openings, the shutters, the screens and who was home, by day and by night.
 - **A long press on a room** turns its lights on or off without opening it.
 - **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house after a minute, dimmed at night.
-- **A room opens at a tap**, on tabs: openings, lights, air, devices. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
+- **A room opens at a tap**: its alerts, its environment, then its openings, its lights, its heating and air and its devices, a line each which says how they are and unfolds in place. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
 - **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
 - **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
@@ -178,6 +178,9 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
+| `section_order` | | The order of the sections of an open room: the names below, and `cards` for your own cards. Those left out come after. A room has its own with `rooms.<area ID>.section_order` |
+| `open_sections` | `[environment]` | The sections already unfolded when a room opens: `environment`, `openings`, `lights`, `air`, `devices`, or `[]` for none. Without `environment`, its card folds into a line as the others. A room has its own with `rooms.<area ID>.open_sections` |
+| `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
 | `language` | Home Assistant's | The language of the card |
@@ -251,7 +254,9 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 ### An open room
 
-What a room holds is sorted in tabs. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
+Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
+
+Under the alerts comes the environment of the room, on the Environment card of Room Cards when it is installed. The rest is sorted in sections, a line each: *Openings*, *Lights*, *Heating and air*, *Devices*. The line says how it is (*3 lights on*, *Heating to 20°*) and unfolds it in place, several at a time; `open_sections` says which ones are unfolded from the start, for the house or for a room; the only one of a room has no line. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
 | | Card |
 |---|---|
@@ -259,12 +264,14 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | `covers` | [Cover Overview](https://github.com/juju35/ha-cover-card) (1.21 or later), else Cover, one for all of them |
 | `locks` | [Smart Lock Overview](https://github.com/juju35/ha-smartlock-card) (1.14 or later), else Smart Lock |
 | `lights` | [Light Overview](https://github.com/juju35/ha-light-card) (1.7 or later), else [Room Lights](https://github.com/juju35/ha-room-card) or Light, one for all of them |
+| `measures` | [Room Environment](https://github.com/juju35/ha-room-card#environment): the air, the noise and the light of the room, with its temperature and its humidity, by the [limits](#thresholds) of the room. Not for a room that measures only these two, already in its header |
 | `heating` | [Heating Overview](https://github.com/juju35/ha-heating-card), else Heating; for what cools, [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card) (2.36.0 or later), else Air Conditioner |
 | `air` | The same [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card), with what cools, else Fan, Air Purifier, Humidifier, Ventilation |
 | `media` | [Media Overview](https://github.com/juju35/ha-media-card) (1.14 or later), else Media |
 | `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
-| `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
+| `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, those HomeKit does and those named as a plug, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
+| `safety` | [Safety](https://github.com/juju35/ha-safety-card): the smoke, carbon monoxide, gas and water leak detectors, with their battery |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 
@@ -281,9 +288,9 @@ rooms:
 
 `group: false`, for the lights and the shutters, gives each its own mini card.
 
-`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance` or `power-device`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety` or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
-With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
+With one of these cards installed (those of Room Cards left aside), every room opens on its sections. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
 ### Correct what the card guesses
 
@@ -294,7 +301,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | Option | Description |
 |---|---|
 | `name` | Another name |
-| `type` | Its picture: `living`, `lounge`, `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
+| `type` | Its picture: `living`, `lounge`, `open_plan` (kitchen, table and sofa in one), `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
 | `model`, `paint` | In a garage: your own car, one of the 456 of the [catalogue](https://juju35.github.io/vehicle-images/), by its id (`renault-espace`), and its paint, a hex colour (`"#335688"`; the drawing's own by default). In the visual editor, under ⋮ |
 | `place` | `house`, `attic`, `basement` or `outside` |
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
@@ -306,17 +313,19 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
-| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the tabs, `false` for never. Its options instead of `true` are **YAML only** |
-| `cards` | Other cards shown under it. **YAML only** |
+| `section_order` | The order of its sections, in place of the one of the house |
+| `open_sections` | Its sections already unfolded, in place of those of the house |
+| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
+| `cards` | Other cards shown under its sections, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
 
 **An entity** (`entities.<entity ID>`), `hidden`, or:
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
-| `order` | The rank of an opening in the drawing, from left to right |
+| `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
