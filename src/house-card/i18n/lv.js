@@ -225,6 +225,8 @@ export default {
   style_scene: "Istabas aina",
   ed_like_house: "Atgriezties pie mājas iestatījuma",
   ed_yaml_cards: "YAML pievienotās kartes, atstātas nemainītas: {n}",
+  ed_other_cards: "Citas kartes",
+  ed_other_cards_help: "Redzamas zem telpas sadaļām. Izvēlieties karti, tad iestatiet to veidlapā vai YAML.",
   ed_group_lights: "Viena karte istabas gaismām",
   ed_group_covers: "Viena karte istabas slēģiem",
   ed_use_cards: "Izmantot manas instalētās kartes",

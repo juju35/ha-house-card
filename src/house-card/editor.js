@@ -143,6 +143,16 @@ export class HouseCardEditor extends HTMLElement {
     this._pass(config);
   }
 
+  // Home Assistant gives the dashboard to an editor that knows the word: the picker of cards asks for it
+  set lovelace(lovelace) {
+    this._lovelace = lovelace;
+    this._update();
+  }
+
+  get lovelace() {
+    return this._lovelace;
+  }
+
   _pass(config) {
     this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
   }
@@ -163,7 +173,7 @@ export class HouseCardEditor extends HTMLElement {
     // The form draws itself again with each new object: only for a new config, or a language just loaded
     const lang = hcLang(HC_I18N, this._hass, this._config);
     const words = `${lang}${Object.keys(HC_I18N[lang]).length}`;
-    this._rooms.update(this._hass, this._config, lang, words);
+    this._rooms.update(this._hass, this._config, lang, words, this._lovelace);
     if (this._shown === this._config && this._words === words) return;
     this._shown = this._config;
     this._words = words;

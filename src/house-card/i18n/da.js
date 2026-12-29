@@ -225,6 +225,8 @@ export default {
   style_scene: "Rummets scene",
   ed_like_house: "Tilbage til husets indstilling",
   ed_yaml_cards: "Kort tilføjet i YAML, beholdt som de er: {n}",
+  ed_other_cards: "Andre kort",
+  ed_other_cards_help: "Vises under rummets sektioner. Vælg et kort, og indstil det med formularen eller i YAML.",
   ed_group_lights: "Ét kort til et rums lys",
   ed_group_covers: "Ét kort til et rums skodder",
   ed_use_cards: "Brug mine installerede kort",

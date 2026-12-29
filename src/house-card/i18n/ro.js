@@ -225,6 +225,8 @@ export default {
   style_scene: "Scena camerei",
   ed_like_house: "Înapoi la setarea casei",
   ed_yaml_cards: "Carduri adăugate în YAML, păstrate neschimbate: {n}",
+  ed_other_cards: "Alte carduri",
+  ed_other_cards_help: "Afișate sub secțiunile camerei. Alegeți un card, apoi reglați-l din formular sau în YAML.",
   ed_group_lights: "Un singur card pentru luminile unei camere",
   ed_group_covers: "Un singur card pentru rulourile unei camere",
   ed_use_cards: "Folosește cardurile mele instalate",

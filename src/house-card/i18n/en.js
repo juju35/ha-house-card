@@ -226,6 +226,8 @@ export default {
   style_scene: "Scene of the room",
   ed_like_house: "Back to the setting of the house",
   ed_yaml_cards: "Cards added in YAML, kept as they are: {n}",
+  ed_other_cards: "Other cards",
+  ed_other_cards_help: "Shown under the sections of the room. Pick a card, then set it with its form or in YAML.",
   ed_group_lights: "One card for the lights of a room",
   ed_group_covers: "One card for the shutters of a room",
   ed_use_cards: "Use my installed cards",

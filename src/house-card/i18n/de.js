@@ -225,6 +225,8 @@ export default {
   style_scene: "Szene des Raums",
   ed_like_house: "Zurück zur Einstellung des Hauses",
   ed_yaml_cards: "In YAML hinzugefügte Karten, unverändert behalten: {n}",
+  ed_other_cards: "Weitere Karten",
+  ed_other_cards_help: "Unter den Abschnitten des Raums angezeigt. Karte auswählen, dann über ihr Formular oder in YAML einstellen.",
   ed_group_lights: "Eine Karte für die Lichter eines Raums",
   ed_group_covers: "Eine Karte für die Rollläden eines Raums",
   ed_use_cards: "Meine installierten Karten verwenden",

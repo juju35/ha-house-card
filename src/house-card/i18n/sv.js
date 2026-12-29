@@ -225,6 +225,8 @@ export default {
   style_scene: "Rummets scen",
   ed_like_house: "Tillbaka till husets inställning",
   ed_yaml_cards: "Kort tillagda i YAML, behållna som de är: {n}",
+  ed_other_cards: "Andra kort",
+  ed_other_cards_help: "Visas under rummets sektioner. Välj ett kort och ställ in det med formuläret eller i YAML.",
   ed_group_lights: "Ett kort för ett rums lampor",
   ed_group_covers: "Ett kort för ett rums jalusier",
   ed_use_cards: "Använd mina installerade kort",

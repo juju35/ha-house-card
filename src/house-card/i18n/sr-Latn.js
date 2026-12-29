@@ -225,6 +225,8 @@ export default {
   style_scene: "Scena sobe",
   ed_like_house: "Vrati na podešavanje kuće",
   ed_yaml_cards: "Kartice dodate u YAML-u, zadržane kako jesu: {n}",
+  ed_other_cards: "Druge kartice",
+  ed_other_cards_help: "Prikazuju se ispod odeljaka sobe. Izaberite karticu, pa je podesite u obrascu ili u YAML-u.",
   ed_group_lights: "Jedna kartica za svetla sobe",
   ed_group_covers: "Jedna kartica za roletne sobe",
   ed_use_cards: "Koristi moje instalirane kartice",

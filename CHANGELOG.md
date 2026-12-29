@@ -7,6 +7,7 @@
 - **The remote of the televisions** in an open room: an Apple TV, a Philips TV or an Android TV has it on its Media card (1.14.1 or later for the overview). `show_remote: false` leaves it out, for the house, in the visual editor too, or for one room (`media: { show_remote: false }`).
 - **No more tabs in an open room**: a line for the openings, the lights, the heating and air, the devices, which says how they are (*3 lights on*, *Heating to 20°*) and unfolds in place, several at a time.
 - **The environment of an open room**, right under its alerts: its air, its noise, its light, its temperature and its humidity, on the Environment card of [Room Cards](https://github.com/juju35/ha-room-card) when it is installed, with a gauge each, coloured by the limits of the room, else in a line that unfolds.
+- **Your own cards in a room, from the visual editor**: *Other cards*, in the settings of a room, has the card picker of Home Assistant, then the form of each card or its YAML, to move, copy or delete it. Until now `cards` was only written in YAML.
 - **Several alerts in an open room**: the gravest is beside its name, with the number of the others, and each has a tile under the header, two a row. What has been open for too long, a noise, a heat, a cold or a humidity out of its limits have theirs too.
 - **The detectors of a room** (smoke, carbon monoxide, gas, water leak) are in *Devices*, on the Safety card when it is installed, with their battery, else on lines. Until now a room only said them when they rang.
 

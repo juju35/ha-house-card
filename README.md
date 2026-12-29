@@ -312,7 +312,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
 | `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
-| `cards` | Other cards shown under it. **YAML only** |
+| `cards` | Other cards shown under its sections, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
 
 **An entity** (`entities.<entity ID>`), `hidden`, or:
 

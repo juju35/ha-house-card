@@ -225,6 +225,8 @@ export default {
   style_scene: "Scena pokoju",
   ed_like_house: "Wróć do ustawienia domu",
   ed_yaml_cards: "Karty dodane w YAML, zachowane bez zmian: {n}",
+  ed_other_cards: "Inne karty",
+  ed_other_cards_help: "Pokazywane pod sekcjami pokoju. Wybierz kartę, a potem ustaw ją w formularzu lub w YAML.",
   ed_group_lights: "Jedna karta dla świateł pokoju",
   ed_group_covers: "Jedna karta dla rolet pokoju",
   ed_use_cards: "Używaj moich zainstalowanych kart",

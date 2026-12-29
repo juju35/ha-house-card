@@ -225,6 +225,8 @@ export default {
   style_scene: "Scène de la pièce",
   ed_like_house: "Revenir au réglage de la maison",
   ed_yaml_cards: "Cartes ajoutées en YAML, gardées telles quelles : {n}",
+  ed_other_cards: "Autres cartes",
+  ed_other_cards_help: "Affichées sous les sections de la pièce. Choisissez une carte, puis réglez-la par son formulaire ou en YAML.",
   ed_group_lights: "Une seule carte pour les lumières d’une pièce",
   ed_group_covers: "Une seule carte pour les volets d’une pièce",
   ed_use_cards: "Utiliser mes cartes installées",

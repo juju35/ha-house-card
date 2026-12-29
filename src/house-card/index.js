@@ -31,6 +31,7 @@ import "./card.js";
 import "./mini-card.js";
 import "./editor-drag.js";
 import "./editor-styles.js";
+import "./editor-cards.js";
 import "./editor-rooms.js";
 import "./editor.js";
 import "./picker.js";

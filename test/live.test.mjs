@@ -957,6 +957,46 @@ live("a hallway with lights and the electrical panel opens on sections, as the l
   });
   assert.deepEqual([r.room, r.tabs], [false, ["openings", "lights"]]);
 });
+live("the other cards of a room, in the editor of Home Assistant: added, set, deleted; a YAML being typed is not sent", { config: {}, setup: `
+  customElements.define("ha-form", class extends HTMLElement {});
+  customElements.define("hui-stack-card-editor", class extends HTMLElement { setConfig(c) { this.sets = (this.sets || 0) + 1; this.config = c; } });
+  window.loadCardHelpers = async () => ({ createCardElement: (c) => { if (!customElements.get("hui-vertical-stack-card")) customElements.define("hui-vertical-stack-card", class extends HTMLElement { static async getConfigElement() { return document.createElement("hui-stack-card-editor"); } }); return document.createElement("div"); } });
+` }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const wait = (ms = 60) => new Promise((done) => setTimeout(done, ms));
+    const ed = document.createElement("house-card-editor");
+    const sent = [];
+    ed.addEventListener("config-changed", (ev) => {
+      sent.push(ev.detail.config);
+      ed.setConfig(ev.detail.config);
+    });
+    ed.setConfig({ rooms: { living: { name: "Lounge", cards: [{ type: "markdown", content: "a" }] } } });
+    ed.hass = card().hass;
+    const asked = "lovelace" in ed;
+    ed.lovelace = { views: [] };
+    document.body.append(ed);
+    const rooms = ed.querySelector("house-rooms-editor").shadowRoot;
+    rooms.querySelector('[data-do="room"][data-room="living"]').click();
+    const box = rooms.querySelector("house-cards-editor").shadowRoot;
+    const title = box.querySelector("summary span").textContent;
+    const before = !!box.querySelector("hui-stack-card-editor");
+    box.querySelector("details").open = true;
+    await wait();
+    const stack = box.querySelector("hui-stack-card-editor");
+    const given = [stack.config.cards.length, !!stack.hass, !!stack.lovelace, stack._schema.length];
+    const say = (cards) => stack.dispatchEvent(new CustomEvent("config-changed", { detail: { config: { type: "vertical-stack", cards } }, bubbles: true, composed: true }));
+    stack.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { name: "x" } }, bubbles: true, composed: true }));
+    say([{ type: "markdown", content: "a" }, undefined]);
+    const typed = sent.length;
+    say([{ type: "markdown", content: "a" }, { type: "tile", entity: "light.living" }]);
+    const added = sent.at(-1).rooms.living;
+    const same = box.querySelector("hui-stack-card-editor") === stack && stack.sets === 1;
+    say([]);
+    return { asked, title, before, given, typed, added, same, none: sent.at(-1).rooms.living, n: sent.length };
+  });
+  assert.deepEqual(r, { asked: true, title: "Other cards 1", before: false, given: [1, true, true, 0], typed: 0, added: { name: "Lounge", cards: [{ type: "markdown", content: "a" }, { type: "tile", entity: "light.living" }] }, same: true, none: { name: "Lounge" }, n: 2 });
+});
+
 live("the editor keeps the signs set in YAML, and the views as they are picked", {}, async (page) => {
   const r = await page.evaluate(async () => {
     const el = document.createElement("house-card-editor");
@@ -1566,6 +1606,17 @@ live("the Environment card of Room Cards has the measures of a room, with its li
   assert.ok(["sensor.k_pm25", "sensor.k_noise", "sensor.k_lux"].every((id) => entities.includes(id)));
   assert.deepEqual(r.none, []);
   assert.equal(r.bedroom.length, r.has ? 1 : 0);
+});
+
+live("a room with nothing but a card of the config does not say that it is empty", { setup: minis("mine"), config: { rooms: { cellar: { cards: [{ type: "custom:mine-mini-card" }] } } } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    card().hass = { ...h, areas: { ...h.areas, cellar: { area_id: "cellar", name: "Cellar" } } };
+    await frame();
+    const cards = await shown(null, "cellar");
+    return { cards: cards.length, empty: !!$(".about .empty") };
+  });
+  assert.deepEqual(r, { cards: 1, empty: false });
 });
 
 live("the sections of an open room: folded, they make no card; several unfold at once; another room starts folded", { setup: minis("light", "cover", "opening", "media") }, async (page) => {

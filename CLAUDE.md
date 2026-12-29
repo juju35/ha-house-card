@@ -97,6 +97,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   (`limits` of its sensor), then the card's own.
 - `src/house-card/families.js` sorts what an open room holds in sections (`HC_TABS`, what each says folded in `hcSays`) and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
+- `src/house-card/editor-cards.js` hosts the stack editor of Home Assistant for the other cards of a room (`rooms.<id>.cards`): nothing of its own to maintain, and a mere count without it.
 - `src/house-card/editor-rooms.js` is the rooms section of the visual editor, in a shadow root of its own: it writes only what is corrected
   and never touches what was in the config.
 - Translations: one file per language in `i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.

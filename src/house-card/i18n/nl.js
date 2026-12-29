@@ -225,6 +225,8 @@ export default {
   style_scene: "Scène van de kamer",
   ed_like_house: "Terug naar de instelling van het huis",
   ed_yaml_cards: "In YAML toegevoegde kaarten, ongewijzigd behouden: {n}",
+  ed_other_cards: "Andere kaarten",
+  ed_other_cards_help: "Getoond onder de secties van de kamer. Kies een kaart en stel ze in met het formulier of in YAML.",
   ed_group_lights: "Eén kaart voor de lampen van een kamer",
   ed_group_covers: "Eén kaart voor de rolluiken van een kamer",
   ed_use_cards: "Mijn geïnstalleerde kaarten gebruiken",

@@ -225,6 +225,8 @@ export default {
   style_scene: "Scéna izby",
   ed_like_house: "Späť na nastavenie domu",
   ed_yaml_cards: "Karty pridané v YAML, ponechané bez zmeny: {n}",
+  ed_other_cards: "Ďalšie karty",
+  ed_other_cards_help: "Zobrazujú sa pod sekciami miestnosti. Vyberte kartu a nastavte ju vo formulári alebo v YAML.",
   ed_group_lights: "Jedna karta pre svetlá izby",
   ed_group_covers: "Jedna karta pre rolety izby",
   ed_use_cards: "Použiť moje nainštalované karty",

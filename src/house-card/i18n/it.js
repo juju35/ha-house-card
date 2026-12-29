@@ -225,6 +225,8 @@ export default {
   style_scene: "Scena della stanza",
   ed_like_house: "Torna all’impostazione della casa",
   ed_yaml_cards: "Schede aggiunte in YAML, mantenute così come sono: {n}",
+  ed_other_cards: "Altre schede",
+  ed_other_cards_help: "Mostrate sotto le sezioni della stanza. Scegli una scheda, poi impostala dal suo modulo o in YAML.",
   ed_group_lights: "Una sola scheda per le luci di una stanza",
   ed_group_covers: "Una sola scheda per le tapparelle di una stanza",
   ed_use_cards: "Usa le mie schede installate",

@@ -225,6 +225,8 @@ export default {
   style_scene: "Cena da divisão",
   ed_like_house: "Voltar à definição da casa",
   ed_yaml_cards: "Cartões adicionados em YAML, mantidos tal como estão: {n}",
+  ed_other_cards: "Outros cartões",
+  ed_other_cards_help: "Mostrados por baixo das secções da divisão. Escolha um cartão e configure-o no formulário ou em YAML.",
   ed_group_lights: "Um só cartão para as luzes de uma divisão",
   ed_group_covers: "Um só cartão para os estores de uma divisão",
   ed_use_cards: "Usar os meus cartões instalados",

@@ -225,6 +225,8 @@ export default {
   style_scene: "A szoba jelenete",
   ed_like_house: "Vissza a ház beállításához",
   ed_yaml_cards: "YAML-ban hozzáadott kártyák, változatlanul megtartva: {n}",
+  ed_other_cards: "További kártyák",
+  ed_other_cards_help: "A szoba szakaszai alatt jelennek meg. Válasszon kártyát, majd állítsa be az űrlapján vagy YAML-ban.",
   ed_group_lights: "Egy kártya egy szoba lámpáihoz",
   ed_group_covers: "Egy kártya egy szoba redőnyeihez",
   ed_use_cards: "A telepített kártyáim használata",

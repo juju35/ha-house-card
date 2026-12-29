@@ -225,6 +225,8 @@ export default {
   style_scene: "Escena de la habitación",
   ed_like_house: "Volver al ajuste de la casa",
   ed_yaml_cards: "Tarjetas añadidas en YAML, conservadas tal cual: {n}",
+  ed_other_cards: "Otras tarjetas",
+  ed_other_cards_help: "Se muestran bajo las secciones de la habitación. Elija una tarjeta y ajústela con su formulario o en YAML.",
   ed_group_lights: "Una sola tarjeta para las luces de una habitación",
   ed_group_covers: "Una sola tarjeta para las persianas de una habitación",
   ed_use_cards: "Usar mis tarjetas instaladas",
