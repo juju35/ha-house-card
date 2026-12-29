@@ -1272,8 +1272,8 @@ live("the wall tablet follows the height of the screen, and dims when the night 
   const wide = () => page.evaluate(() => Number.parseInt(card().style.getPropertyValue("--spread"), 10));
   const before = await wide();
   await page.setViewportSize({ width: 1272, height: 900 });
-  await page.waitForTimeout(100);
-  assert.ok((await wide()) > before, "a taller screen, a wider house");
+  // The browser tells the new size in its own time
+  await page.waitForFunction((was) => Number.parseInt(card().style.getPropertyValue("--spread"), 10) > was, before, { timeout: 5000 });
   const dims = await page.evaluate(async () => {
     const out = [];
     set({ "sun.sun": { state: "above_horizon" } });
