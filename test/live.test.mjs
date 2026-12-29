@@ -2052,3 +2052,59 @@ live("the info in the editor: hidden, unfolded, moved, its Wi-Fi, its other card
   assert.deepEqual(r[5], { ...yaml, wifi: { security: "SAE", ssid: "Guests" }, calendars: ["calendar.a"], cards: [{ type: "tile" }] });
   assert.deepEqual(r[6].order.slice(0, 2), ["school", "weather"]);
 });
+live("the info: nothing folds nor closes by itself; the theme reaches the card of a parcel", INFO, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [];
+    await view("info");
+    await press('.info-tile[data-id="parcels:ups-EX0003"]');
+    const el = $("parcel-card");
+    const { deliveries } = card().hass.states["sensor.parcel_deliveries"].attributes;
+    set({ "sensor.parcel_deliveries": { attributes: { deliveries: [deliveries[2]] } } });
+    await frame();
+    out.push($('.fam-head[data-id="parcels"]').getAttribute("aria-expanded"), $("parcel-card") === el);
+    set({}, { themes: { darkMode: true } });
+    out.push(el.h.themes.darkMode);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    await frame();
+    out.push(!!$("parcel-card"));
+    return out;
+  });
+  assert.deepEqual(r, ["true", true, true, true]);
+});
+live("the info: a family that unfolds later stays folded, what opens in its first moment does not fold again", INFO, async (page) => {
+  const r = await page.evaluate(async () => {
+    const { deliveries } = card().hass.states["sensor.parcel_deliveries"].attributes;
+    set({ "sensor.parcel_deliveries": { attributes: { deliveries: [deliveries[2]] } } });
+    await view("info");
+    const now = () => $('.fam-head[data-id="parcels"]').getAttribute("aria-expanded");
+    const out = [now()];
+    card()._infoAt -= 10000;
+    set({ "sensor.parcel_deliveries": { attributes: { deliveries } } });
+    await frame();
+    out.push(now(), $('.fam-head[data-id="parcels"] .fam-pill').textContent);
+    return out;
+  });
+  assert.deepEqual(r, ["false", "false", "1 today"]);
+});
+for (const full of [false, true]) {
+  live(`the info: what comes above does not move what is read, ${full ? "in the column of a high card" : "in the page"}`, { ...INFO, width: full ? 1240 : 390, config: { ...INFO.config, full_height: full } }, async (page) => {
+    const r = await page.evaluate(async (full) => {
+      Object.getPrototypeOf(customElements.get("house-card")).anchored = false;
+      // Room under the card, or the end of the page would stop the scroll
+      document.body.style.paddingBottom = "2000px";
+      await view("info");
+      const list = $(".lists");
+      const read = $('.fam[data-id="f-lists"]');
+      if (full) list.scrollTop = 9999;
+      else window.scrollTo(0, read.getBoundingClientRect().top + window.scrollY - 40);
+      await frame();
+      const at = () => Math.round(read.getBoundingClientRect().top);
+      const before = at();
+      const { deliveries } = card().hass.states["sensor.parcel_deliveries"].attributes;
+      set({ "sensor.parcel_deliveries": { attributes: { deliveries: [...deliveries, ...["N1", "N2"].map((tracking_number) => ({ ...deliveries[2], tracking_number }))] } } });
+      await frame();
+      return [list.scrollTop > 0, Math.abs(at() - before) <= 1];
+    }, full);
+    assert.deepEqual(r, [full, true]);
+  });
+}

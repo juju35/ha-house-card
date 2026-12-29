@@ -46,16 +46,17 @@ const HI_WARNED = { jaune: "amber", orange: "amber", rouge: "red" };
 const hiBoards = (hass, ids) => ids.filter((id) => ["departures", "next_departures"].some((k) => Array.isArray(hass.states[id]?.attributes[k])));
 
 /** What each family reads, or null when the view would only repeat the weather and the bins. `ids`: those that may come back. */
-export const hcInfoFound = (hass, config) => {
+export const hcInfoFound = (hass, config, collected) => {
   const own = hcInfoConfig(config);
   const by = new Map();
   for (const [id, e] of Object.entries(hass.entities || {})) {
     if (e.hidden || !hass.states[id]) continue;
     const kind = `${e.platform}|${id.split(".")[0]}`;
-    by.set(kind, [...(by.get(kind) || []), id]);
+    if (!by.has(kind)) by.set(kind, []);
+    by.get(kind).push(id);
   }
   const of = (platform, domain = "sensor") => by.get(`${platform}|${domain}`) || [];
-  const { bins } = hcSignsFound(hass, { car: false, alarm: false, bins: config.bins });
+  const bins = collected ?? hcSignsFound(hass, { car: false, alarm: false, bins: config.bins }).bins;
   const calendars = [...by].filter(([kind]) => kind.endsWith("|calendar")).flatMap(([kind, ids]) => ids.map((id) => [id, kind.split("|")[0]]));
   const school = calendars.find(([id, platform]) => !["holiday", "workday"].includes(platform) && HI_SCHOOL.test(hcPlain(`${id} ${hcName(hass.states[id], id)}`)))?.[0] ?? null;
   const diaries = own.calendars ? hcList(own.calendars) : calendars.filter(([id, platform]) => HI_DIARIES.has(platform) && id !== school && !bins.includes(id)).map(([id]) => id);
@@ -65,9 +66,22 @@ export const hcInfoFound = (hass, config) => {
   const weather = config.weather === false ? null : config.weather || Object.keys(hass.states).find((id) => id.startsWith("weather.") && !hass.entities?.[id]?.hidden) || null;
   const alerts = [...of("meteo_france"), ...of("meteoalarm", "binary_sensor")];
   const share = [own.wero, own.wifi].some((v) => Object.keys(hiObject(v)).length);
-  const found = { weather, alerts, school, holidays: of("holiday", "calendar")[0] ?? null, diaries, parcels, stops, bins, todos, own };
-  const more = school || diaries.length || parcels.length || stops.length || todos.length || share || hcList(own.cards).length;
-  return more ? { ...found, ids: [weather, ...alerts, school, ...diaries, ...parcels, ...stops, ...bins, ...todos].filter(Boolean) } : null;
+  // What is hidden is neither read nor asked for
+  const kept = (id, v, none) => (hcInfoShown(config, id) === "hidden" ? none : v);
+  const found = {
+    weather: kept("weather", weather, null),
+    alerts: kept("weather", alerts, []),
+    school: kept("school", school, null),
+    holidays: school && kept("school", of("holiday", "calendar")[0] ?? null, null),
+    diaries: kept("agenda", diaries, []),
+    parcels: kept("parcels", parcels, []),
+    stops: kept("transport", stops, []),
+    bins: kept("bins", bins, []),
+    todos: kept("lists", todos, []),
+    own,
+  };
+  const more = found.school || [found.diaries, found.parcels, found.stops, found.todos, kept("cards", hcList(own.cards), [])].some((l) => l.length) || kept("share", share, false);
+  return more ? { ...found, ids: [found.weather, ...found.alerts, found.school, ...found.diaries, ...found.parcels, ...found.stops, ...found.bins, ...found.todos].filter(Boolean) } : null;
 };
 
 const hiAlive = (hass, id) => (id && hass.states[id] && !HI_GONE.has(hass.states[id].state) ? hass.states[id] : null);
@@ -145,7 +159,7 @@ const hiAgenda = (hass, { diaries }, { t, lang, now, feed }) => {
   const card = { type: "custom:calendar-agenda-card", entities: diaries };
   const tiles = events.slice(0, HI_MOST).map((e) => {
     const at = new Date(Math.max(e.at, now));
-    return { id: `${e.id}-${e.at}`, date: [at.toLocaleDateString(lang, { weekday: "short" }), at.getDate()], level: today.includes(e) ? "blue" : "grey", name: hcClean(e.title), state: when(e), entity: e.calendar, card };
+    return { id: `${e.calendar}-${e.at}-${e.title}`, date: [at.toLocaleDateString(lang, { weekday: "short" }), at.getDate()], level: today.includes(e) ? "blue" : "grey", name: hcClean(e.title), state: when(e), entity: e.calendar, card };
   });
   return { pill: today.length ? { level: "blue", text: t("n_today", { n: today.length }) } : null, sub: `${hcClean(events[0].title)} · ${when(events[0])}`, tiles, now: today.length > 0 };
 };
@@ -156,7 +170,8 @@ const HI_PARCELS = { 4: ["p_out", "mdi:truck-delivery", "cyan"], 3: ["p_pickup",
 const HI_PRESSING = [4, 3, 6, 7, 2, 8, 5, 1];
 const hiParcels = (hass, { parcels }, { t, lang, now }) => {
   const list = parcels.flatMap((id) => hcList(hass.states[id]?.attributes.deliveries).filter((d) => HI_PARCELS[d?.status_code]).map((d) => {
-    const days = hcDays(d.date_expected, now);
+    // "2026-12-31 14:00:00" is no date for Safari
+    const days = hcDays(d.timestamp_expected ? d.timestamp_expected * 1000 : String(d.date_expected ?? "").trim().replace(" ", "T"), now);
     return { d, id, days: Number.isFinite(days) && days >= 0 ? days : null };
   })).sort((a, b) => HI_PRESSING.indexOf(a.d.status_code) - HI_PRESSING.indexOf(b.d.status_code) || (a.days ?? 99) - (b.days ?? 99));
   if (!list.length) return null;
@@ -218,8 +233,8 @@ const hiBins = (hass, { bins }, { lang, now }) => {
 };
 
 // ── The lists ──
-const hiLists = (hass, { todos }, { t, feed }) => {
-  const list = todos.map((id) => ({ id, st: hiAlive(hass, id), n: Number(hiAlive(hass, id)?.state) })).filter((x) => x.n > 0);
+const hiLists = (hass, { todos }, { t, feed, tile }) => {
+  const list = todos.map((id) => ({ id, st: hiAlive(hass, id), n: Number(hiAlive(hass, id)?.state) })).filter((x) => x.n > 0 || (tile === `lists:${x.id}` && x.st)); // the last thing ticked must not close the list
   if (!list.length) return null;
   const names = (x) => hcList(feed?.items?.[x.id]).map((s) => hcClean(s, 40));
   const tiles = list.map((x) => {
@@ -254,7 +269,7 @@ export const hcInfoRead = (hass, own, ctx) => {
     if (!read) return [];
     // Without its own header: the family has one. What the config says of the card goes last
     const card = (c) => c && { ...c, illustration: false, show_title: false, ...hiObject(options[id]), type: c.type, ...(ctx.language ? { language: ctx.language } : {}) };
-    return [{ id, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, unfolded: shown === "auto" ? read.now : shown, urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
+    return [{ id, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, unfolded: shown === "auto" ? read.now : shown, auto: shown === "auto", urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
   });
   const first = families.filter((f) => f.urgent && f.id !== "weather").slice(0, 2);
   return { pill: { level: "blue", text: hiToday(ctx.now, ctx.lang) }, under: (first.length ? first : families.filter((f) => f.sub).slice(0, 1)).map((f) => f.sub).join(" · "), rows: [], says: new Map(), timed: true, families };

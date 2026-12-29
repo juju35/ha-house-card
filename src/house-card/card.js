@@ -58,6 +58,7 @@ const HC_FOLD = 3;
 const HC_DONE = new Map();
 // How long the height of an open room is held while its cards are changed
 const HC_SETTLE = 600;
+const HC_OPENING = 3000;
 const HC_UNDER = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press", automation: "trigger" };
 // Setting `hidden` writes the attribute again even when nothing changes
 const hcHide = (el, hidden) => {
@@ -74,6 +75,8 @@ export class HouseCard extends HTMLElement {
   _folds = new Map();
   // The view « Info »: its families folded or not, the tile whose card is open, and these cards
   _infoFolds = new Map();
+  _infoSeen = new Map();
+  _infoAt = 0;
   _tile = null;
   _infoSlots = new Map();
   // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
@@ -97,9 +100,11 @@ export class HouseCard extends HTMLElement {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
     const layout = (c) => JSON.stringify(HC_ROOM_LAYOUT.map((k) => [c?.[k], c?.rooms?.[this._open]?.[k]]));
     const before = layout(this._config);
+    const info = JSON.stringify(this._config?.info);
     this._config = { ...HC_DEFAULTS, ...config };
     // Set from the visual editor, with the room open beside it
     if (layout(this._config) !== before) this._folds = new Map();
+    if (JSON.stringify(this._config.info) !== info) this._leaveInfo();
     this._inventory = null;
     this._shown = null;
     if (!this.shadowRoot) this._attach();
@@ -152,7 +157,8 @@ export class HouseCard extends HTMLElement {
       this._mountInfo();
     });
     root.addEventListener("keydown", (ev) => {
-      if (ev.key !== "Escape" || !this._tile || this._code.open) return;
+      // A card may have an Escape of its own
+      if (ev.key !== "Escape" || !this._tile || this._code.open || ev.composedPath().some((n) => n.classList?.contains("host"))) return;
       ev.stopPropagation();
       this._act("untile", {});
     });
@@ -380,7 +386,8 @@ export class HouseCard extends HTMLElement {
     if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
-    this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, language: this._config.language, feed: this._feeds?.read(this._view) }) : null;
+    this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, language: this._config.language, tile: this._tile, feed: this._feeds?.read(this._view) }) : null;
+    if (this._model.view?.families) this._steady(this._model.view.families);
     this._model.timed ||= !!this._model.view?.timed;
     this._listen(t, now);
     this._model.season = this._pastHass ? null : hcSeason(this._config.season, now, h.config?.latitude ?? 0);
@@ -471,14 +478,20 @@ export class HouseCard extends HTMLElement {
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
   // (overflow-anchor), but not every Safari: there the page is moved by as much. What a press changes is left as it falls.
   _still(draw) {
-    if (HouseCard.anchored || this._acting || !this._el || !(this.getBoundingClientRect().top < 0)) return draw();
-    const seen = [...this.shadowRoot.querySelectorAll(".views, .person, .action, .list, .row, .extra")].map((el) => [el, el.getBoundingClientRect()]);
-    const [el] = seen.find(([, box]) => box.height && box.top >= 0) || [];
+    if (HouseCard.anchored || this._acting || !this._el) return draw();
+    // The column of a card as high as the screen scrolls by itself
+    const column = [this._el.lists, this._el.sheet].find((x) => x.scrollTop > 0);
+    if (!column && !(this.getBoundingClientRect().top < 0)) return draw();
+    const top = column?.getBoundingClientRect().top ?? 0;
+    const seen = [...(column ?? this.shadowRoot).querySelectorAll(".views, .person, .action, .list, .row, .extra, .fam, .info-tile")].map((el) => [el, el.getBoundingClientRect()]);
+    const [el] = seen.find(([, box]) => box.height && box.top >= top) || [];
     const at = () => (el ? el.getBoundingClientRect().top : this.getBoundingClientRect().bottom);
     const before = at();
     draw();
     const moved = !el || (el.isConnected && el.offsetHeight) ? at() - before : 0;
-    if (moved) window.scrollBy(0, moved);
+    if (!moved) return;
+    if (column) column.scrollTop += moved;
+    else window.scrollBy(0, moved);
   }
 
   _status(m) {
@@ -811,10 +824,10 @@ export class HouseCard extends HTMLElement {
   // time, gets at once what changes in its room, and the rest of the house once a second at most.
   _follow(before) {
     const h = this._hass;
+    // One parcel alone: its sensor, else what is no state (the theme, the language)
+    const told = (id) => !before || h.states[id] !== before.states[id] || Object.keys(h).some((k) => k !== "states" && h[k] !== before[k]);
     for (const { card, only } of this._infoSlots.values()) {
-      if (!card) continue;
-      if (!only) card.hass = h;
-      else if (h.states[only.entity] !== before?.states[only.entity]) card.hass = hcOnlyParcel(h, only);
+      if (card && (!only || told(only.entity))) card.hass = only ? hcOnlyParcel(h, only) : h;
     }
     if (!this._slots.size) return;
     for (const { card } of this._slots.values()) if (card && card !== this._roomCard) card.hass = h;
@@ -1073,8 +1086,22 @@ export class HouseCard extends HTMLElement {
   // The next time, it opens on what counts then
   _leaveInfo() {
     this._infoFolds = new Map();
+    this._infoSeen = new Map();
+    this._infoAt = Date.now();
     this._tile = null;
     if (this._code?.open) this._code.close();
+  }
+
+  // What a family is as the view opens stays, whatever comes later: nothing folds nor unfolds by itself under the finger. The first
+  // moment is left to the calendars and the forecast, which answer then; even there, nothing folds.
+  _steady(families) {
+    const opening = Date.now() - this._infoAt < HC_OPENING;
+    for (const f of families) {
+      if (!f.auto) continue;
+      const was = this._infoSeen.get(f.id) ?? false;
+      f.unfolded = was || (opening && f.unfolded);
+      this._infoSeen.set(f.id, f.unfolded);
+    }
   }
 
   // A page of Home Assistant, without loading it all again.

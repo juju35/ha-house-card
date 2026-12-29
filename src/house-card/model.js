@@ -257,7 +257,7 @@ export const hcInventory = (hass, config) => {
   const limits = hcLimitsFound(hass, list);
   for (const id of [...where.values(), ...limits.values()]) watched.add(id);
   const signs = hcSignsFound(hass, config);
-  const views = hcViewsFound(hass, config, list);
+  const views = hcViewsFound(hass, config, list, signs.bins);
   for (const id of [...hcSignsIds(signs), ...(views.always || [])]) watched.add(id);
   return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), done: new Map(), where, limits, signs, views };
 };

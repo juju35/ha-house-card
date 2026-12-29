@@ -104,3 +104,31 @@ test("the Wi-Fi password never goes into the list, and what others write is esca
   assert.ok(html.includes("Guests") && !html.includes("a-secret") && !html.includes("example.com/pay"));
   assert.ok(html.includes("&lt;img") && !html.includes("<img"));
 });
+
+test("what is hidden is neither read nor asked for; all hidden, no view", () => {
+  const found = hcInfoFound(home(), { info: { hide: ["agenda", "lists", "weather"] } });
+  assert.deepEqual([found.diaries, found.todos, found.weather], [[], [], null]);
+  assert.ok(!found.ids.includes("calendar.family"));
+  assert.equal(hcInfoFound(home(), { info: { hide: ["school", "agenda", "parcels", "transport", "lists"] } }), null);
+});
+
+test("a parcel expected at an hour, as Parcel writes it or by its timestamp; an event keeps its name when another is over", () => {
+  const hass = home();
+  const { deliveries } = hass.states["sensor.parcel_deliveries"].attributes;
+  deliveries[2].date_expected = `${day(1)} 14:00:00`;
+  assert.equal(family(info(hass), "parcels").tiles[2].state, "On its way · Tomorrow");
+  Object.assign(deliveries[2], { date_expected: null, timestamp_expected: (now + 2 * DAY) / 1000 });
+  assert.equal(family(info(hass), "parcels").tiles[2].state, "On its way · In 2 days");
+  const e = (id) => ({ id, calendar: "calendar.family", title: "Cinema", day: false, at: now + 36e5, end: now + 72e5 });
+  const ids = ["a-1", "a-0"].map((id) => family(info(home(), {}, { events: [e(id)] }), "agenda").tiles[0].id);
+  assert.equal(ids[0], ids[1]);
+});
+
+test("the last thing ticked leaves the list open until its card is closed", () => {
+  const hass = home();
+  hass.states["todo.shopping"].state = "0";
+  assert.equal(family(info(hass), "lists"), undefined);
+  const { inventory, ...m } = read(hass, {});
+  const view = hcViewRead("info", hass, inventory, { m, lang: "en", t, now, feed: null, tile: "lists:todo.shopping" });
+  assert.deepEqual(family(view, "lists").tiles.map((x) => x.id), ["lists:todo.shopping"]);
+});

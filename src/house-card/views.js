@@ -63,7 +63,7 @@ export const hcLimitsFound = (hass, rooms) => {
 };
 
 /** The projects installed, with the sensors read. `config.views`: `false` for none, or the list of those wanted. */
-export const hcViewsFound = (hass, config, rooms) => {
+export const hcViewsFound = (hass, config, rooms, bins) => {
   if (config.views === false) return {};
   const wanted = Array.isArray(config.views) ? new Set(config.views) : null;
   const by = new Map();
@@ -75,7 +75,7 @@ export const hcViewsFound = (hass, config, rooms) => {
   const found = {};
   for (const [view, { platform, domain, path }] of Object.entries(HC_VIEWS)) {
     if (view === "info") {
-      const info = !wanted || wanted.has(view) ? hcInfoFound(hass, config) : null;
+      const info = !wanted || wanted.has(view) ? hcInfoFound(hass, config, bins) : null;
       if (info) found.info = info;
       continue;
     }
