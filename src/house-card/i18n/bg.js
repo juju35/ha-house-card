@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Домакински уреди",
   fam_plugs: "Контакти",
   fam_safety: "Детектори",
+  fam_measures: "Въздух и среда",
   op_roof: "Покривен прозорец",
   op_venetian: "Венецианска щора",
   fan_ceiling: "Таванен вентилатор",

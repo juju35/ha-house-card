@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Kućni aparati",
   fam_plugs: "Utičnice",
   fam_safety: "Detektori",
+  fam_measures: "Vazduh i ambijent",
   op_roof: "Krovni prozor",
   op_venetian: "Venecijaner",
   fan_ceiling: "Plafonski ventilator",

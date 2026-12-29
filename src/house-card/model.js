@@ -369,6 +369,7 @@ const HC_COMFORT = {
   humidity: { limits: [25, 70], back: 2, kinds: ["dry", "humid"] },
   noise: { limits: [null, 70], back: 3, kinds: [null, "noise"] },
 };
+const hcFahrenheit = (hass, room) => /F$/.test(room.temperatures.map((id) => hass.states[id]).find((st) => st && !HC_GONE.has(st.state))?.attributes.unit_of_measurement || hass.config?.unit_system?.temperature || "");
 // Damp by nature, or never heated
 const HC_WET = new Set(["bathroom", "laundry", "pool"]);
 const HC_UNHEATED = new Set(["garage", "cellar", "attic", "workshop"]);
@@ -392,41 +393,32 @@ const hcComfort = (room, what, value, inventory, config, told, fahrenheit) => {
   return kind;
 };
 
-/**
- * The air, the noise and the light of an open room, as they are measured: `{ level, icon, text, title }`. `level` follows the limits
- * hcRead has just gone by. The coarse particles and the index only show without a finer measure.
- */
-export const hcMeasures = (hass, inventory, id, lang) => {
-  const room = inventory.rooms.find((r) => r.id === id);
-  const live = (ids) => ids.map((e) => hcAs(inventory.fixes.get(e), hass.states[e])).filter((st) => st && !HC_GONE.has(st.state) && Number.isFinite(Number.parseFloat(st.state)));
-  const unitOf = (st) => st.attributes.unit_of_measurement || "";
-  // Several sensors of one kind: those in the unit of the first
-  const mean = (list) => {
-    const same = list.filter((st) => unitOf(st) === unitOf(list[0]));
-    return same.reduce((sum, st) => sum + Number.parseFloat(st.state), 0) / same.length;
-  };
-  const airs = live(room.airs);
-  const found = new Map(Object.keys(HC_AIR).map((kind) => [kind, airs.filter((st) => HC_AIR[kind].classes.includes(st.attributes.device_class))]).filter(([, list]) => list.length));
-  if (found.has("pm25")) found.delete("pm10");
-  if (found.size > 1) found.delete("aqi");
-  const out = [...found].map(([kind, list]) => {
-    const { icon, name, step } = HC_AIR[kind];
-    const value = mean(list);
-    const text = value < 10 ? hcNumber(value, lang, step < 1 || /ppm|mg/.test(unitOf(list[0])) ? 2 : 0) : hcNumber(Math.round(value / step) * step, lang, 0);
-    const level = room.place === "outside" ? "grey" : ["green", "amber", "red"][inventory.levels.get(`${room.id} ${kind}`) || 0];
-    return { level, icon, text: `${name} ${text}`, title: `${name} ${text} ${unitOf(list[0])}`.trim() };
-  });
-  const noises = live(room.noises);
-  if (noises.length) {
-    const text = `${hcNumber(Math.max(...noises.map((st) => Number.parseFloat(st.state))), lang, 0)} dB`;
-    out.push({ level: inventory.levels.get(`${room.id} noise`) ? "amber" : "grey", icon: "mdi:volume-high", text, title: text });
-  }
-  const lux = live(room.lux);
-  if (lux.length) {
-    // Two figures are enough: the light of the day never stands still
-    const value = mean(lux);
-    const text = `${hcNumber(value < 10 ? value : Number(value.toPrecision(2)), lang, 0)} ${unitOf(lux[0]) || "lx"}`;
-    out.push({ level: "amber", icon: "mdi:brightness-5", text, title: text });
+/** How a sensor stands against the limits of its room, which hcRead has just gone by: "green", "amber", "red", or "grey" without any. */
+export const hcMeasureLevel = (inventory, room, st) => {
+  const dc = st.attributes.device_class;
+  const kind = Object.keys(HC_AIR).find((k) => HC_AIR[k].classes.includes(dc));
+  if (kind) return room.place === "outside" ? "grey" : ["green", "amber", "red"][inventory.levels.get(`${room.id} ${kind}`) || 0];
+  return dc !== "illuminance" && inventory.levels.get(`${room.id} ${dc === "sound_pressure" ? "noise" : dc}`) ? "amber" : "grey";
+};
+
+/** The limits of a room as the Environment card takes them, but where they are its own: too low, low, high, too high. */
+export const hcCardLimits = (hass, inventory, config, room) => {
+  const told = hcTold(hass, inventory, room);
+  const out = {};
+  const wide = (v) => (Number.isFinite(v) ? v : null);
+  for (const kind of [...Object.keys(HC_COMFORT), ...Object.keys(HC_AIR)]) {
+    const own = hcOwnLimits(room, config, kind);
+    const theirs = told?.[HC_TOLD_AS[kind] || kind];
+    if (Array.isArray(own) && own.length === 4) out[kind] = own;
+    else if (HC_AIR[kind]) {
+      if (!Array.isArray(own) && !Array.isArray(theirs)) continue;
+      const first = room.airs.map((id) => hass.states[id]).find((st) => st && HC_AIR[kind].classes.includes(st.attributes.device_class));
+      if (first) out[kind] = [null, null, ...hcLimits(room, config, kind, first.attributes.unit_of_measurement || "", told).map(wide)];
+    } else if (Array.isArray(own) && own.length >= 2) out[kind] = kind === "noise" ? [null, null, ...own.slice(-2).map(wide)] : [null, wide(own[0]), wide(own.at(-1)), null];
+    else if (Array.isArray(theirs)) {
+      const worded = (v) => (Number.isFinite(v) ? (kind === "temperature" && hcFahrenheit(hass, room) ? v * 1.8 + 32 : v) : null);
+      out[kind] = kind === "temperature" ? [null, worded(theirs[0]), worded(theirs[1]), null] : [null, kind === "humidity" ? HC_COMFORT.humidity.limits[0] : null, worded(theirs[0]), null];
+    }
   }
   return out;
 };
@@ -513,8 +505,11 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
       fx ||= { kind, ...more };
     };
     const tell = (level, text, short = text) => {
-      alert ||= { level, text, short };
+      if (!alert || (level === "red" && alert.level !== "red")) alert = { level, text, short };
     };
+    // What is only said in the room itself, once open
+    const felt = [];
+    const feel = ([id], level, icon, title, state) => felt.push({ id: id ?? `${room.id} ${icon}`, level, icon, title, state });
     for (const [id, st] of live(room.dangers).sort(([, x], [, y]) => (x.attributes.device_class === "moisture") - (y.attributes.device_class === "moisture"))) {
       danger(id, st, room);
       const dc = st.attributes.device_class;
@@ -614,23 +609,24 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     const hum = hcMedian(values(room.humidities));
     // The comfort of the rooms people live in: seen in the room, not among what is to see to, or a heat wave would fill it
     if (!outside) {
-      const [first] = live(room.temperatures);
-      const fahrenheit = /F$/.test(first?.[1].attributes.unit_of_measurement || hass.config?.unit_system?.temperature || "");
-      const warm = hcComfort(room, "temperature", temp, inventory, config, told, fahrenheit);
+      const warm = hcComfort(room, "temperature", temp, inventory, config, told, hcFahrenheit(hass, room));
       if (warm === "hot" || (warm && !HC_UNHEATED.has(room.type) && room.place === "house")) {
         draw(warm);
         tell(warm === "hot" ? "amber" : "blue", t(warm));
+        feel(room.temperatures, warm === "hot" ? "amber" : "blue", "mdi:thermometer", t(warm), `${hcNumber(temp, lang)}°`);
       }
       const damp = HC_UNHEATED.has(room.type) ? null : hcComfort(room, "humidity", hum, inventory, config, told);
       if (damp) {
         draw(damp);
         const text = `${hcNumber(hum, lang, 0)} % · ${t(damp)}`;
         tell(damp === "humid" ? "blue" : "amber", text);
+        feel(room.humidities, damp === "humid" ? "blue" : "amber", "mdi:water-percent", t(damp), `${hcNumber(hum, lang, 0)} %`);
       }
       const loud = Math.max(...values(room.noises), Number.NEGATIVE_INFINITY);
       if (Number.isFinite(loud) && hcComfort(room, "noise", loud, inventory, config, told)) {
         draw("noise");
         tell("amber", `${hcNumber(loud, lang, 0)} dB`);
+        feel(room.noises, "amber", "mdi:volume-high", t("lim_noise"), `${hcNumber(loud, lang, 0)} dB`);
       }
       if (locks.some(([, st]) => ["unlocked", "open", "opening", "unlocking"].includes(st.state))) draw("lock");
     }
@@ -645,7 +641,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
       id: room.id, name: room.name, type: room.type, place: room.place, level: room.level, car: room.car,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
       lights: lights.length, lit, lamps: room.lamps.slice(0, HC_DRAWN_LAMPS).map(({ id, k }) => ({ k, ...hcGlow(hass.states[id]) })),
-      openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert,
+      openings: hcOpenings(hass, room), fx, heat: climates.some(([id, st]) => st.attributes.hvac_action === "heating" && !kindOf(id)), alert, felt,
       tv: room.tv === null ? null : tvs.length ? shown : room.tv ? false : null, gear: [...gear].map(([k, on]) => ({ k, on })).sort((a, b) => (a.k < b.k ? -1 : 1)), fans: seen(room.blowers.filter((f) => f.k).map((f) => f.id)).map(([id, st]) => ({ k: kindOf(id), on: hcAirOn(id, st) })),
       robots: about.get(room.id) || [],
       chip: toEmpty.length ? { level: "blue", icon: HC_APPLIANCES[toEmpty[0]].icon } : atWork.some(([id]) => !place.has(id) || room.place === "attic") ? { level: "cyan", icon: hcRobotIcon(atWork.find(([id]) => !place.has(id) || room.place === "attic")[0]) } : run.length ? { level: "cyan", icon: HC_APPLIANCES[run[0]].icon } : shown ? { level: "violet", icon: "mdi:television" } : playing.length ? { level: "violet", icon: "mdi:music-note" } : null,

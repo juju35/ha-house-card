@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Electrodomésticos",
   fam_plugs: "Enchufes",
   fam_safety: "Detectores",
+  fam_measures: "Aire y ambiente",
   op_roof: "Ventana de tejado",
   op_venetian: "Veneciana",
   fan_ceiling: "Ventilador de techo",

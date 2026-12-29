@@ -3,15 +3,15 @@
 // installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
 import { HC_APPLIANCES, hcRobotIcon, hcRobotName, hcWetVacuum } from "./appliances.js";
 import { hcName, hcShortName, hcStateText } from "./helpers.js";
-import { HC_DANGERS, hcIsTv } from "./model.js";
+import { HC_DANGERS, hcCardLimits, hcIsTv, hcMeasureLevel } from "./model.js";
 import { HA_COOLERS } from "../house-art/fans.js";
 import { hcAirOn, hcCools } from "./opening-kinds.js";
 import { HC_ROOM_TYPES } from "./room-types.js";
 
 export const HC_STYLES_OF = ["none", "neutral", "scene"];
 // The tabs, and the families in each, with their roles in the inventory
-export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances", "plugs", "safety"] };
-const HC_ROLES_OF = { openings: ["openings", "doors", "panels"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"], plugs: ["plugs"], safety: ["dangers"] };
+export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["measures", "heating", "air"], devices: ["media", "robots", "appliances", "plugs", "safety"] };
+const HC_ROLES_OF = { openings: ["openings", "doors", "panels"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"], plugs: ["plugs"], safety: ["dangers"], measures: ["temperatures", "humidities", "airs", "noises", "lux"] };
 export const HC_FAMILIES = Object.values(HC_TABS).flat();
 /** The families whose entities can share one card. */
 export const HC_GROUPED = ["lights", "covers"];
@@ -125,11 +125,19 @@ const HC_MINIS = {
   safety: [
     { card: "safety", name: "Safety", plain: true, scenes: true, older: true, needs: (c) => !!HC_DANGERS[c.st.attributes.device_class], over: (list, title, area) => ({ title, ...(area ? { area } : {}), entities: list.map((c) => (c.named ? { entity: c.id, name: c.named } : c.id)) }) },
   ],
+  // The whole card too: a reading a kind, coloured by the limits of the room
+  measures: [
+    { card: "room-environment", name: "Room Environment", plain: true, scenes: true, older: true, needs: (c) => HC_SENSES.has(c.st.attributes.device_class), over: (list, title, area, limits) => ({ title, ...(area ? { area } : {}), entities: list.map((c) => (c.named ? { entity: c.id, name: c.named } : c.id)), show_history: false, ...(Object.keys(limits).length ? { thresholds: limits } : {}) }) },
+  ],
 };
+// What the Environment card reads; the header of an open room already has the temperature and the humidity
+const HC_SENSES = new Set(["temperature", "humidity", "carbon_dioxide", "pm25", "pm10", "volatile_organic_compounds", "volatile_organic_compounds_parts", "aqi", "sound_pressure", "illuminance"]);
+/** Does a room measure more than what its header says? */
+export const hcSenses = (room) => room.airs.length + room.noises.length + room.lux.length > 0;
 /** The cards a family can be shown with, the overviews first. */
 export const hcMinis = (family) => HC_MINIS[family];
 // The cards without an overview nor a mini card used here
-const HC_WHOLE = new Set(["safety"]);
+const HC_WHOLE = new Set(["safety", "room-environment"]);
 const hcTag = (card) => (card.endsWith("-overview") || HC_WHOLE.has(card) ? `${card}-card` : `${card}-mini-card`);
 /** Is this card installed, in a version that can be used here? */
 export const hcInstalled = (card) => {
@@ -177,14 +185,15 @@ export const hcFamily = (hass, inventory, room, family) => {
   const sort = (id) => (family === "media" ? { sort: hcIsTv(id, hass.states[id], inventory.fixes.get(id)) ? "tv" : "player" } : sorts ? { sort: sorts.get(id) } : {});
   // An outlet of a multi-outlet plug is a device of its own, which often has no name but "outlet"
   const outlet = (id) => (family === "plugs" && !inventory.fixes.get(id)?.name && devices[entities[id]?.device_id]?.parent_device_id && entities[id].name ? { title: hcShortName(entities[id].name, room.name) } : {});
-  return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, { ...sort(id), ...outlet(id) }));
+  return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, { ...sort(id), ...outlet(id), ...(family === "measures" && { level: hcMeasureLevel(inventory, room, hass.states[id]) }) }));
 };
 
 const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", window_single: "mdi:window-closed", bay: "mdi:door-sliding", french: "mdi:door-closed", french_single: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate", panel: "mdi:fuse" };
 const HC_COVER_ICONS = { roller: "mdi:window-shutter", swing: "mdi:window-shutter", venetian: "mdi:blinds-horizontal", shade: "mdi:roller-shade", curtains: "mdi:curtains", awning: "mdi:storefront-outline" };
 const HC_FAN_ICONS = { ceiling: "mdi:ceiling-fan", stand: "mdi:fan", tower: "mdi:fan", purifier: "mdi:air-purifier", humidifier: "mdi:air-humidifier", dehumidifier: "mdi:water-minus" };
+const HC_SENSE_ICONS = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", carbon_dioxide: "mdi:molecule-co2", pm25: "mdi:blur", pm10: "mdi:blur-radial", aqi: "mdi:air-filter", sound_pressure: "mdi:volume-high", illuminance: "mdi:brightness-5" };
 /** The icon and the colour of an entity of a family. */
-export const hcLook = (family, { sort, id, st, on }) => {
+export const hcLook = (family, { sort, id, st, on, level }) => {
   switch (family) {
     case "openings":
       return [HC_OPENING_ICONS[sort] || "mdi:door-closed", on || (id.startsWith("cover.") && st.state !== "closed") ? "amber" : "green"];
@@ -204,6 +213,8 @@ export const hcLook = (family, { sort, id, st, on }) => {
       return [hcRobotIcon(id), "cyan"];
     case "safety":
       return [{ moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-variant" }[st.attributes.device_class] || "mdi:molecule-co", on ? "red" : "green"];
+    case "measures":
+      return [HC_SENSE_ICONS[st.attributes.device_class] || "mdi:scent", level];
     case "plugs":
       return ["mdi:power-plug", on ? "green" : "grey"];
     default:
@@ -243,7 +254,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
     let n = 0;
     for (const family of families) {
       const choice = hcChoice(config, room, family);
-      const all = choice.card === "none" ? [] : hcFamily(hass, inventory, room, family);
+      const all = choice.card === "none" || (family === "measures" && !hcSenses(room)) ? [] : hcFamily(hass, inventory, room, family);
       if (!all.length) continue;
       n += all.length;
       const make = (mini, c) => {
@@ -285,11 +296,11 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
         if (unfolded) lines.push(...left.map((c) => ({ ...line(c), inner: true })));
       } else lines.push(...left.map(line));
     }
-    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...language };
+    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...language };
     if (n) tabs.push({ id, n });
     shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }
   const at = tabs.some((x) => x.id === tab) ? tab : tabs[0]?.id;
-  const rich = tabs.length > 0 && Object.values(HC_MINIS).flat().some((m) => m.card !== "room-lights" && hcInstalled(m.card));
+  const rich = tabs.length > 0 && Object.values(HC_MINIS).flat().some((m) => !m.card.startsWith("room-") && hcInstalled(m.card));
   return { rich, tabs, tab: at, ...(shown[at] || { cards: [], lines: [], missing: [] }) };
 };

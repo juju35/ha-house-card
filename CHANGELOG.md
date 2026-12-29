@@ -5,11 +5,14 @@
 ### Features
 
 - **The remote of the televisions** in an open room: an Apple TV, a Philips TV or an Android TV has it on its Media card (1.14.1 or later for the overview). `show_remote: false` leaves it out, for the house, in the visual editor too, or for one room (`media: { show_remote: false }`).
-- **The air, the noise and the light of an open room** in its header, beside the temperature and the humidity: CO₂, fine particles and volatile compounds in green, amber or red by the limits of the room, the noise in dB, the light in lux.
+- **The air, the noise and the light of an open room**, at the top of its *Air* tab: on the Environment card of [Room Cards](https://github.com/juju35/ha-room-card) when it is installed, a reading a kind with its gauge, coloured by the limits of the room, else on lines.
+- **Several alerts in an open room**: the gravest is beside its name, with the number of the others, and each has a tile under the header, two a row. What has been open for too long, a noise, a heat, a cold or a humidity out of its limits have theirs too.
 - **The detectors of a room** (smoke, carbon monoxide, gas, water leak) are in *Devices*, on the Safety card when it is installed, with their battery, else on lines. Until now a room only said them when they rang.
 
 ### Fixes
 
+- **The alert of a room** is its gravest: a window open for long no longer hides an air that is bad.
+- **The header of an open room** is lighter: the temperature, the humidity and who is there are plain text over its picture.
 - **The smart plugs of HomeKit**, and those Home Assistant gives no class but that are named as a plug, are in their room too. The outlets of a power strip have their own name, without the *outlet* of their device.
 - **The card of the plugs** is titled *Smart plugs*, even when it starts with an appliance.
 - A name loses the dash that stood before the name of its room: *Apple TV*, not *Apple TV -*.

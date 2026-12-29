@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Sprzęt AGD",
   fam_plugs: "Gniazdka",
   fam_safety: "Czujniki alarmowe",
+  fam_measures: "Powietrze i otoczenie",
   op_roof: "Okno dachowe",
   op_venetian: "Żaluzja",
   fan_ceiling: "Wentylator sufitowy",

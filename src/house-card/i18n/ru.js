@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Бытовая техника",
   fam_plugs: "Розетки",
   fam_safety: "Датчики безопасности",
+  fam_measures: "Воздух и микроклимат",
   op_roof: "Мансардное окно",
   op_venetian: "Жалюзи",
   fan_ceiling: "Потолочный вентилятор",

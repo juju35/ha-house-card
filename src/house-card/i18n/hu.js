@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Háztartási gépek",
   fam_plugs: "Konnektorok",
   fam_safety: "Érzékelők",
+  fam_measures: "Levegő és környezet",
   op_roof: "Tetőablak",
   op_venetian: "Reluxa",
   fan_ceiling: "Mennyezeti ventilátor",

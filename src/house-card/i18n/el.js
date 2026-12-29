@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Οικιακές συσκευές",
   fam_plugs: "Πρίζες",
   fam_safety: "Ανιχνευτές",
+  fam_measures: "Αέρας και περιβάλλον",
   op_roof: "Παράθυρο στέγης",
   op_venetian: "Περσίδες",
   fan_ceiling: "Ανεμιστήρας οροφής",

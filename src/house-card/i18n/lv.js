@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Sadzīves tehnika",
   fam_plugs: "Kontaktligzdas",
   fam_safety: "Detektori",
+  fam_measures: "Gaiss un vide",
   op_roof: "Jumta logs",
   op_venetian: "Žalūzija",
   fan_ceiling: "Griestu ventilators",

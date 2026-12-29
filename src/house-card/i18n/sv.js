@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Hushållsapparater",
   fam_plugs: "Eluttag",
   fam_safety: "Larmsensorer",
+  fam_measures: "Luft och inomhusklimat",
   op_roof: "Takfönster",
   op_venetian: "Persienn",
   fan_ceiling: "Takfläkt",

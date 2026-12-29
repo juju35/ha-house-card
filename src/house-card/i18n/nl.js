@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Huishoudelijke apparaten",
   fam_plugs: "Stopcontacten",
   fam_safety: "Melders",
+  fam_measures: "Lucht en binnenklimaat",
   op_roof: "Dakraam",
   op_venetian: "Jaloezie",
   fan_ceiling: "Plafondventilator",

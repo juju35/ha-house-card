@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Domácí spotřebiče",
   fam_plugs: "Zásuvky",
   fam_safety: "Detektory",
+  fam_measures: "Vzduch a prostředí",
   op_roof: "Střešní okno",
   op_venetian: "Žaluzie",
   fan_ceiling: "Stropní ventilátor",

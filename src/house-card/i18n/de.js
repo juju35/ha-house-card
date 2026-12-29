@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Haushaltsgeräte",
   fam_plugs: "Steckdosen",
   fam_safety: "Melder",
+  fam_measures: "Luft und Raumklima",
   op_roof: "Dachfenster",
   op_venetian: "Jalousie",
   fan_ceiling: "Deckenventilator",

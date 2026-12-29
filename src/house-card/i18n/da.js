@@ -190,6 +190,7 @@ export default {
   fam_appliances: "Husholdningsapparater",
   fam_plugs: "Stikkontakter",
   fam_safety: "Alarmsensorer",
+  fam_measures: "Luft og indeklima",
   op_roof: "Ovenlysvindue",
   op_venetian: "Persienne",
   fan_ceiling: "Loftsventilator",

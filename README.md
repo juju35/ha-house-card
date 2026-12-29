@@ -252,7 +252,7 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 ### An open room
 
-Its header has the temperature, the humidity, and what the room measures: the air (CO₂, fine particles, volatile compounds), in green, amber or red by its limits, the noise and the light.
+Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
 
 What a room holds is sorted in tabs. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
@@ -262,6 +262,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | `covers` | [Cover Overview](https://github.com/juju35/ha-cover-card) (1.21 or later), else Cover, one for all of them |
 | `locks` | [Smart Lock Overview](https://github.com/juju35/ha-smartlock-card) (1.14 or later), else Smart Lock |
 | `lights` | [Light Overview](https://github.com/juju35/ha-light-card) (1.7 or later), else [Room Lights](https://github.com/juju35/ha-room-card) or Light, one for all of them |
+| `measures` | [Room Environment](https://github.com/juju35/ha-room-card#environment): the air, the noise and the light of the room, with its temperature and its humidity, by the [limits](#thresholds) of the room. Not for a room that measures only these two, already in its header |
 | `heating` | [Heating Overview](https://github.com/juju35/ha-heating-card), else Heating; for what cools, [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card) (2.36.0 or later), else Air Conditioner |
 | `air` | The same [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card), with what cools, else Fan, Air Purifier, Humidifier, Ventilation |
 | `media` | [Media Overview](https://github.com/juju35/ha-media-card) (1.14 or later), else Media |
@@ -285,9 +286,9 @@ rooms:
 
 `group: false`, for the lights and the shutters, gives each its own mini card.
 
-`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device` or `safety`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety` or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
-With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
+With one of these cards installed (those of Room Cards left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
 ### Correct what the card guesses
 

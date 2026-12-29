@@ -1500,8 +1500,9 @@ for (const [name, setup] of [["overview", overviews("media")], ["mini card", ""]
   });
 }
 
-live("an open room says its air, its noise and its light; the light is heard in that room alone", {}, async (page) => {
-  const r = await page.evaluate(async () => {
+// The room "kids" measures its air, its noise and its light, and has a window open for long
+const SENSES = `
+  window.senses = (more = {}) => {
     const h = card().hass;
     const states = { ...h.states };
     const entities = { ...h.entities };
@@ -1509,32 +1510,85 @@ live("an open room says its air, its noise and its light; the light is heard in 
       states[id] = { entity_id: id, state, attributes: { friendly_name: id, device_class, unit_of_measurement } };
       entities[id] = { entity_id: id, area_id };
     };
-    add("sensor.k_pm25", "36", "pm25", "µg/m³");
-    add("sensor.k_pm10", "40", "pm10", "µg/m³");
-    add("sensor.k_aqi", "12", "aqi", undefined);
-    add("sensor.k_noise", "42.4", "sound_pressure", "dB");
+    add("sensor.k_pm25", more.pm25 ?? "36", "pm25", "µg/m³");
+    add("sensor.k_noise", more.noise ?? "42.4", "sound_pressure", "dB");
     add("sensor.k_lux", "1234", "illuminance", "lx");
     add("sensor.shed_lux", "3", "illuminance", "lx", "shed");
+    if (more.leak) add("binary_sensor.k_leak", "on", "moisture");
     card().hass = { ...h, states, entities, areas: { ...h.areas, shed: { area_id: "shed", name: "Shed" } } };
+  };
+`;
+
+live("an open room says its air, its noise and its light on lines without the Environment card; the light is heard in that room alone", { setup: minis("cover") + SENSES }, async (page) => {
+  const r = await page.evaluate(async () => {
+    senses();
     await frame();
     let renders = 0;
     const render = card()._render;
     card()._render = function (...a) { renders++; return render.apply(this, a); };
     set({ "sensor.k_lux": { state: "1300" } });
     const closed = renders;
-    $('.room[data-id="kids"]').click();
-    await frame();
-    const facts = () => [...card().shadowRoot.querySelectorAll(".facts span")].slice(1).map((el) => [el.className, el.textContent]);
-    const seen = facts();
+    await shown("air", "kids");
+    const line = (id) => [$(`.lines [data-id="c-${id}"]`).className, $(`.lines [data-id="c-${id}"] .state`).textContent];
+    const seen = ["sensor.k_pm25", "sensor.k_noise", "sensor.k_lux"].map((id) => line(id)[0]);
+    const before = line("sensor.k_lux")[1];
     set({ "sensor.k_lux": { state: "8" } });
     await frame();
-    return { closed, seen, pill: $(".roomhead .pill").textContent, light: facts().find(([, text]) => text.endsWith(" lx")), shed: !!$('.room[data-id="shed"]') };
+    return { closed, seen, moved: before !== line("sensor.k_lux")[1], facts: [...card().shadowRoot.querySelectorAll(".facts ha-icon")].map((el) => el.getAttribute("icon")), shed: !!$('.room[data-id="shed"]') };
   });
   assert.equal(r.closed, 0);
-  assert.equal(r.pill, "PM2.5 36", "said once, beside the name of the room");
-  assert.deepEqual(r.seen.filter(([level, text]) => !text.includes("%") && text !== "Charlie" && level), [["green", "CO₂ 640"], ["grey", "42 dB"], ["amber", "1,300 lx"]]);
-  assert.deepEqual(r.light, ["amber", "8 lx"]);
+  assert.deepEqual(r.seen, ["row red", "row grey", "row grey"]);
+  assert.equal(r.moved, true);
+  assert.deepEqual(r.facts.filter((icon) => icon !== "mdi:account"), ["mdi:thermometer", "mdi:water-percent"], "the header keeps to the temperature and the humidity");
   assert.equal(r.shed, false);
+});
+
+live("the Environment card of Room Cards has the measures of a room, with its limits; none for a room that only has a temperature", { setup: minis("cover") + SENSES + 'customElements.define("room-environment-card", class extends HTMLElement { setConfig(c) { this.config = c; } });' }, async (page) => {
+  const r = await page.evaluate(async () => {
+    card().setConfig({ thresholds: { pm25: [10, 20], temperature: [17, 27], noise: [60, 80] }, rooms: { kids: { thresholds: { humidity: [20, 30, 60, 75] } } } });
+    senses();
+    await frame();
+    const kids = (await shown("air", "kids")).filter((c) => c.type.includes("environment"));
+    card().setConfig({ rooms: { kids: { measures: "none" } } });
+    await frame();
+    const none = (await shown("air")).filter((c) => c.type.includes("environment"));
+    $(".back").click();
+    await frame();
+    $('.room[data-id="bedroom"]').click();
+    await frame();
+    return { kids, none, bedroom: (await shown($('.tab[data-id="air"]') ? "air" : "")).filter((c) => c.type.includes("environment")), has: card()._inventory.rooms.find((x) => x.id === "bedroom").airs.length };
+  });
+  assert.equal(r.kids.length, 1);
+  const { entities, ...config } = r.kids[0];
+  assert.deepEqual(config, { type: "custom:room-environment-card", title: "Air and comfort", area: "kids", show_history: false, illustration: false, thresholds: { temperature: [null, 17, 27, null], humidity: [20, 30, 60, 75], noise: [null, null, 60, 80], pm25: [null, null, 10, 20] } });
+  assert.ok(["sensor.k_pm25", "sensor.k_noise", "sensor.k_lux"].every((id) => entities.includes(id)));
+  assert.deepEqual(r.none, []);
+  assert.equal(r.bedroom.length, r.has ? 1 : 0);
+});
+
+live("several alerts in an open room: the gravest beside its name, the number of the others, a tile each", { setup: minis("cover") + SENSES }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const read = () => ({ pills: [...card().shadowRoot.querySelectorAll(".roomhead .pill")].map((el) => el.textContent), tiles: [...card().shadowRoot.querySelectorAll(".about .tiles > .row")].map((el) => `${el.className} ${el.querySelector(".state").textContent}`) });
+    senses({ pm25: "5" });
+    await frame();
+    $('.room[data-id="kids"]').click();
+    await frame();
+    const none = read();
+    senses();
+    await frame();
+    const one = read();
+    senses({ noise: "78", leak: true });
+    await frame();
+    return { none, one, many: read(), wide: getComputedStyle(card().shadowRoot.querySelector(".tiles > :last-child")).gridColumnEnd };
+  });
+  assert.deepEqual(r.none, { pills: [], tiles: [] });
+  assert.deepEqual(r.one.pills, ["PM2.5 36"]);
+  assert.equal(r.one.tiles.length, 1);
+  assert.equal(r.many.pills.length, 2);
+  assert.equal(r.many.pills[1], "+2");
+  assert.deepEqual(r.many.tiles.map((x) => x.split(" ")[1]), ["red", "red", "amber"]);
+  assert.match(r.many.tiles[2], /78 dB$/);
+  assert.equal(r.wide, "-1", "an odd one takes the whole width");
 });
 
 live("the detectors of a room: on the Safety card, whole, else on lines; one named in the config keeps its name", { setup: minis() }, async (page) => {

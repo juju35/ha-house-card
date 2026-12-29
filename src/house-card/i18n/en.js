@@ -191,6 +191,7 @@ export default {
   fam_appliances: "Appliances",
   fam_plugs: "Smart plugs",
   fam_safety: "Safety detectors",
+  fam_measures: "Air and comfort",
   op_roof: "Roof window",
   op_venetian: "Venetian blind",
   fan_ceiling: "Ceiling fan",

@@ -3,8 +3,8 @@ import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
-import { hcDetail } from "./families.js";
-import { hcChanged, hcInventory, hcMeasures, hcRead } from "./model.js";
+import { hcDetail, hcSenses } from "./families.js";
+import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { HA_TURNING } from "../house-art/fans.js";
@@ -294,7 +294,6 @@ export class HouseCard extends HTMLElement {
     this._model.folds = [this._unfoldedLists, [...this._spared]];
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
     this._model.detail = this._open ? this._detail(t) : null;
-    this._model.measures = this._open ? hcMeasures(h, this._inventory, this._open, this._lang) : null;
     const sun = h.states["sun.sun"];
     this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
@@ -532,13 +531,16 @@ export class HouseCard extends HTMLElement {
   // ── A room, open ──
   _about(m, r) {
     const outside = r.place === "outside";
-    const fact = (level, icon, text, title) => (text ? `<span class="${level}"${title ? ` title="${hcEsc(title)}"` : ""}>${hcIcon(icon)}${hcEsc(text)}</span>` : "");
-    const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.measures.filter((x) => x.text !== r.alert?.text).map((x) => fact(x.level, x.icon, x.text, x.title)).join("") + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
+    const fact = (icon, text) => (text ? `<span>${hcIcon(icon)}${hcEsc(text)}</span>` : "");
+    const facts = fact("mdi:thermometer", r.temp) + fact("mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("mdi:account", p.name)).join("");
     // The Room card has no section for the robots: they are shown here. The tabs have it all, but for what is wrong
-    const rows = m.detail ? m.see.filter((s) => s.kind !== "open").map((s) => ({ ...s, act: false })) : [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")];
-    const own = rows.filter((s) => s.room === r.id);
+    const wrong = [...m.see.filter((s) => s.room === r.id), ...r.felt].map((s) => ({ ...s, act: false }));
+    const own = [...wrong, ...(m.detail ? [] : m.running.filter((s) => s.room === r.id && s.kind !== "media"))];
+    // The gravest beside the name, how many others, and each under the header
+    const others = wrong.filter((s) => s.kind !== "done").length - 1;
+    const pills = r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>${others > 0 ? `<span class="pill others">+${others}</span>` : ""}` : "";
     const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky })}">` : "";
-    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._tabs(m.detail)}`;
+    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${pills}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows tiles">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._tabs(m.detail)}`;
   }
 
   // What the room holds, by tabs: the lights, the openings… One kind of things needs no tab.
@@ -581,7 +583,7 @@ export class HouseCard extends HTMLElement {
     if (!room) return { key: "", configs: [] };
     const own = this._config.rooms?.[room.id] || {};
     const { detail } = this._model;
-    const known = detail ? null : { show_environment: false, illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
+    const known = detail ? null : { show_environment: hcSenses(this._inventory.rooms.find((r) => r.id === room.id)), illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
     const configs = [...(detail?.cards || []), ...hcList(own.cards)];
     return { key: JSON.stringify([room.id, known, configs]), known, configs };
   }
