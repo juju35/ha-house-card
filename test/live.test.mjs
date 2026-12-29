@@ -554,7 +554,7 @@ live("the overviews go before the mini cards: one for the openings, one for what
     return { ...out, chosen: [await shown("openings"), await shown("air")].map((l) => l.map((c) => [c.type, c.entity || (c.entities || c.zones).map((e) => e.entity), c.illustration, c.room_type])) };
   });
   assert.deepEqual(r.air, [
-    { type: "custom:heating-overview-card", zones: [{ entity: "climate.living", name: "Radiator" }], group_by: "none", show_summary: false, show_actions: false, illustration: false },
+    { type: "custom:heating-overview-card", entities: [{ entity: "climate.living", name: "Radiator" }], group_by: "none", show_summary: false, illustration: false },
     { type: "custom:climate-air-overview-card", entities: [{ entity: "climate.ac", name: "Air conditioner" }, { entity: "fan.purifier", name: "Air purifier", type: "purifier" }, { entity: "fan.stand", name: "Fan", type: "fan" }], zoom: false, group_by: "none", illustration: false },
   ]);
   assert.equal(r.n, "Air 4");
@@ -562,6 +562,30 @@ live("the overviews go before the mini cards: one for the openings, one for what
   assert.deepEqual(r.chosen[0][0].slice(0, 2), ["custom:opening-mini-card", "binary_sensor.living_window"], "a mini card asked for by its name");
   assert.deepEqual(r.chosen[1].at(-1), ["custom:climate-air-overview-card", ["fan.purifier", "fan.stand"], undefined, "living"]);
   assert.ok(r.chosen[1].slice(0, -1).every(([type]) => type === "custom:climate-air-aircon-mini-card"));
+});
+live("the lights, the shutters, the media players and the robots have their overview too, unless they are asked for one by one", { setup: minis("light", "cover", "media") + overviews("light", "cover", "media") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = { lights: await shown("lights"), openings: await shown("openings"), devices: await shown("devices") };
+    card().setConfig({ entities: { "light.living": { lamp: "ceiling" } }, rooms: { living: { covers: { group: false } } } });
+    await frame();
+    return { ...out, fixed: await shown("lights"), apart: await shown("openings") };
+  });
+  const lights = (...first) => [{ type: "custom:light-overview-card", title: "Lights", entities: [{ entity: "light.living", name: "Ceiling", ...first[0] }, { entity: "light.living_floor_lamp", name: "Floor Lamp", kind: "floor" }, { entity: "light.living_strip", name: "LED Strip", kind: "strip" }], illustration: false }];
+  assert.deepEqual(r.lights, lights());
+  assert.deepEqual(r.fixed, lights({ kind: "ceiling" }));
+  assert.deepEqual(r.openings, [{ type: "custom:cover-overview-card", title: "Shutters and blinds", entities: [{ entity: "cover.living_shutter", name: "Shutter", device_class: "shutter" }], illustration: false }]);
+  assert.deepEqual(r.apart.map((c) => c.type), ["custom:cover-mini-card"]);
+  assert.equal(r.devices[0].type, "custom:media-overview-card");
+  assert.equal(r.devices[0].entities.length, 1);
+});
+live("an overview before it took the list of a room is left aside, but the Heating one, told by its zones", { setup: `${minis("light")}for (const n of ["light", "heating"]) customElements.define(n + "-overview-card", class extends HTMLElement { setConfig(c) { this.config = c; } });${AIR}` }, async (page) => {
+  const r = await page.evaluate(async () => {
+    air();
+    await frame();
+    return { lights: await shown("lights"), air: await shown("air") };
+  });
+  assert.deepEqual(r.lights.map((c) => c.type), ["custom:light-mini-card"]);
+  assert.deepEqual(r.air, [{ type: "custom:heating-overview-card", zones: [{ entity: "climate.living", name: "Radiator" }], group_by: "none", show_summary: false, show_actions: false, illustration: false }]);
 });
 live("a Climate & Air overview that does not know the list of a room is left aside: it would show the whole home", { setup: `${minis("climate-air-fan")}customElements.define("climate-air-overview-card", class extends HTMLElement { setConfig(c) { this.config = c; } });${AIR}` }, async (page) => {
   const types = await page.evaluate(async () => {

@@ -254,14 +254,14 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | | Card |
 |---|---|
 | `openings` | [Opening Overview](https://github.com/juju35/ha-opening-card), else Opening |
-| `covers` | [Cover](https://github.com/juju35/ha-cover-card), one for all of them |
-| `locks` | [Smart Lock](https://github.com/juju35/ha-smartlock-card) |
-| `lights` | [Room Lights](https://github.com/juju35/ha-room-card) or [Light](https://github.com/juju35/ha-light-card), one for all of them |
+| `covers` | [Cover Overview](https://github.com/juju35/ha-cover-card) (1.21 or later), else Cover, one for all of them |
+| `locks` | [Smart Lock Overview](https://github.com/juju35/ha-smartlock-card) (1.14 or later), else Smart Lock |
+| `lights` | [Light Overview](https://github.com/juju35/ha-light-card) (1.7 or later), else [Room Lights](https://github.com/juju35/ha-room-card) or Light, one for all of them |
 | `heating` | [Heating Overview](https://github.com/juju35/ha-heating-card), else Heating; for what cools, [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card) (2.36.0 or later), else Air Conditioner |
 | `air` | The same [Climate & Air Overview](https://github.com/juju35/ha-climate-air-card), with what cools, else Fan, Air Purifier, Humidifier, Ventilation |
-| `media` | [Media](https://github.com/juju35/ha-media-card) |
-| `robots` (the wet-dry vacuums too) | [Vacuum](https://github.com/juju35/ha-vacuum-card), [Mower](https://github.com/juju35/ha-mower-card) |
-| `appliances` | [Smart Appliance](https://github.com/juju35/ha-smart-appliance-card), or [Power Device](https://github.com/juju35/ha-power-device-card) for an appliance on a plug that measures its power |
+| `media` | [Media Overview](https://github.com/juju35/ha-media-card) (1.14 or later), else Media |
+| `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
+| `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 
@@ -276,7 +276,9 @@ rooms:
     covers: lines         # the short form of card: lines
 ```
 
-`card` takes `opening-overview`, `heating-overview`, `climate-air-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance` or `power-device`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`group: false`, for the lights and the shutters, gives each its own mini card.
+
+`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance` or `power-device`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
 With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
