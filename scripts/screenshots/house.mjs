@@ -7,7 +7,7 @@ import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfCha
 import { mine } from "./shard.mjs";
 import { ACTIONS, FEEDS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
-const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.32.0/ha-room-card.js";
+const ROOM_CARD = "https://github.com/juju35/ha-room-card/releases/download/v2.34.0/ha-room-card.js";
 const bundle = async (url, local) => {
   if (local) return readFileSync(local, "utf8");
   const answer = await fetch(url);
@@ -15,7 +15,10 @@ const bundle = async (url, local) => {
   return answer.text();
 };
 const roomCard = await bundle(ROOM_CARD, process.env.ROOM_CARD);
-const MINIS = ["ha-opening-card/releases/download/v1.8.0/opening-card.js", "ha-cover-card/releases/download/v1.20.0/cover-card.js", "ha-light-card/releases/download/v1.6.1/ha-light-card.js"];
+const MINIS = [
+  "ha-opening-card/releases/download/v1.10.0/opening-card.js", "ha-cover-card/releases/download/v1.22.0/cover-card.js", "ha-light-card/releases/download/v1.9.0/ha-light-card.js",
+  "ha-heating-card/releases/download/v1.28.0/heating-card.js", "ha-climate-air-card/releases/download/v2.38.0/ha-climate-air-card.js", "ha-media-card/releases/download/v1.15.0/media-card.js",
+];
 // Each in a scope of its own, as the modules they are
 const minis = await Promise.all(MINIS.map(async (path) => `(() => {${await bundle(`https://github.com/juju35/${path}`, process.env.CARDS && `${process.env.CARDS}/${path.split("/")[0]}.js`)}\n})()`));
 // Stands for the dialog of Home Assistant that makes the cards, and for its forms, left out of the captures
