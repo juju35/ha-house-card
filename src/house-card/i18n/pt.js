@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Um só cartão para os estores de uma divisão",
   ed_use_cards: "Usar os meus cartões instalados",
   ed_use_cards_helper: "Caso contrário, linhas simples",
+  ed_show_remote: "Mostrar o comando das televisões",
   ed_hidden: "Oculta",
   ed_covers: "Cobre «{name}»",
   ed_own_window: "Uma janela própria",

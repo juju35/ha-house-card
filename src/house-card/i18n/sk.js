@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Jedna karta pre rolety izby",
   ed_use_cards: "Použiť moje nainštalované karty",
   ed_use_cards_helper: "Inak jednoduché riadky",
+  ed_show_remote: "Zobraziť diaľkové ovládanie televízorov",
   ed_hidden: "Skryté",
   ed_covers: "Zakrýva „{name}“",
   ed_own_window: "Vlastné okno",

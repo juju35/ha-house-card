@@ -1485,3 +1485,17 @@ live("the outlets of a HomeKit power strip, by their own names, in the room of t
   });
   assert.deepEqual(r, [{ entity: "switch.strip_1", name: "Camera" }, { entity: "switch.strip_2", name: "Heater" }, { entity: "switch.prise_lampadaire", name: "Prise du bureau" }]);
 });
+
+for (const [name, setup] of [["overview", overviews("media")], ["mini card", ""]]) {
+  live(`the remote of the televisions, on the ${name}: there unless told otherwise, for the house or a room`, { setup: minis("media") + setup }, async (page) => {
+    const r = await page.evaluate(async () => {
+      const seen = [];
+      for (const config of [{}, { show_remote: false }, { show_remote: false, rooms: { living: { media: { show_remote: true } } } }, { rooms: { living: { media: { show_remote: false } } } }]) {
+        card().setConfig(config);
+        seen.push((await shown("devices"))[0].show_remote ?? null);
+      }
+      return seen;
+    });
+    assert.deepEqual(r, name === "overview" ? [null, false, null, false] : [true, null, true, null]);
+  });
+}

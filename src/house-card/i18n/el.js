@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Μία κάρτα για τα ρολά ενός δωματίου",
   ed_use_cards: "Χρήση των εγκατεστημένων καρτών μου",
   ed_use_cards_helper: "Διαφορετικά, απλές γραμμές",
+  ed_show_remote: "Εμφάνιση του τηλεχειριστηρίου των τηλεοράσεων",
   ed_hidden: "Κρυφό",
   ed_covers: "Καλύπτει το «{name}»",
   ed_own_window: "Δικό του παράθυρο",

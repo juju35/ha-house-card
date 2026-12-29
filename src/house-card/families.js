@@ -143,6 +143,7 @@ export const hcChoice = (config, room, family) => {
     style: known(own.style, HC_STYLES_OF) ?? known(of.style, HC_STYLES_OF) ?? known(config.card_style, HC_STYLES_OF) ?? "none",
     scene: known(own.scene, HC_ROOM_TYPES) ?? known(of.scene, HC_ROOM_TYPES) ?? room.type,
     group: own.group ?? config[`group_${family}`] ?? true,
+    remote: own.show_remote ?? config.show_remote ?? true,
   };
 };
 const hcStyled = (mini, { style, scene }) => {
@@ -152,6 +153,8 @@ const hcStyled = (mini, { style, scene }) => {
   const name = HC_SCENES[scene] || scene;
   return mini.scenes === true || mini.scenes.has(name) ? { room_type: name } : {};
 };
+// The remote of a television: its overview has it unless told otherwise, its mini card only when asked to
+const hcRemote = (family, { remote }, c) => (family !== "media" ? {} : !c ? (remote ? {} : { show_remote: false }) : c.sort === "tv" && remote ? { show_remote: true } : {});
 /** Can a card be shown in this style? */
 export const hcCan = (mini, style) => (style === "none" ? !!mini.plain : style === "neutral" ? !!mini.scenes : true);
 
@@ -258,7 +261,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
       }
       const left = list.filter((c) => {
         const mini = hcSuits(family, choice, c, false);
-        if (mini) make(mini, mini.config(c));
+        if (mini) make(mini, { ...mini.config(c), ...hcRemote(family, choice, c) });
         return !mini;
       });
       if (choice.card === "auto") for (const c of left) missing.add(hcAdvised(family, c));
@@ -274,7 +277,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
         if (unfolded) lines.push(...left.map((c) => ({ ...line(c), inner: true })));
       } else lines.push(...left.map(line));
     }
-    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`)), ...hcStyled(o.mini, o.choice), ...language };
+    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`)), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...language };
     if (n) tabs.push({ id, n });
     shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }

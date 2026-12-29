@@ -178,6 +178,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
+| `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
 | `language` | Home Assistant's | The language of the card |

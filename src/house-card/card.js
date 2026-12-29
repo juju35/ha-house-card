@@ -23,7 +23,7 @@ import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, tablet: false, season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, tablet: false, season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;

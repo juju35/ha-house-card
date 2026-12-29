@@ -228,6 +228,7 @@ export default {
   ed_group_covers: "One card for the shutters of a room",
   ed_use_cards: "Use my installed cards",
   ed_use_cards_helper: "Otherwise, simple lines",
+  ed_show_remote: "Show the remote of the televisions",
   ed_hidden: "Hidden",
   ed_covers: "Covers “{name}”",
   ed_own_window: "A window of its own",

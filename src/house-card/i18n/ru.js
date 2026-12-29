@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Одна карточка для рольставней в комнате",
   ed_use_cards: "Использовать мои установленные карточки",
   ed_use_cards_helper: "Иначе простые строки",
+  ed_show_remote: "Показывать пульт телевизоров",
   ed_hidden: "Скрыто",
   ed_covers: "Закрывает «{name}»",
   ed_own_window: "Отдельное окно",

@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Ett kort för ett rums jalusier",
   ed_use_cards: "Använd mina installerade kort",
   ed_use_cards_helper: "Annars enkla rader",
+  ed_show_remote: "Visa tv-apparaternas fjärrkontroll",
   ed_hidden: "Dold",
   ed_covers: "Täcker ”{name}”",
   ed_own_window: "Ett eget fönster",

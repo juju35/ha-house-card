@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.10.1 - 2026-12-29
+## 1.11.0 - 2026-12-29
+
+### Features
+
+- **The remote of the televisions** in an open room: an Apple TV, a Philips TV or an Android TV has it on its Media card (1.14.1 or later for the overview). `show_remote: false` leaves it out, for the house, in the visual editor too, or for one room (`media: { show_remote: false }`).
 
 ### Fixes
 

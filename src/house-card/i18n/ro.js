@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Un singur card pentru rulourile unei camere",
   ed_use_cards: "Folosește cardurile mele instalate",
   ed_use_cards_helper: "Altfel, linii simple",
+  ed_show_remote: "Afișează telecomanda televizoarelor",
   ed_hidden: "Ascunsă",
   ed_covers: "Acoperă „{name}”",
   ed_own_window: "O fereastră proprie",

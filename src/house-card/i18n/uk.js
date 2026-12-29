@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Одна картка для ролет у кімнаті",
   ed_use_cards: "Використовувати мої встановлені картки",
   ed_use_cards_helper: "Інакше прості рядки",
+  ed_show_remote: "Показувати пульт телевізорів",
   ed_hidden: "Приховано",
   ed_covers: "Закриває «{name}»",
   ed_own_window: "Окреме вікно",

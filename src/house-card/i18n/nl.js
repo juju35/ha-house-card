@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Eén kaart voor de rolluiken van een kamer",
   ed_use_cards: "Mijn geïnstalleerde kaarten gebruiken",
   ed_use_cards_helper: "Anders eenvoudige regels",
+  ed_show_remote: "Afstandsbediening van de tv's tonen",
   ed_hidden: "Verborgen",
   ed_covers: "Bedekt ‘{name}’",
   ed_own_window: "Een eigen raam",

@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Една карта за щорите в стаята",
   ed_use_cards: "Използвай инсталираните ми карти",
   ed_use_cards_helper: "Иначе прости редове",
+  ed_show_remote: "Показване на дистанционното на телевизорите",
   ed_hidden: "Скрит",
   ed_covers: "Покрива „{name}“",
   ed_own_window: "Собствен прозорец",

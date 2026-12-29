@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Une seule carte pour les volets d’une pièce",
   ed_use_cards: "Utiliser mes cartes installées",
   ed_use_cards_helper: "Sinon, des lignes simples",
+  ed_show_remote: "Afficher la télécommande des télévisions",
   ed_hidden: "Masquée",
   ed_covers: "Couvre « {name} »",
   ed_own_window: "Une fenêtre à part",

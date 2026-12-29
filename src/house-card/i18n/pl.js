@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Jedna karta dla rolet pokoju",
   ed_use_cards: "Używaj moich zainstalowanych kart",
   ed_use_cards_helper: "W przeciwnym razie proste wiersze",
+  ed_show_remote: "Pokaż pilota telewizorów",
   ed_hidden: "Ukryta",
   ed_covers: "Zasłania „{name}”",
   ed_own_window: "Własne okno",

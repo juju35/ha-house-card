@@ -227,6 +227,7 @@ export default {
   ed_group_covers: "Ena kartica za rolete sobe",
   ed_use_cards: "Uporabi moje nameščene kartice",
   ed_use_cards_helper: "Sicer preproste vrstice",
+  ed_show_remote: "Prikaži daljinski upravljalnik televizorjev",
   ed_hidden: "Skrito",
   ed_covers: "Pokriva »{name}«",
   ed_own_window: "Lastno okno",
