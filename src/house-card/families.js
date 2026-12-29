@@ -59,10 +59,11 @@ const HC_CLIMATE_OVER = {
 };
 
 // The appliances on a plug that measures, and the plugs themselves: one card for both
-const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, ...(c.sort ? { kind: hcMeterKind(c) } : {}) }), { needs: (c) => !c.sort || hcMetered(c), scenes: false });
+const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, ...(c.sort ? { kind: hcMeterKind(c) } : {}) }), { needs: (c) => !c.sort || hcMetered(c), scenes: false, titled: "plugs" });
 
 // The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
 // room it is told; `all`: one card for all of them; `needs`: the devices it knows; `when`: what it is made for;
+// `titled`: the family that names it, whichever comes first;
 // `over`: an overview, one card for all those it suits, preferred to the mini cards; `older`: it can be used in the versions that
 // do not say that they take the list of a room, where the others would show the whole home.
 const HC_MINIS = {
@@ -273,7 +274,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tab, unfolded }) 
         if (unfolded) lines.push(...left.map((c) => ({ ...line(c), inner: true })));
       } else lines.push(...left.map(line));
     }
-    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.family}`)), ...hcStyled(o.mini, o.choice), ...language };
+    for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`)), ...hcStyled(o.mini, o.choice), ...language };
     if (n) tabs.push({ id, n });
     shown[id] = { cards, lines, missing: [...missing].filter(Boolean) };
   }

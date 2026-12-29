@@ -92,5 +92,7 @@ export const hcShortName = (name, room) => {
   if (!room || name.toLowerCase() === room.toLowerCase()) return name;
   const from = name.toLowerCase().indexOf(`${room.toLowerCase()} `);
   const short = from === 0 ? name.slice(room.length + 1) : name.toLowerCase().endsWith(` ${room.toLowerCase()}`) ? name.slice(0, -room.length - 1) : name;
-  return short.charAt(0).toUpperCase() + short.slice(1);
+  // What stood between the two goes too: "Apple TV - Kitchen"
+  const bare = short === name ? name : short.replace(/^[\s\-–—·:|,]+|[\s\-–—·:|,]+$/g, "") || name;
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
 };

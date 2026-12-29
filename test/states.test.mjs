@@ -10,6 +10,7 @@ import { HA_MACHINES } from "../src/house-art/machines.js";
 import { HA_COVERINGS, HA_OPENINGS } from "../src/house-art/openings.js";
 import { HA_WEATHER } from "../src/house-art/weather.js";
 import { hcAppliance, hcAtWork } from "../src/house-card/appliances.js";
+import { hcShortName } from "../src/house-card/helpers.js";
 import { hcGlow, hcLampKind } from "../src/house-card/lamp-kinds.js";
 import { hcLayout } from "../src/house-card/layout.js";
 import { HC_LOOKS, hcFace } from "../src/house-card/people.js";
@@ -265,4 +266,8 @@ test("a living room has a television even when Home Assistant knows none; `tv` a
   assert.deepEqual([tv("living"), tv("kids"), tv("bedroom")], [false, null, null], "turned off");
   assert.deepEqual([tv("living", { rooms: { living: { tv: false } } }), tv("bedroom", { rooms: { bedroom: { tv: true } } })], [null, false]);
   assert.equal(room(read(makeHass(), { rooms: { living: { tv: false } } }), "living").tv, null, "even one that is on");
+});
+
+test("the name of a room left out takes with it what stood between the two", () => {
+  assert.deepEqual(["Apple TV - Kitchen", "Kitchen - Lamp", "Kitchen Ceiling", "Spot - left", "Kitchen", "Kitchen -"].map((n) => hcShortName(n, "Kitchen")), ["Apple TV", "Lamp", "Ceiling", "Spot - left", "Kitchen", "Kitchen -"]);
 });

@@ -1448,7 +1448,7 @@ live("the smart plugs: with the appliances that measure, but the plug of one of 
     const cards = await shown("devices");
     return { over: cards.filter((c) => c.type.includes("power-device")), shed: !!card()._inventory.rooms.find((r) => r.id === "shed") };
   });
-  assert.deepEqual(r.over, [{ type: "custom:power-device-overview-card", title: "Appliances", entities: [{ entity: "sensor.microwave_power", name: "Microwave", kind: "microwave" }, { entity: "switch.tv_plug", name: "TV plug" }], illustration: false }]);
+  assert.deepEqual(r.over, [{ type: "custom:power-device-overview-card", title: "Smart plugs", entities: [{ entity: "sensor.microwave_power", name: "Microwave", kind: "microwave" }, { entity: "switch.tv_plug", name: "TV plug" }], illustration: false }]);
   assert.equal(r.shed, false, "a place with a plug alone is no room");
 });
 
