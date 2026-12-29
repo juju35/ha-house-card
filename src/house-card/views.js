@@ -1,12 +1,14 @@
 // ── The views: the same house told by the other projects ──
 // Each one shows when its project is there (hcViewsFound, with the inventory), and reads what it publishes: its sensors, and
 // for the energy the flow of Energy Hub (feeds.js). A view gives its header, its list, and what each room says.
+import { hcInfoFound, hcInfoRead } from "./info.js";
 import { hcClean, hcClock, hcDays, hcDayText, hcDuration, hcName, hcNumber, hcPlain, hcSoon, hcStateText } from "./helpers.js";
 import { hcDevicesFound, hcNetworkView } from "./views-network.js";
 import { hcCamerasFound, hcFamilyView, hcSecurityView, hcToSign } from "./views-home.js";
 
 /** In the order of the bar; `bell`: opened by the bell of the header; `foot`: a line under the lists. `domain`: a project without entities. */
 export const HC_VIEWS = {
+  info: { icon: "mdi:information-variant" },
   comfort: { icon: "mdi:thermometer", platform: "smart_comfort", project: "Smart Comfort", path: "smart-comfort" },
   security: { icon: "mdi:shield-home", domain: "security_panel", project: "Security", path: "security-panel" },
   energy: { icon: "mdi:lightning-bolt", platform: "energy_hub", project: "Energy Hub", path: "energy-hub" },
@@ -61,7 +63,7 @@ export const hcLimitsFound = (hass, rooms) => {
 };
 
 /** The projects installed, with the sensors read. `config.views`: `false` for none, or the list of those wanted. */
-export const hcViewsFound = (hass, config, rooms) => {
+export const hcViewsFound = (hass, config, rooms, bins) => {
   if (config.views === false) return {};
   const wanted = Array.isArray(config.views) ? new Set(config.views) : null;
   const by = new Map();
@@ -72,6 +74,11 @@ export const hcViewsFound = (hass, config, rooms) => {
   const has = (key) => (id) => hass.states[id]?.attributes[key] !== undefined;
   const found = {};
   for (const [view, { platform, domain, path }] of Object.entries(HC_VIEWS)) {
+    if (view === "info") {
+      const info = !wanted || wanted.has(view) ? hcInfoFound(hass, config, bins) : null;
+      if (info) found.info = info;
+      continue;
+    }
     // Without entities, the project is told by its integration and by its panel: some users are kept from it
     const ids = domain ? (hass.config?.components || []).includes(domain) && (!hass.panels || !!hass.panels[path]) : by.get(platform);
     if (!ids || (wanted && !wanted.has(view))) continue;
@@ -103,6 +110,7 @@ export const hcViewsFound = (hass, config, rooms) => {
   }
   // What each one reads. `always`: for the house itself, whatever the view
   const watched = {
+    info: found.info?.ids || [],
     comfort: found.comfort ? [found.comfort.alerts, ...found.comfort.rooms.flatMap((r) => [r.id, r.score])] : [],
     network: (found.network?.devices || []).flatMap((d) => d.ids),
     security: (found.security?.cameras || []).map((c) => c.id),
@@ -333,7 +341,7 @@ const hcNotifyView = (hass, { list }, { t, tn, lang, now }) => {
   };
 };
 
-const HC_READERS = { comfort: hcComfortView, security: hcSecurityView, family: hcFamilyView, network: hcNetworkView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
+const HC_READERS = { info: hcInfoRead, comfort: hcComfortView, security: hcSecurityView, family: hcFamilyView, network: hcNetworkView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
 /** The view shown, worded: `says` what each room tells, by its id. */
 export const hcViewRead = (view, hass, inventory, ctx) => {
   const own = inventory.views.found?.[view];

@@ -129,7 +129,7 @@ export const HC_STYLES = `
   .state b { font-weight: 600; color: var(--k); }
 
   .ghost { background: transparent; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); transition: background .15s; }
-  .ghost:hover, .person:hover, .row:hover { background: color-mix(in srgb, var(--edge-blue) 7%, var(--rest, transparent)); }
+  .ghost:hover, .person:hover, .row:hover, .fam-head:hover { background: color-mix(in srgb, var(--edge-blue) 7%, var(--rest, transparent)); }
   .person, .row { --rest: var(--tile); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
   .action { flex: 1 1 40%; min-width: 130px; height: 48px; padding: 0 10px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
@@ -253,6 +253,35 @@ export const HC_STYLES = `
   /* The cards of a room fold on a chevron, and their whole header takes the press */
   .cards > .extra { display: block; padding: 0 12px 8px; --fold-arrows: none; --fold-chevron: block; --fold-position: static; --fold-width: 28px; --fold-height: 40px; --fold-margin: 0 -4px 0 auto;
           --fold-align: center; --fold-area: 0; --fold-radius: 10px; --fold-hover: none; --fold-corner: 0; --fold-wide: 100%; --fold-padding: 6px; --fold-place: start end; --fold-plate: none; }
+  /* The view « Info »: its families have the header of the cards of a room */
+  .info { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+  .fam-head { width: 100%; min-height: 52px; padding: 6px 0; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .fam-head > ha-icon { flex: none; color: var(--sub); }
+  .fam-head .name { font-size: 16px; line-height: 20px; }
+  .fam-head .state { white-space: nowrap; }
+  .info-tile .state { white-space: normal; overflow-wrap: anywhere; }
+  .fam-pill { flex: 0 1 auto; min-width: 0; padding: 0 8px; border-radius: 9px; background: color-mix(in srgb, var(--k) var(--tint), transparent); color: var(--k); font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .info-tile { min-width: 0; min-height: 64px; padding: 8px; border: 0; border-radius: 12px; background: var(--tile); display: flex; align-items: center; gap: 10px; text-align: left; }
+  .info-tile.whole { grid-column: 1 / -1; }
+  .info-tile:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, var(--k) 9%, var(--tile)); }
+  .info-tile[aria-expanded="true"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--k) 60%, transparent); }
+  .info-tile > ha-icon { flex: none; align-self: flex-start; margin-left: -8px; color: var(--sub); --mdc-icon-size: 18px; }
+  .info-tile .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; overflow-wrap: anywhere; }
+  .info-tile:not(.grey) .state { color: var(--k); }
+  .pic { flex: none; width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; color: var(--k); background: color-mix(in srgb, var(--k) var(--tint), transparent); --mdc-icon-size: 28px; }
+  .pic.date { grid-template-rows: 16px 1fr; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); }
+  .pic.date i { align-self: stretch; justify-self: stretch; background: var(--k); color: var(--card); font-size: 11px; font-style: normal; font-weight: 700; line-height: 16px; text-align: center; }
+  .pic.date b { font-size: 18px; line-height: 1; }
+  .line-no { max-width: 44px; padding: 0 6px; border-radius: 6px; background: var(--k); color: var(--card); font-size: 14px; line-height: 26px; overflow: hidden; }
+  .under-tile { grid-column: 1 / -1; min-width: 0; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+  .shut { position: absolute; z-index: 2; top: 6px; right: 6px; border: 1px solid var(--line, var(--divider-color)); background: var(--card, var(--card-background-color)); }
+  .host { min-width: 0; }
+  .under-tile .extra { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; }
+  .own { display: grid; gap: 8px; }
+  .code { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: var(--ha-card-background, var(--card-background-color, #fff)); color: var(--primary-text-color); overflow: auto; }
+  .code[open]:focus-visible { outline: none; }
+  .code::backdrop { background: rgb(0 0 0 / .7); }
   .hint { padding: 0 16px 12px; font-size: 13px; color: var(--sub); }
 
   /* On a phone, an open room takes the place of the house */

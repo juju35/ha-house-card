@@ -67,7 +67,7 @@ test("the house gathers what the projects have to say, each thing once", () => {
 
 test("the views: those of the projects there, or of the config", () => {
   const views = (config, options = { projects: true }) => Object.keys(read(makeHass(options), config).inventory.views.found || {});
-  assert.deepEqual(views({}), ["comfort", "security", "energy", "family", "rules", "upkeep", "notify", "starter"]);
+  assert.deepEqual(views({}), ["info", "comfort", "security", "energy", "family", "rules", "upkeep", "notify", "starter"]);
   assert.deepEqual(views({}, {}), []);
   assert.deepEqual(views({ views: false }), []);
   assert.deepEqual(views({ views: ["energy", "rules"] }), ["energy", "rules"]);

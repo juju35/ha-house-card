@@ -53,8 +53,10 @@ export const hcDuration = (ms, lang) => {
   return hcFormat(lang, { style: "unit", unit, unitDisplay: "short" }).format(n);
 };
 
+// A time of the day, in the clock of the user
+export const hcTime = (at, hass, lang) => new Date(at).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", ...(hass.locale?.time_zone === "server" && hass.config?.time_zone ? { timeZone: hass.config.time_zone } : {}), ...({ 12: { hour12: true }, 24: { hour12: false } }[hass.locale?.time_format] || {}) });
 // The time of an end, to five minutes: machines change their mind.
-export const hcClock = (at, hass, lang) => new Date(Math.round(at / 3e5) * 3e5).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit", ...(hass.locale?.time_zone === "server" && hass.config?.time_zone ? { timeZone: hass.config.time_zone } : {}), ...({ 12: { hour12: true }, 24: { hour12: false } }[hass.locale?.time_format] || {}) });
+export const hcClock = (at, hass, lang) => hcTime(Math.round(at / 3e5) * 3e5, hass, lang);
 
 // Days from today, in the time of the browser: a date alone is that day here, not the evening before.
 export const hcDays = (at, now) => {

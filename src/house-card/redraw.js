@@ -11,7 +11,8 @@ const hcPatch = (a, b) => {
   }
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
-  hcPatchChildren(a, b);
+  // What is in there was put by the card, not written: another card, for one
+  if (!a.hasAttribute("data-keep")) hcPatchChildren(a, b);
 };
 
 const hcPatchChildren = (from, to) => {

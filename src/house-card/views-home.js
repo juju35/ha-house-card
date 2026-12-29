@@ -88,7 +88,7 @@ const hcCountOf = (st) => {
 };
 const hcListOf = (st, ...keys) => keys.flatMap((k) => (Array.isArray(st?.attributes[k]) ? st.attributes[k] : [])).filter((x) => x && typeof x === "object");
 // "2026-12-19 08:00" as an instant: Safari reads no date with a space before its time
-const hcInstant = (v) => Date.parse(String(v || "").replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, "$1T$2"));
+export const hcInstant = (v) => Date.parse(String(v || "").replace(/^(\d{4}-\d{2}-\d{2}) (\d)/, "$1T$2"));
 /** What a child has to do, read the same whatever the school's integration. */
 const hcChild = (hass, child, now) => {
   const own = child.school?.entities || {};

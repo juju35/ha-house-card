@@ -1,8 +1,9 @@
 // ── What a view asks Home Assistant for, only while it is open ──
 // The energy: the flow of Energy Hub (its power is in no sensor), followed while the view is shown. The comfort: the hourly
 // means of the day, read once and again after ten minutes. The family: its inventory once, for the house too, then the calendars
-// and the vote while its view is open. The network: its inventory, once.
-import { hcClock, hcNumber } from "./helpers.js";
+// and the vote while its view is open. The network: its inventory, once. The info: the forecast and the calendars, every ten
+// minutes, and what is in the lists, again when their count changes.
+import { hcClock, hcList, hcNumber } from "./helpers.js";
 import { hcNetworkIds } from "./views-network.js";
 import { hcEvents, hcFamilyIds } from "./views-home.js";
 
@@ -61,6 +62,7 @@ export class HcFeeds {
       if (view === "family") this._vote();
     }
     if (view === "family" && this.family && !(this._ctx.now - (this._planned ?? 0) < HC_AGAIN)) this._plans();
+    if (view === "info" && ctx.info) this._info(ctx.info);
     if (view === "network" && this._netRegistry !== hass.entities) this._network();
     if (view === "comfort" && !(this._ctx.now - (this._read ?? 0) < HC_AGAIN)) this._comfort();
   }
@@ -110,6 +112,43 @@ export class HcFeeds {
       this._own.family = { ...this._own.family, events: hcEvents(answer?.response, this.family) };
       this._redraw();
     }, () => {});
+  }
+
+  _ask(domain, service, ids, data) {
+    return Promise.resolve(this._hass.callWS({ type: "call_service", domain, service, service_data: data, target: { entity_id: ids }, return_response: true })).then((answer) => answer?.response || {});
+  }
+
+  // Each answer is drawn as it comes: one that fails or is slow holds nothing back
+  _info(own) {
+    if (!this._hass.callWS) return;
+    const keep = (more) => {
+      this._own.info = { ...this._own.info, ...more };
+      this._redraw();
+    };
+    for (const id of own.todos) {
+      const st = this._hass.states[id];
+      if (this._listed?.get(id) === st?.last_updated && this._listed?.has(id)) continue;
+      this._listed = new Map(this._listed).set(id, st?.last_updated);
+      Promise.resolve(this._hass.callWS({ type: "todo/item/list", entity_id: id })).then((found) => {
+        keep({ items: { ...this._own.info?.items, [id]: hcList(found?.items).filter((i) => i.status !== "completed").slice(0, 2).map((i) => i.summary) } });
+      }, () => {});
+    }
+    const { now } = this._ctx;
+    // Asked again at once when the config names others
+    const what = JSON.stringify([own.weather, own.diaries, own.school, own.holidays]);
+    if (this._told === what && now - this._toldAt < HC_AGAIN) return;
+    this._told = what;
+    this._toldAt = now;
+    if (own.weather) {
+      for (const type of ["daily", "hourly"]) this._ask("weather", "get_forecasts", [own.weather], { type }).then((r) => keep({ forecast: { ...this._own.info?.forecast, [type]: hcList(r[own.weather]?.forecast) } }), () => {});
+    }
+    const far = [own.school, own.holidays].filter(Boolean);
+    const days = (ids, n) => (ids.length ? this._ask("calendar", "get_events", ids, { start_date_time: new Date(now).toISOString(), end_date_time: new Date(now + n * HC_DAY).toISOString() }) : Promise.resolve({}));
+    // One calendar refused must not hide the others
+    Promise.allSettled([days(own.diaries, 8), days(far, 180)]).then((all) => {
+      const told = all.filter((r) => r.status === "fulfilled");
+      if (told.length) keep({ events: hcEvents(Object.assign({}, ...told.map((r) => r.value))) });
+    });
   }
 
   _energy() {

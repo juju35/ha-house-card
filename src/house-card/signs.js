@@ -59,7 +59,7 @@ const hcCarRead = (hass, car, lang) => {
 };
 
 // The next collection an entity tells: its day, from today, and what is collected
-const hcCollection = (hass, id, now) => {
+export const hcCollection = (hass, id, now) => {
   const st = hcAlive(hass, id);
   if (!st) return [];
   const a = st.attributes;
