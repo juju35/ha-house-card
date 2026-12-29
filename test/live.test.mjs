@@ -1014,6 +1014,21 @@ live("on a computer, the building loses its other floors when they push the card
   assert.equal(again.house, short.house);
   assert.ok(short.beside && full.beside, "the people, then the buttons, beside the house");
 });
+// A phone held sideways: the rooms of a wide screen side by side, without the floors of the neighbours. Its bars come and go with a scroll: nothing moves then
+for (const [name, width, per] of [["held sideways", 645, 5], ["held upright", 370, 3]])
+  live(`on a phone ${name}, the building loses its other floors too, and keeps so when the bars of the browser leave`, { config: { house_style: "apartment" }, width, height: 470 }, async (page) => {
+    const read = () => page.evaluate(async () => (await frame(), await frame(), { house: $(".house").getBoundingClientRect().height, w: card()._layouts, bottom: $(".home").getBoundingClientRect().bottom + scrollY, stacked: $(".lists").getBoundingClientRect().top > $(".home").getBoundingClientRect().bottom - 1 }));
+    const short = await read();
+    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["wide", "wide short"] : ["narrow", "narrow short"]);
+    assert.ok(short.stacked);
+    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "wide" : "narrow");
+    assert.ok(whole > 100, String(whole));
+    await page.setViewportSize({ width: width + 32, height: Math.round(short.bottom + whole + 90) });
+    await page.waitForTimeout(200);
+    assert.equal((await read()).house, short.house);
+    await page.setViewportSize({ width: width + 32, height: Math.round(short.bottom + whole + 320) });
+    await page.waitForFunction((h) => $(".house").getBoundingClientRect().height > h + 50, short.house, { timeout: 5000 });
+  });
 live("on a phone the people and the buttons stay between the house and the lists, and leave with it when a room is open", { config: { house_style: "apartment" }, height: 500 }, async (page) => {
   const order = await page.evaluate(() => [".house", ".people", ".actions", ".lists"].map((s) => $(s).getBoundingClientRect().top));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
