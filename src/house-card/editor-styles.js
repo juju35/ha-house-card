@@ -9,6 +9,11 @@ export const HC_EDITOR_STYLES = `
   :is(button, input, summary):focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
   .box { border: 1px solid var(--divider-color); border-radius: 6px; padding: 0 12px; }
   .box[open] { padding-bottom: 12px; }
+  .strays { margin-top: 12px; }
+  .strays summary i { font-style: normal; color: var(--secondary-text-color); }
+  .strays small { display: block; font-size: 12px; line-height: 16px; color: var(--secondary-text-color); }
+  select { font: inherit; font-size: 14px; color: inherit; flex: 0 1 46%; min-width: 0; height: 44px; padding: 0 8px; border: 1px solid var(--divider-color); border-radius: 8px; background: var(--card-background-color); }
+  select:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
   summary { display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 500; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
   summary > span { flex: 1; }

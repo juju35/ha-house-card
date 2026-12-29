@@ -2,6 +2,7 @@
 // Each one shows when its project is there (hcViewsFound, with the inventory), and reads what it publishes: its sensors, and
 // for the energy the flow of Energy Hub (feeds.js). A view gives its header, its list, and what each room says.
 import { hcClean, hcClock, hcDays, hcDayText, hcDuration, hcName, hcNumber, hcPlain, hcSoon, hcStateText } from "./helpers.js";
+import { hcDevicesFound, hcNetworkView } from "./views-network.js";
 import { hcCamerasFound, hcFamilyView, hcSecurityView, hcToSign } from "./views-home.js";
 
 /** In the order of the bar; `bell`: opened by the bell of the header; `foot`: a line under the lists. `domain`: a project without entities. */
@@ -11,6 +12,7 @@ export const HC_VIEWS = {
   energy: { icon: "mdi:lightning-bolt", platform: "energy_hub", project: "Energy Hub", path: "energy-hub" },
   family: { icon: "mdi:account-group", domain: "family_panel", project: "Family", path: "family" },
   rules: { icon: "mdi:home-automation", platform: "house_rules", project: "House Rules", path: "house-rules" },
+  network: { icon: "mdi:lan", domain: "network_panel", project: "Network", path: "network" },
   upkeep: { icon: "mdi:wrench-clock", platform: "maintenance", project: "Maintenance", path: "home-maintenance" },
   notify: { icon: "mdi:bell", platform: "notify_hub", project: "Notify Hub", path: "notify-hub", bell: true },
   starter: { icon: "mdi:rocket-launch-outline", platform: "starter", project: "Starter", path: "starter", foot: true },
@@ -52,6 +54,12 @@ const hcComfortFound = (hass, ids, rooms) => {
   };
 };
 
+/** The sensor of Smart Comfort that gives the limits of each room, by the room of the house. */
+export const hcLimitsFound = (hass, rooms) => {
+  const ids = Object.keys(hass.entities || {}).filter((id) => hass.entities[id].platform === "smart_comfort" && hass.states[id]);
+  return new Map((hcComfortFound(hass, ids, rooms)?.rooms || []).filter((r) => r.area).map((r) => [r.area, r.id]));
+};
+
 /** The projects installed, with the sensors read. `config.views`: `false` for none, or the list of those wanted. */
 export const hcViewsFound = (hass, config, rooms) => {
   if (config.views === false) return {};
@@ -71,6 +79,7 @@ export const hcViewsFound = (hass, config, rooms) => {
       comfort: () => hcComfortFound(hass, ids, rooms),
       security: () => ({ cameras: hcCamerasFound(hass, hcRoomOf) }),
       family: () => ({}),
+      network: () => ({ devices: hcDevicesFound(hass, hcRoomOf) }),
       energy: () => ({ saved: ids.find((id) => hass.entities[id].translation_key === "savings_today") ?? null }),
       rules: () => {
         const rules = ids.filter(has("rule_type"));
@@ -95,6 +104,7 @@ export const hcViewsFound = (hass, config, rooms) => {
   // What each one reads. `always`: for the house itself, whatever the view
   const watched = {
     comfort: found.comfort ? [found.comfort.alerts, ...found.comfort.rooms.flatMap((r) => [r.id, r.score])] : [],
+    network: (found.network?.devices || []).flatMap((d) => d.ids),
     security: (found.security?.cameras || []).map((c) => c.id),
     energy: found.energy ? [found.energy.saved, ...rooms.flatMap((r) => r.powers)] : [],
     rules: found.rules ? [...found.rules.rules, found.rules.timers] : [],
@@ -323,7 +333,7 @@ const hcNotifyView = (hass, { list }, { t, tn, lang, now }) => {
   };
 };
 
-const HC_READERS = { comfort: hcComfortView, security: hcSecurityView, family: hcFamilyView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
+const HC_READERS = { comfort: hcComfortView, security: hcSecurityView, family: hcFamilyView, network: hcNetworkView, energy: hcEnergyView, rules: hcRulesView, upkeep: hcUpkeepView, notify: hcNotifyView };
 /** The view shown, worded: `says` what each room tells, by its id. */
 export const hcViewRead = (view, hass, inventory, ctx) => {
   const own = inventory.views.found?.[view];

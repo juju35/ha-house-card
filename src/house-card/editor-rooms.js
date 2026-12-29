@@ -11,7 +11,7 @@ import { HC_GROUPED, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstall
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
-import { hcChanged, hcHasTv, hcInventory, hcIsTv } from "./model.js";
+import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays } from "./model.js";
 import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
 import { hcFill } from "./redraw.js";
@@ -59,6 +59,7 @@ export class HouseRoomsEditor extends HTMLElement {
       else if (ev.target === this._window) this._window.close();
     });
     root.addEventListener("input", (ev) => ev.target.matches(".search") && this._search(ev.target.value));
+    root.addEventListener("change", (ev) => ev.target.dataset.stray && this._settle(ev.target.dataset.stray, ev.target.value));
     root.addEventListener("value-changed", (ev) => {
       ev.stopPropagation();
       this._form(ev.target.dataset.id, ev.detail.value);
@@ -82,7 +83,7 @@ export class HouseRoomsEditor extends HTMLElement {
     const same = this._config === config && this._words === words && this._hass && ["areas", "floors", "devices", "entities"].every((k) => this._hass[k] === hass[k]);
     const before = this._hass;
     Object.assign(this, { _hass: hass, _config: config, _lang: lang, _words: words });
-    if (!same) this._inventory = null;
+    if (!same) this._inventory = this._strays = null;
     // The states of the entities are shown in an open room alone
     else {
       const what = this._room && hcChanged(this._inventory, before.states, hass.states);
@@ -136,8 +137,30 @@ export class HouseRoomsEditor extends HTMLElement {
     if (!this._inventory.rooms.some((r) => r.id === this._room && !this._isOut(r.id))) this._room = null;
     const night = !!this._hass.themes?.darkMode;
     const fixed = Object.values(hcObject(this._config.rooms)).some((r) => r && ["type", "place", "order"].some((k) => r[k] !== undefined));
-    hcFill(this._list, `<details class="box"${this._list.firstElementChild?.open ? " open" : ""}><summary>${hcIco("mdi:floor-plan")}<span>${hcEsc(this._t("ed_rooms"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_rooms_help"))}</p>${this._groups().map(({ name, rooms, out }) => `<h3 data-id="t-${hcEsc(name)}">${hcEsc(name)}</h3><div class="group" data-id="g-${hcEsc(name)}">${rooms.map((r, i) => this._row(r, { out, night, first: !i, last: i === rooms.length - 1 })).join("")}</div>`).join("")}${fixed ? `<button class="text" data-id="reset" data-do="reset">${hcIco("mdi:restore")}${hcEsc(this._t("ed_reset_all"))}</button>` : ""}</details>`);
+    hcFill(this._list, `<details class="box"${this._list.firstElementChild?.open ? " open" : ""}><summary>${hcIco("mdi:floor-plan")}<span>${hcEsc(this._t("ed_rooms"))}</span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_rooms_help"))}</p>${this._groups().map(({ name, rooms, out }) => `<h3 data-id="t-${hcEsc(name)}">${hcEsc(name)}</h3><div class="group" data-id="g-${hcEsc(name)}">${rooms.map((r, i) => this._row(r, { out, night, first: !i, last: i === rooms.length - 1 })).join("")}</div>`).join("")}${fixed ? `<button class="text" data-id="reset" data-do="reset">${hcIco("mdi:restore")}${hcEsc(this._t("ed_reset_all"))}</button>` : ""}</details>${this._straysBox()}`);
     this._fields();
+  }
+
+  // What Home Assistant has in no area: a line each, and the room it goes to in this card
+  _straysBox() {
+    this._strays ??= hcStrays(this._hass, this._config);
+    if (!this._strays.length) return "";
+    const rooms = this._inventory.rooms.filter((r) => !this._isOut(r.id));
+    const lines = this._strays.map(({ key, name, maker, room }) => {
+      const options = [["", this._t("ed_no_room")], ...rooms.map((r) => [r.id, r.name])];
+      return `<div class="entity" data-id="s-${hcEsc(key)}"><div class="words"><b>${hcEsc(name)}</b>${maker ? `<small>${hcEsc(maker)}</small>` : ""}</div><select data-stray="${hcEsc(key)}" aria-label="${hcEsc(name)}">${options.map(([v, text]) => `<option value="${hcEsc(v)}"${v === (room ?? "") ? " selected" : ""}>${hcEsc(text)}</option>`).join("")}</select></div>`;
+    });
+    return `<details class="box strays" data-id="strays"><summary>${hcIco("mdi:help-rhombus-outline")}<span>${hcEsc(this._t("ed_strays"))} <i>${this._strays.length}</i></span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_strays_help"))}</p><div class="group">${lines.join("")}</div></details>`;
+  }
+
+  _settle(key, room) {
+    const { ids } = this._strays.find((s) => s.key === key);
+    this._send({ entities: ids.reduce((all, id) => ({ ...all, [id]: hcWith(hcFixOf(this._config, id), { room: room || undefined }) }), { ...this._config.entities }) });
+  }
+
+  // The names on the map of the robots, when one says where it is
+  _mapNames() {
+    return [...new Set([...this._inventory.where.values()].flatMap((id) => hcList(this._hass.states[id]?.attributes.options)))].filter((n) => typeof n === "string");
   }
 
   _tool(icon, act, id, label, off = false, more = "") {
@@ -229,7 +252,7 @@ export class HouseRoomsEditor extends HTMLElement {
     this._list.querySelector("house-card-car-picker")?.setup({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(own) });
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
-      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "tv", selector: { boolean: {} } }], { ...own, tv: own.tv ?? this._usualTv(room) }],
+      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
       "f-style": [
         [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "room_card", selector: { boolean: {} } }],
         { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
@@ -314,7 +337,7 @@ export class HouseRoomsEditor extends HTMLElement {
     if (form === "f-room") {
       const usual = this._usualTv(this._inventory.rooms.find((r) => r.id === id));
       const tv = value.tv === usual ? undefined : value.tv;
-      return this._send({ rooms: this._rooms(id, { ...Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined])), tv }) });
+      return this._send({ rooms: this._rooms(id, { ...("map_name" in value && value.map_name !== hcList(this._own(id).map_name)[0] ? { map_name: value.map_name || undefined } : {}), ...Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined])), tv }) });
     }
     const { card } = this._own(id);
     const on = card != null && card !== false;

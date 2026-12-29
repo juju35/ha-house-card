@@ -41,6 +41,47 @@ export const hcAtWork = (st, last = 0, now = 0) => {
   return HC_AT_WORK.test(hcFolded(st.state.split(".").at(-1)));
 };
 
+// Over, by the word of its state. A machine by its power is over when it stops drawing
+const HC_OVER = /^(finish(ed)?|complete(d)?|program ended|cycle (finished|complete)|end(ed)?|done|termine|fini)$/;
+export const hcEnded = (st) => HC_OVER.test(hcFolded(st.state.split(".").at(-1)));
+/** What is to empty once it is over. */
+export const HC_EMPTIED = new Set(["washer", "dryer", "dishwasher"]);
+/** The door of an appliance, or false. */
+export const hcGearDoor = (id, st) => {
+  const words = hcPlain(id.slice(id.indexOf(".") + 1));
+  if (id.startsWith("binary_sensor.")) return st.attributes.device_class === "door" || (!st.attributes.device_class && /door|porte$/.test(words));
+  return id.startsWith("sensor.") && /(door|porte|tur|puerta|porta|deur|drzwi)( state| status| etat)?$/.test(words) && !/child|lock|alarm|verrou/.test(words);
+};
+const HC_RUN = 300000;
+const HC_FORGET = 12 * 3600000;
+const HC_FORGET_BLIND = 3 * 3600000;
+/**
+ * A machine to empty: since when, or null. `memory` keeps by machine since when it runs and when it ended; `door`: the state of
+ * its door, which is opened to empty it. Without a door, it is forgotten after three hours.
+ */
+export const hcToEmpty = (memory, id, st, work, door, now) => {
+  const own = memory.get(id) || {};
+  // Stopped for a moment: neither at work nor over
+  if (/paus|delay|waiting/.test(hcFolded(st.state))) return null;
+  const since = Date.parse(st.last_changed) || now;
+  if (work) {
+    memory.set(id, { since: own.since ?? (st.attributes.device_class === "power" ? now : since) });
+    return null;
+  }
+  const opened = !!door && ["on", "open", "opened"].includes(hcFolded(door.state));
+  let at = own.at ?? null;
+  // It ran for a while: a machine turned on then off is not over
+  if (at == null && own.since != null) at = (st.attributes.device_class === "power" ? now : since) - own.since >= HC_RUN ? (st.attributes.device_class === "power" ? now : since) : null;
+  if (at == null && hcEnded(st)) at = own.emptied >= since ? null : since;
+  const emptied = at != null && (opened || (door && door.binary && Date.parse(door.last_changed) > at) || now - at > (door ? HC_FORGET : HC_FORGET_BLIND));
+  if (at == null || emptied) {
+    if (memory.has(id) || emptied) memory.set(id, { emptied: emptied ? Math.max(at, since) : own.emptied });
+    return null;
+  }
+  memory.set(id, { at, emptied: own.emptied });
+  return at;
+};
+
 // A wet-dry vacuum (Roborock's F25, Dyad…) has no entity of its kind, only sensors: it is known by the one of its state, and what that one can say
 const HC_WET_AT_WORK = /^(washing|mop_washing|dusting_mode|self_clean_\w+)$/;
 export const hcWetVacuum = (id, st) => id.startsWith("sensor.") && !!st?.attributes.options?.includes?.("self_clean_cleaning");

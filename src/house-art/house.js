@@ -102,6 +102,7 @@ export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x
     ground,
     grass,
     height,
+    beside: !!yard,
     ratio: w / height,
     places: placed(boxes, height),
   };

@@ -23,7 +23,7 @@ test("every text the card asks for exists, and none is left over", () => {
   const code = readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => readFileSync(new URL(f, dir), "utf8")).join("\n");
   for (const key of Object.keys(HC_I18N.en)) {
     if (["cold", "hot", "humid", "dry"].includes(key)) continue; // said by the state itself (HC_COMFORT)
-    const stem = key.replace(/^ed_|_(one|many)$/g, "").replace(/_helper$/, "").replace(/^(theme|solar)_(auto|day|night|yes|no)$|^(room|place|house|tab|fam|op|fan|lamp|gear|kinds|draw|style|card|ed_group|view|title)_\w+$/, (_, a, b, c) => `${a || c}_`);
+    const stem = key.replace(/^ed_|_(one|many)$/g, "").replace(/_helper$/, "").replace(/^(theme|solar)_(auto|day|night|yes|no)$|^(room|place|house|tab|fam|op|fan|lamp|gear|kinds|draw|style|card|ed_group|view|title|leave|season|lim)_\w+$/, (_, a, b, c) => `${a || c}_`);
     assert.ok(code.includes(stem) || code.includes(key), `${key} is not used`);
   }
   for (const [, key] of code.matchAll(/(?:_t|\bt)\("(\w+)"/g)) assert.ok(key in HC_I18N.en, key);

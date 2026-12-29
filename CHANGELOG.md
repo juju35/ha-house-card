@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.0 - 2026-12-29
+
+### Features
+- **The robots where they are**: a vacuum or a mower is drawn in the room it cleans, then on its base. The names of the robot's map are matched to your rooms, and corrected in the visual editor (`map_name`).
+- **A machine to empty**: a washing machine, a dryer or a dishwasher that has finished stays in *To see to* until its door is opened, or until you mark it as emptied.
+- **I'm leaving**: what is still open or unlocked, then one press turns off, closes and locks what is ticked.
+- **Replay the day**: a slider through the last 24 hours of the house.
+- **Network**: a view for Network Panel, with the devices that do not answer, room by room.
+- **A long press on a room** turns its lights on or off.
+- **The seasons**: garlands at Christmas, pumpkins at Halloween, tulips in spring (`season`).
+- **On a wall tablet** (`tablet: true`): full screen, back to the house after a minute, dimmed at night.
+- **Limits in the visual editor** for the air, the temperature, the humidity and the noise. Without any, each room has those of Smart Comfort (4.19.0 or later) when it is installed. A room can have its own (`rooms.<area ID>.thresholds`).
+- **Devices without a room**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
+- On a computer, a long list folds after three lines, never what is serious.
+
 ## 1.7.0 - 2026-12-28
 
 ### Features

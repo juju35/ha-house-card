@@ -37,16 +37,24 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
 - **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
 - **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
+- **The robots where they are**: a vacuum or a mower goes about in the room it cleans, then rests on its base. A sensor of the robot names the room; when its map has other names than your areas, the visual editor matches them.
+- **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
 - **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
+- **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
-- **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
+- **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
 - **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
 - **Today**: the bins to take out and the next move of the shutters.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
 - **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
+- **I'm leaving**: what is still open or unlocked, to see to by hand, then one press turns off, closes and locks what is ticked. A garage door and a gate are never moved, and a lock whose door is open is left alone.
+- **Replay the day**: a slider goes through the last 24 hours, the lights, the openings, the shutters, the screens and who was home, by day and by night.
+- **A long press on a room** turns its lights on or off without opening it.
+- **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house after a minute, dimmed at night.
 - **A room opens at a tap**, on tabs: openings, lights, air, devices. Each is shown with [the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
+- **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
 - **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
 - **Light on your dashboard**: a light changes one picture, the updates of the rest of your home change nothing, and the page never moves by itself.
@@ -125,9 +133,9 @@ people:
     room: sensor.alex_room
   - person.robin
 actions:
-  - name: Leaving
-    icon: mdi:exit-run
-    entity: script.leaving
+  - name: Movie night
+    icon: mdi:movie-open
+    entity: script.movie
 rooms:
   office:
     type: office
@@ -154,15 +162,19 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `people` | every person | The people shown, in their order. **YAML only** for the options below |
 | `show_people` | `true` | Show who is home |
 | `show_actions` | `true` | Show the buttons |
+| `show_leaving` | `true` | Show the button *I'm leaving* |
+| `show_replay` | `true` | Show the button *Replay the day* (it needs the history of Home Assistant) |
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
-| `thresholds` | see below | Limits of the air and of the comfort of the rooms. **YAML only** |
-| `views` | those installed | The [views](#the-views) to show: a list among `comfort`, `security`, `energy`, `family`, `rules`, `upkeep`, `notify` and `starter`, or `false` for none |
+| `thresholds` | see below | Limits of the air and of the comfort of the rooms |
+| `views` | those installed | The [views](#the-views) to show: a list among `comfort`, `security`, `energy`, `family`, `rules`, `network`, `upkeep`, `notify` and `starter`, or `false` for none |
 | `alarm` | the first one | The alarm, `false` for none (**YAML only**) |
 | `bins` | found | The sensors or calendars of the waste collection, `false` for none (**YAML only**) |
 | `car` | found | An entity of the car. **YAML only**: `false` for none, or its entities, `{ tracker, battery, charging, plug }` |
 | `weather` | the first one | The weather entity, `false` for a clear sky (**YAML only**) |
 | `solar` | automatic | Solar panels on the roof: `true` or `false` |
+| `season` | `auto` | The decorations: `christmas` (1 December to 6 January), `halloween` (15 October to 2 November), `spring` (20 March to 31 May, 21 September to 30 November in the southern hemisphere) or `none` |
+| `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed mini cards; `false`: with simple lines |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
@@ -173,6 +185,8 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `actions` | | Your own buttons. **YAML only** |
 
 ### Thresholds
+
+With [Smart Comfort](https://github.com/juju35/ha-smart-comfort) 4.19.0 or later, each room has the limits of its alerts there, and an alert turned off there says nothing here. What you set in the card comes first: for the whole house in the visual editor (**Limits**) or with `thresholds`, for one room with `rooms.<area ID>.thresholds` (**YAML only**).
 
 The limits of the air of a room, a warning (light haze) then an alert (thick haze), in the unit of the sensor. They are those of the [Environment card](https://github.com/juju35/ha-room-card#environment), whose four values are read too.
 
@@ -225,6 +239,7 @@ Under the house, a bar shows it from another side, one for each of these project
 | Energy | [Energy Hub](https://github.com/juju35/ha-energy-hub) | What they draw, from their power sensors, and the wires that feed them | The sun, the home, the battery and the grid, now and over the day |
 | Family | [Family Panel](https://github.com/juju35/ha-family-panel) | Who is where, and outside who is away or on the way home | The day of the calendars and the meals, the bins, what each child has to do, the vote |
 | Rules | [House Rules](https://github.com/juju35/ha-house-rules) | What will turn off or close there, and when | What comes in the next hours, what was done today |
+| Network | [Network Panel](https://github.com/juju35/ha-network-panel), for administrators | How many devices do not answer, the box and the access points where they are | The download and the upload, the devices connected, the box, the access points, the devices offline |
 | Upkeep | [Maintenance](https://github.com/juju35/ha-maintenance) | What is due | The tasks and consumables, with a button to mark a task as done |
 | The bell | [Notify Hub](https://github.com/juju35/ha-notify-hub) | | The latest notifications, those to acknowledge, the next digest |
 
@@ -281,6 +296,8 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `order` | Its rank among the rooms of its floor, from left to right |
 | `temperature`, `humidity` | The sensor to show |
 | `tv` | A television in the drawing: `true` or `false`. Not set: the ones of Home Assistant, and one turned off in a living room without any |
+| `map_name` | The name of this room on the map of the robot, when it is another one |
+| `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
 | `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the tabs, `false` for never. Its options instead of `true` are **YAML only** |
@@ -386,6 +403,26 @@ And with the scene of the room behind each card (`card_style: scene`):
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-upkeep.png" alt="The view of the upkeep" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-upkeep-dark.png" alt="The view of the upkeep, dark theme" width="260">
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify.png" alt="The notifications" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify-dark.png" alt="The notifications, dark theme" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-network.png" alt="The view of the network" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-network-dark.png" alt="The view of the network in the dark" width="260">
+
+### Before leaving, the day again
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-leaving.png" alt="What is still open or on before leaving" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-leaving-dark.png" alt="What is still open or on before leaving in the dark" width="260">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-replay.png" alt="The evening before, replayed" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-replay-dark.png" alt="The evening before, replayed in the dark" width="420">
+
+### The robot in the room it cleans, a dishwasher to empty
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-robot.png" alt="The robot in the bedroom, the dishwasher to empty" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-robot-dark.png" alt="The robot in the bedroom, the dishwasher to empty in the dark" width="260">
+
+### The seasons
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-christmas.png" alt="The house at Christmas" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-christmas-dark.png" alt="The house at Christmas in the dark" width="420">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-halloween.png" alt="The house at Halloween" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-halloween-dark.png" alt="The house at Halloween in the dark" width="420">
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-spring.png" alt="The house in spring" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-spring-dark.png" alt="The house in spring in the dark" width="420">
 
 ### The car away, the bins out, the alarm ringing
 

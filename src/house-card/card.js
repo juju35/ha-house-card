@@ -16,9 +16,14 @@ import { hcBell, hcViewBar, hcViewList } from "./view-parts.js";
 import { hcCable, hcCamera, hcHouseOver, hcYardOver } from "./signs-art.js";
 import { HcFeeds } from "./feeds.js";
 import { HC_VIEWS, hcViewRead } from "./views.js";
+import { hcRobotsOver } from "./robots.js";
+import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
+import { hcSeason, hcSeasonOver } from "./seasons.js";
+import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
+import { HcTablet } from "./tablet.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, tablet: false, season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -26,8 +31,16 @@ const HC_NARROW = 870;
 // On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
 const HC_HOME = 1.62 / 2.62;
 const HC_BARS = 134;
+const HC_HEAD = 73;
 const HC_MINUTE = 60000;
 const HC_SECOND = 1000;
+// A finger that stays this long on a room turns its lights on or off
+const HC_HOLD = 500;
+const HC_SLIP = 10;
+// On a wide screen, a list longer than this is folded: the column would push the card out of the screen
+const HC_FOLD = 3;
+// The machines to empty: known by the page, whatever the card or its view
+const HC_DONE = new Map();
 const HC_UNDER = { script: "turn_on", scene: "turn_on", button: "press", input_button: "press", automation: "trigger" };
 // Setting `hidden` writes the attribute again even when nothing changes
 const hcHide = (el, hidden) => {
@@ -36,6 +49,8 @@ const hcHide = (el, hidden) => {
 const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
 export class HouseCard extends HTMLElement {
+  _spared = new Set();
+
   static i18n = HC_I18N;
   static tag = "house-card";
   static defaults = HC_DEFAULTS;
@@ -56,6 +71,7 @@ export class HouseCard extends HTMLElement {
     this._inventory = null;
     this._shown = null;
     if (!this.shadowRoot) this._attach();
+    this._watchTablet();
     this._render();
   }
 
@@ -97,9 +113,26 @@ export class HouseCard extends HTMLElement {
     root.addEventListener("click", (ev) => {
       const el = ev.target.closest?.("[data-act]");
       if (!el || !root.contains(el) || el.disabled) return;
+      // The click that ends a long press
+      if (this._held) {
+        this._held = false;
+        return;
+      }
       // The link to a project: another tab when the visitor asks for it
       if (el.dataset.act === "goto") return this._goto(ev, el.getAttribute("href"));
       this._act(el.dataset.act, el.dataset);
+    });
+    root.addEventListener("pointerdown", (ev) => this._press(ev));
+    for (const type of ["pointerup", "pointercancel", "pointermove"]) root.addEventListener(type, (ev) => this._release(ev));
+    // A long press on a room must not open the menu of the browser over its picture
+    root.addEventListener("contextmenu", (ev) => ev.target.closest?.(".room") && ev.pointerType !== "mouse" && ev.preventDefault());
+    // Nor the mouse take the picture away
+    root.addEventListener("dragstart", (ev) => ev.target.closest?.(".room") && ev.preventDefault());
+    root.addEventListener("input", (ev) => {
+      if (!this._replay || ev.target.type !== "range") return;
+      this._replay.play(false);
+      this._replay.move(Number(ev.target.value));
+      this._render();
     });
     if (typeof ResizeObserver === "function") {
       this._sizes = new ResizeObserver((entries) => this._sized(entries.at(-1).contentRect.width));
@@ -111,6 +144,7 @@ export class HouseCard extends HTMLElement {
     this._sizes?.observe(this);
     this._onResize ||= () => this._sized(this.clientWidth);
     globalThis.addEventListener?.("resize", this._onResize);
+    this._watchTablet();
     this._render();
   }
 
@@ -122,6 +156,11 @@ export class HouseCard extends HTMLElement {
     this._timer = null;
     this._feeds?.follow(null);
     this._view = null;
+    this._leaving = false;
+    clearTimeout(this._holding);
+    this._replay?.play(false);
+    this._replay = null;
+    this._tablet?.stop();
     if (this._open) this._show(null);
   }
 
@@ -145,7 +184,7 @@ export class HouseCard extends HTMLElement {
     const home = width * HC_HOME;
     const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0) + HC_BARS;
     const top = this.getBoundingClientRect().top + (globalThis.scrollY || 0);
-    return tall > innerHeight - (top > 0 && top < innerHeight / 2 ? top : 56);
+    return tall > innerHeight - (this._spread ? 0 : top > 0 && top < innerHeight / 2 ? top : 56);
   }
 
   // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
@@ -165,6 +204,8 @@ export class HouseCard extends HTMLElement {
   }
 
   get _night() {
+    const past = this._replay?.night(this._pastHass);
+    if (past != null) return past;
     const forced = this._config.illustration_theme;
     return forced === "night" || (forced !== "day" && this._dark);
   }
@@ -199,6 +240,8 @@ export class HouseCard extends HTMLElement {
     this._lang = hcLang(HC_I18N, h, this._config);
     if (!this._inventory) {
       this._inventory = hcInventory(h, this._config);
+      this._inventory.done = HC_DONE;
+      this._inventory.swept = this._inventory.rooms.some((r) => r.robots.some((id) => id.startsWith("vacuum.")));
       this._shown = null;
       this._layouts = {};
       this._short = this._tooTall(this.clientWidth);
@@ -210,17 +253,24 @@ export class HouseCard extends HTMLElement {
       this._feeds.know(h);
     }
     this._inventory.family = family && this._feeds.familyIds;
-    this._model = hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now(), family: family && this._feeds.family });
+    this._inventory.network = this._feeds?.networkIds;
+    // A moment of the day replayed is a home like the one of now
+    this._pastHass = this._replay?.hass(h) ?? null;
+    this._model = this._pastHass ? hcRead(this._pastHass, this._replay.inventory, this._config, { lang: this._lang, t, now: this._replay.at }) : hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now(), family: family && this._feeds.family });
     if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
     this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, feed: this._feeds?.read(this._view) }) : null;
     this._model.timed ||= !!this._model.view?.timed;
     this._listen(t, now);
+    this._model.season = this._pastHass ? null : hcSeason(this._config.season, now, h.config?.latitude ?? 0);
+    this._model.leaving = this._leaving ? hcLeaving(h, this._inventory, this._model, { t }) : null;
+    this._model.replay = this._replay ? [this._replay.step, this._replay.playing, this._replay.ready, this._replay.empty] : null;
+    this._model.folds = [this._unfoldedLists, [...this._spared]];
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
     this._model.detail = this._open ? this._detail(t) : null;
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._short, this._open, this._dark, this._night, this._kind]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._short, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._skeleton();
@@ -238,7 +288,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _parts() {
-    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="views"></div></div><div class="side"><div class="people"></div><div class="actions"></div><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div><div class="lines"></div></div></div></div>';
+    return '<div class="body"><div class="home"><div class="head"></div><div class="scene"></div><div class="bar"></div><div class="views"></div></div><div class="side"><div class="people"></div><div class="actions"></div><div class="lists"></div><div class="sheet"><div class="about"></div><div class="cards"></div><div class="lines"></div></div></div></div><button class="dim" data-act="wake" hidden></button>';
   }
 
   // The parts of the card are written once, and again when the mini card unfolds (`_kind`), always in the same <ha-card>:
@@ -249,7 +299,7 @@ export class HouseCard extends HTMLElement {
     this._drawn = kind;
     this._frame.innerHTML = this._parts();
     this._framed = null;
-    this._el = Object.fromEntries(["head", "scene", "views", "people", "actions", "lists", "sheet", "about", "cards", "lines", "mini"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
+    this._el = Object.fromEntries(["head", "scene", "bar", "views", "people", "actions", "lists", "sheet", "about", "cards", "lines", "mini", "dim"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
   }
 
   _classes(extra = "") {
@@ -261,19 +311,23 @@ export class HouseCard extends HTMLElement {
     const m = this._model;
     const c = this._config;
     const el = this._el;
-    this._classes([this._open && "roomed", m.view && "viewed"].filter(Boolean).join(" "));
+    this._classes([this._open && "roomed", m.view && "viewed", m.leaving && "leaves", this._replay && "past"].filter(Boolean).join(" "));
     const bar = hcViewBar(Object.keys(this._inventory.views.found || {}), this._view ?? "home", { counts: m.counts, t: (key) => this._t(key) });
     hcFill(el.views, bar);
-    hcHide(el.views, !bar);
+    hcHide(el.views, !bar || !!this._replay);
+    this._drawReplay();
+    hcHide(el.dim, !this._dim);
+    if (this._dim) el.dim.setAttribute("aria-label", this._t("title"));
+    this._stretch();
     el.head.classList.toggle("folds", this._kind === "full");
     hcFill(el.head, this._head(m));
     this._scene(m);
     hcFill(el.people, m.people.map((p) => this._person(p)).join(""));
-    hcHide(el.people, !m.people.length);
+    hcHide(el.people, !m.people.length || (!!m.leaving && !this._wide));
     hcFill(el.actions, c.show_actions === false ? "" : this._actions(m));
-    hcHide(el.actions, c.show_actions === false);
+    hcHide(el.actions, c.show_actions === false || !!m.leaving || !!this._replay);
     const room = this._open && m.rooms.find((r) => r.id === this._open);
-    this._steady(el.lists, room || (c.show_lists === false && !m.view) ? "" : this._lists(m));
+    this._steady(el.lists, room || (c.show_lists === false && !m.view && !m.leaving) ? "" : this._lists(m));
     hcFill(el.about, room ? this._about(m, room) : "");
     hcFill(el.lines, room ? this._lines(m.detail) : "");
     hcHide(el.sheet, !room);
@@ -292,7 +346,7 @@ export class HouseCard extends HTMLElement {
 
   _status(m) {
     const n = m.see.length;
-    return { level: n ? (m.see[0].level === "red" ? "red" : "amber") : "green", text: n ? this._tn("to_see_to", n) : this._t("all_clear") };
+    return { level: n ? m.see[0].level : "green", text: n ? this._tn("to_see_to", n) : this._t("all_clear") };
   }
 
   _home(m) {
@@ -300,7 +354,8 @@ export class HouseCard extends HTMLElement {
   }
 
   _head(m) {
-    const bell = this._inventory.views.found?.notify ? hcBell(this._view, { counts: m.counts, t: (key) => this._t(key) }) : "";
+    const spread = this._config.tablet && this._kind !== "mini" ? `<button class="bell" data-id="spread" data-act="spread" aria-label="${hcEsc(this._t(this._spread ? "full_exit" : "full_screen"))}">${hcIcon(this._spread ? "mdi:fullscreen-exit" : "mdi:fullscreen")}</button>` : "";
+    const bell = spread + (this._inventory.views.found?.notify && !this._replay ? hcBell(this._view, { counts: m.counts, t: (key) => this._t(key) }) : "");
     if (m.view) {
       const { id, pill, under } = m.view;
       return `<span class="badge ${pill?.level ?? "grey"}">${hcIcon(HC_VIEWS[id].icon)}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._t(`view_${id}`))}</span>${pill?.text ? `<span class="pill ${pill.level}">${hcEsc(pill.text)}</span>` : ""}</div><div class="under"><span>${hcEsc(under)}</span></div></div>${bell}`;
@@ -325,7 +380,7 @@ export class HouseCard extends HTMLElement {
     // `low`: the lamps hang under the name of the room, written at the top of its picture
     const car = room.parked?.how === "away" ? "" : room.car ? ccCarKey(room.car, this._redraw) : undefined;
     const look = { type, ...(car !== undefined && { car }), w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
-    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
+    return outside ? hcOutsidePicture(look) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(this._inventory.swept ? { swept: true } : {}), ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
   }
 
   _shell(plan, m) {
@@ -345,7 +400,7 @@ export class HouseCard extends HTMLElement {
     }
     const shell = (src) => `<img class="shell" alt="" src="${src}">`;
     const boxes = [...this._el.scene.children];
-    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), this._coming(m, !yards.length)]);
+    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), hcSeasonOver(plan, m.season, { bins: m.signs.bins.length > 0 && !yards.length, night: this._night }), this._coming(m, !yards.length)]);
     yards.forEach(({ w, h, ids }, i) => {
       const width = 100 / ids.length;
       hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs), this._coming(m, !i)]);
@@ -376,8 +431,9 @@ export class HouseCard extends HTMLElement {
     const at = [p.left, p.top, p.width, p.height].map((v) => v.toFixed(3));
     const { alert, chip } = says;
     const cable = r.parked?.how === "charging" && !p.loft && !p.yard ? hcCable(r.type, p.pw, p.ph, r.openings) : "";
+    const robots = p.loft || m.view ? "" : hcRobotsOver(r.robots, p.pw, p.ph);
     const camera = p.yard && m.view?.says[r.id]?.camera ? hcCamera(p.pw, p.ph, says.chip?.level === "red") : "";
-    return `<button class="room${p.loft ? " loft" : ""}${alert ? ` at-${alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}${says.wash && !p.loft && !p.yard ? `<span class="wash ${says.wash}"></span>` : ""}${cable}${camera}<span class="tag ${alert?.level ?? says.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${says.value ? `<i${says.level && !alert ? ' class="said"' : ""}>${hcEsc(says.value)}</i>` : ""}</span>${alert ? `<b>${hcEsc(this._wide ? alert.text : alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${chip && !p.loft ? `<span class="chip ${chip.level}${chip.text ? " said" : ""}">${hcIcon(chip.icon)}${chip.text ? `<b>${hcEsc(chip.text)}</b>` : ""}</span>` : ""}</button>`;
+    return `<button class="room${p.loft ? " loft" : ""}${alert ? ` at-${alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}${says.wash && !p.loft && !p.yard ? `<span class="wash ${says.wash}"></span>` : ""}${cable}${camera}${robots}<span class="tag ${alert?.level ?? says.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${says.value ? `<i${says.level && !alert ? ' class="said"' : ""}>${hcEsc(says.value)}</i>` : ""}</span>${alert ? `<b>${hcEsc(this._wide ? alert.text : alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${chip && !p.loft ? `<span class="chip ${chip.level}${chip.text ? " said" : ""}">${hcIcon(chip.icon)}${chip.text ? `<b>${hcEsc(chip.text)}</b>` : ""}</span>` : ""}</button>`;
   }
 
   // ── The people ──
@@ -397,6 +453,8 @@ export class HouseCard extends HTMLElement {
     return [
       m.rooms.some((r) => r.lights) ? button("lights", lit ? "amber" : "grey", lit ? "mdi:lightbulb-off-outline" : "mdi:lightbulb-outline", lit ? this._tn("lights_off", lit) : this._t("lights_none"), !lit) : "",
       m.shades.length ? button("shades", "blue", m.closed ? "mdi:window-shutter-open" : "mdi:window-shutter", this._t(m.closed ? "open_shutters" : "close_shutters")) : "",
+      this._config.show_leaving === false ? "" : button("leaving", "green", "mdi:exit-run", this._t("leaving")),
+      this._config.show_replay === false ? "" : button("replay", "violet", "mdi:history", this._t("replay")),
       ...this._own().map((a, i) => button(`own-${i}`, "blue", a.icon || "mdi:play", m.own[i])),
     ].join("");
   }
@@ -408,7 +466,7 @@ export class HouseCard extends HTMLElement {
     const entity = r.entity ?? (this._hass.states[r.id] ? r.id : null);
     const project = !entity && this._link(r.go);
     const press = open === "room" && r.room ? `<button class="open" data-act="room" data-room="${hcEsc(r.room)}">${words}</button>` : entity ? `<button class="open" data-act="more" data-entity="${hcEsc(entity)}">${words}</button>` : project ? `<a class="open" href="/${project}" data-act="goto">${words}</a>` : `<div class="open">${words}</div>`;
-    const known = r.act && ({ media: { icon: "mdi:pause", id: "pause" }, vacuum: { icon: "mdi:home-import-outline", id: "dock" }, mower: { icon: "mdi:home-import-outline", id: "dock" } }[r.kind] || (r.act.id ? r.act : null));
+    const known = r.act && !this._replay && ({ media: { icon: "mdi:pause", id: "pause" }, vacuum: { icon: "mdi:home-import-outline", id: "dock" }, mower: { icon: "mdi:home-import-outline", id: "dock" } }[r.kind] || (r.act.id ? r.act : null));
     return `<div class="row ${r.level}" data-id="${hcEsc(r.id)}">${press}${known ? `<button class="round ghost" data-act="${known.id}" data-entity="${hcEsc(r.notice ?? r.id)}" aria-label="${hcEsc(known.label ?? this._t(known.id))}">${hcIcon(known.icon)}</button>` : ""}</div>`;
   }
 
@@ -425,8 +483,14 @@ export class HouseCard extends HTMLElement {
   }
 
   _lists(m) {
+    if (m.leaving) return hcLeavingList(m.leaving, { t: (key, vars) => this._t(key, vars), row: (r) => this._row(r, r.sub, "more"), spared: this._spared });
     if (m.view) return hcViewList(m.view, { t: (key, vars) => this._t(key, vars), row: (r) => this._row(r, r.sub), open: !!this._link(m.view.id) });
-    const list = (id, title, rows, none) => `<section class="list" data-id="${id}"><div class="line"><h2>${hcEsc(this._t(title))}</h2>${rows.length ? "" : `<span class="note ${id === "see" ? "green" : "grey"}">${hcEsc(this._t(none))}</span>`}</div>${rows.length ? `<div class="rows">${rows.map((r) => this._row(r, r.sub)).join("")}</div>` : ""}</section>`;
+    // On a wide screen what is long is folded, never what is serious
+    const kept = (rows) => Math.max(HC_FOLD, rows.filter((r) => r.level === "red").length);
+    const long = (rows) => this._wide && rows.length > kept(rows);
+    const fold = (rows) => (long(rows) && !this._unfoldedLists ? rows.slice(0, kept(rows)) : rows);
+    const more = (id, rows) => (long(rows) ? `<button class="more" data-id="more-${id}" data-act="lists" aria-expanded="${!!this._unfoldedLists}">${hcEsc(this._unfoldedLists ? this._t("less") : this._t("more_n", { n: rows.length - kept(rows) }))}${hcIcon(this._unfoldedLists ? "mdi:chevron-up" : "mdi:chevron-down")}</button>` : "");
+    const list = (id, title, rows, none) => `<section class="list" data-id="${id}"><div class="line"><h2>${hcEsc(this._t(title))}</h2>${rows.length ? "" : `<span class="note ${id === "see" ? "green" : "grey"}">${hcEsc(this._t(none))}</span>`}</div>${rows.length ? `<div class="rows">${fold(rows).map((r) => this._row(r, r.sub)).join("")}${more(id, rows)}</div>` : ""}</section>`;
     return list("see", "see_to", m.see, "nothing_to_see") + list("running", "running", m.running, "nothing_running") + (m.today.length ? list("today", "today", m.today) : "") + this._foot(m);
   }
 
@@ -565,8 +629,95 @@ export class HouseCard extends HTMLElement {
     return [...new Set([...inside, ...(JSON.stringify(config).match(/\b[a-z_]+\.[a-z0-9_]+\b/g) || [])])];
   }
 
+  // ── The day again ──
+  // The slider follows the time while it plays, and is left alone while a finger moves it.
+  _drawReplay() {
+    const { bar } = this._el;
+    hcHide(bar, !this._replay);
+    hcFill(bar, this._replay ? hcReplayBar(this._replay, { t: (key) => this._t(key), hass: this._hass, lang: this._lang }) : "");
+    const slider = bar.querySelector("input");
+    if (slider && Number(slider.value) !== this._replay.step) slider.value = this._replay.step;
+    if (slider) slider.style.setProperty("--at", `${(this._replay.step / HC_STEPS) * 100}%`);
+  }
+
+  _startReplay() {
+    this._leaving = false;
+    this._view = null;
+    this._replay = new HcReplay(this._hass, this._inventory, Date.now(), () => this.isConnected && this._replay && this._render());
+    this._show(null);
+  }
+
+  // ── A long press ──
+  _press(ev) {
+    this._held = false;
+    clearTimeout(this._holding);
+    const room = ev.target.closest?.(".room");
+    if (!room || ev.button || this._replay) return;
+    const { id } = room.dataset;
+    this._from = [ev.clientX, ev.clientY];
+    if (!this._inventory.rooms.find((r) => r.id === id)?.lights.length) return;
+    room.classList.add("pressed");
+    this._pressed = room;
+    this._holding = setTimeout(() => {
+      this._held = true;
+      this._unpress();
+      const { lit } = this._model.rooms.find((r) => r.id === id) || { lit: [] };
+      const { lights } = this._inventory.rooms.find((r) => r.id === id) || { lights: [] };
+      hcCall(this._hass, "homeassistant", lit.length ? "turn_off" : "turn_on", { entity_id: lit.length ? lit : lights });
+      window.dispatchEvent(new CustomEvent("haptic", { detail: "medium" }));
+    }, HC_HOLD);
+  }
+
+  _release(ev) {
+    if (!this._pressed || (ev.type === "pointermove" && Math.hypot(ev.clientX - this._from[0], ev.clientY - this._from[1]) < HC_SLIP)) return;
+    clearTimeout(this._holding);
+    this._unpress();
+  }
+
+  _unpress() {
+    this._pressed?.classList.remove("pressed");
+    this._pressed = null;
+  }
+
+  // ── On a wall tablet ──
+  _watchTablet() {
+    if (!this._config?.tablet || this._kind === "mini") {
+      this._tablet?.stop();
+      this._tablet = null;
+      this._dim = false;
+      return;
+    }
+    this._tablet ||= new HcTablet(this, () => this._rest());
+    if (this.isConnected) this._tablet.start();
+  }
+
+  // Not in the editor of the dashboard, which it would cover
+  get _spread() {
+    return !!this._tablet?.spread && !this.preview;
+  }
+
+  // Over the whole screen, the card is as wide as lets the house stand in its height
+  _stretch() {
+    const spread = this._spread;
+    if (this.classList.contains("spread") !== spread) this.classList.toggle("spread", spread);
+    const { plan, yards } = spread && this._wide ? this._plan("wide", this._short) : {};
+    const width = plan ? `${Math.max(HC_WIDE, Math.floor((innerHeight - (this._el.views.hidden && !this._replay ? HC_HEAD : HC_BARS)) / HC_HOME / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))}px` : "";
+    if (this.style.getPropertyValue("--spread") !== width) this.style.setProperty("--spread", width);
+  }
+
+  // Left alone: back on the house, dimmed by night
+  _rest() {
+    this._leaving = false;
+    this._replay?.play(false);
+    this._replay = null;
+    this._dim = this._spread && (this._hass?.states["sun.sun"]?.state === "below_horizon" || (!this._hass?.states["sun.sun"] && this._dark));
+    if (this._view || this._open) this._turn(null);
+    else this._render();
+  }
+
   // ── What a press does ──
   _show(id) {
+    if (id) this._leaving = false;
     if (id !== this._open) this._tab = this._unfolded = null;
     this._open = id;
     this._render();
@@ -577,7 +728,42 @@ export class HouseCard extends HTMLElement {
     const m = this._model;
     if (act.startsWith("own-")) return this._run(this._own()[Number(act.slice(4))]);
     switch (act) {
+      case "lists":
+        this._unfoldedLists = !this._unfoldedLists;
+        return this._render();
+      case "emptied":
+        HC_DONE.set(entity, { emptied: Date.now() });
+        return this._render();
+      case "leaving":
+        this._spared.clear();
+        this._leaving = true;
+        return this._turn(null, true);
+      case "stay":
+        this._leaving = false;
+        return this._render();
+      case "spare":
+        if (!this._spared.delete(id.slice(2))) this._spared.add(id.slice(2));
+        return this._render();
+      case "leave":
+        return hcLeave(h, m.leaving, this._spared);
+      case "replay":
+        return this._startReplay();
+      case "now":
+        this._replay.play(false);
+        this._replay = null;
+        return this._render();
+      case "play":
+        this._replay.play(!this._replay.playing);
+        return this._render();
+      case "spread":
+        this._tablet.spreadOut(!this._tablet.spread);
+        return this._render();
+      case "wake":
+        this._dim = false;
+        return this._render();
       case "room": {
+        // The past is looked at: its rooms do not open
+        if (this._replay) return;
         const next = room || id;
         return this._go(this._open === next ? null : next);
       }
@@ -619,8 +805,9 @@ export class HouseCard extends HTMLElement {
   }
 
   // Another view of the house: an open room closes.
-  _turn(view) {
+  _turn(view, leaving = false) {
     this._view = view;
+    this._leaving = leaving;
     this._show(null);
   }
 
