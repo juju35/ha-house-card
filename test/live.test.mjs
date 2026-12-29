@@ -539,6 +539,39 @@ live("the installed mini cards: one for the lights, without those hidden, with t
   assert.deepEqual(r.lines, ["Robot vacuum"], "what no card shows stays on a line");
 });
 
+const overviews = (...names) => names.map((n) => `customElements.define("${n}-overview-card", class extends HTMLElement { static get takesEntities() { return true; } setConfig(c) { this.config = c; } set hass(h) {} });`).join("");
+const AIR = `window.air = () => { const h = card().hass; const add = (id, state, name, attributes = {}) => { h.states[id] = { entity_id: id, state, attributes: { friendly_name: name, ...attributes }, last_changed: new Date().toISOString() }; h.entities[id] = { entity_id: id, area_id: "living", platform: "x" }; };
+  add("climate.living", "heat", "Radiator", { hvac_modes: ["off", "heat"] }); add("climate.ac", "cool", "Air conditioner", { hvac_modes: ["off", "cool", "heat"] }); add("fan.purifier", "on", "Air purifier"); add("fan.stand", "off", "Fan");
+  card().hass = { ...h, states: { ...h.states }, entities: { ...h.entities } }; };`;
+live("the overviews go before the mini cards: one for the openings, one for what heats, one for what cools and the fans", { setup: minis("opening", "heating", "climate-air-aircon", "climate-air-fan") + overviews("opening", "heating", "climate-air") + AIR, config: { rooms: { kitchen: { openings: "opening" } } } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    air();
+    await frame();
+    const out = { air: await shown("air"), openings: await shown("openings"), n: $('.tab[data-id="air"]').textContent.trim() };
+    $(".back").click();
+    card().setConfig({ rooms: { living: { openings: "opening", heating: "climate-air-aircon", air: { style: "scene" } } } });
+    await frame();
+    return { ...out, chosen: [await shown("openings"), await shown("air")].map((l) => l.map((c) => [c.type, c.entity || (c.entities || c.zones).map((e) => e.entity), c.illustration, c.room_type])) };
+  });
+  assert.deepEqual(r.air, [
+    { type: "custom:heating-overview-card", zones: [{ entity: "climate.living", name: "Radiator" }], group_by: "none", show_summary: false, show_actions: false, illustration: false },
+    { type: "custom:climate-air-overview-card", entities: [{ entity: "climate.ac", name: "Air conditioner" }, { entity: "fan.purifier", name: "Air purifier", type: "purifier" }, { entity: "fan.stand", name: "Fan", type: "fan" }], zoom: false, group_by: "none", illustration: false },
+  ]);
+  assert.equal(r.n, "Air 4");
+  assert.deepEqual(r.openings.filter((c) => c.type.includes("opening")), [{ type: "custom:opening-overview-card", title: "Doors and windows", entities: [{ entity: "binary_sensor.living_window", name: "Window", opening_type: "window_double" }], illustration: false }]);
+  assert.deepEqual(r.chosen[0][0].slice(0, 2), ["custom:opening-mini-card", "binary_sensor.living_window"], "a mini card asked for by its name");
+  assert.deepEqual(r.chosen[1].at(-1), ["custom:climate-air-overview-card", ["fan.purifier", "fan.stand"], undefined, "living"]);
+  assert.ok(r.chosen[1].slice(0, -1).every(([type]) => type === "custom:climate-air-aircon-mini-card"));
+});
+live("a Climate & Air overview that does not know the list of a room is left aside: it would show the whole home", { setup: `${minis("climate-air-fan")}customElements.define("climate-air-overview-card", class extends HTMLElement { setConfig(c) { this.config = c; } });${AIR}` }, async (page) => {
+  const types = await page.evaluate(async () => {
+    air();
+    await frame();
+    return (await shown("air")).map((c) => c.type);
+  });
+  assert.deepEqual([...new Set(types)], ["custom:climate-air-fan-mini-card"]);
+});
+
 live("the card, the style and the grouping: the family over the room, the room over the house", { setup: minis("light", "media", "room-lights"), config: { card_style: "neutral", group_lights: false, rooms: { living: { style: "scene", lights: { card: "light", style: "none" } }, kids: { lights: "none" }, kitchen: { lights: { group: true, card: "light" }, scene: "bedroom" }, bedroom: { lights: "lines" } } } }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = { lights: await shown("lights"), media: await shown("devices") };
