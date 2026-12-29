@@ -24,9 +24,14 @@ export const HC_EDITOR_STYLES = `
   .group { display: grid; gap: 6px; }
   .room { min-width: 0; border-radius: 12px; border: 1px solid transparent; background: var(--secondary-background-color); }
   .room.on { border-color: var(--on); background: color-mix(in srgb, var(--on) 7%, var(--card-background-color)); }
-  .room.drag { position: relative; z-index: 3; background: var(--card-background-color); box-shadow: 0 0 0 2px var(--on), 0 10px 24px rgb(10 20 50 / .3); }
+  [data-drag].drag { position: relative; z-index: 3; background: var(--card-background-color); box-shadow: 0 0 0 2px var(--on), 0 10px 24px rgb(10 20 50 / .3); }
   .line { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 4px; }
   .out .line { padding-left: 10px; }
+  button.grip { border: 0; background: none; }
+  .check { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; color: var(--secondary-text-color); cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--on); }
+  .sections { margin-top: 12px; }
+  .sections .entity { background: var(--soft); }
   .grip { flex: none; padding: 10px 0; color: var(--secondary-text-color); cursor: grab; touch-action: none; }
   .drag .grip { cursor: grabbing; }
   .line > img { flex: none; width: 76px; aspect-ratio: 5 / 3; border-radius: 8px; }

@@ -3,7 +3,7 @@ import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
-import { hcDetail, hcOpenSections, hcSenses } from "./families.js";
+import { hcDetail, hcOpenSections, hcSectionOrder, hcSenses } from "./families.js";
 import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
@@ -586,13 +586,16 @@ export class HouseCard extends HTMLElement {
   // The cards of the open room: the Room card without its header, or those of the sections unfolded, then those of the config
   // (`rooms.<area>.cards`).
   _wanted(room) {
-    if (!room) return { key: "", sections: [], extra: [] };
+    if (!room) return { key: "", sections: [] };
     const own = this._config.rooms?.[room.id] || {};
     const { detail } = this._model;
     const known = detail ? null : { show_environment: hcSenses(this._inventory.rooms.find((r) => r.id === room.id)), illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
     const sections = (detail?.sections || []).map(({ id, cards }) => ({ id, cards }));
-    const extra = hcList(own.cards);
-    return { key: JSON.stringify([room.id, known, sections, extra]), known, sections, extra };
+    // Those of the config, at their place among the sections
+    const order = hcSectionOrder(this._config, room.id);
+    sections.push({ id: "cards", cards: hcList(own.cards) });
+    sections.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    return { key: JSON.stringify([room.id, known, sections]), known, sections };
   }
 
   // Emptied, then filled a moment later, an open room would be shorter in between and the page would move up: its height is held
@@ -607,7 +610,7 @@ export class HouseCard extends HTMLElement {
 
   // Made when the room opens, kept while it stays open, each as long as its config is the same, dropped with the room: a
   // closed room costs nothing.
-  _mount(room, { key, known, sections, extra }) {
+  _mount(room, { key, known, sections }) {
     if (key === (this._mounted ?? "")) return;
     this._mounted = key;
     const same = room && this._roomOf === room.id;
@@ -632,13 +635,16 @@ export class HouseCard extends HTMLElement {
     const part = (name) => Object.assign(document.createElement("div"), { className: name });
     this._sections = new Map();
     for (const { id, cards } of sections) {
+      if (id === "cards") {
+        cards.forEach(add);
+        continue;
+      }
       const own = parts.get(id) || { head: part("section"), lines: part("lines") };
       this._sections.set(id, own);
       nodes.push(own.head);
       cards.forEach(add);
       nodes.push(own.lines);
     }
-    extra.forEach(add);
     const { cards } = this._el;
     for (const node of [...cards.childNodes]) if (!nodes.includes(node)) node.remove();
     // A card that stays is not taken out of the page

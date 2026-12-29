@@ -178,6 +178,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
+| `section_order` | | The order of the sections of an open room: the names below, and `cards` for your own cards. Those left out come after. A room has its own with `rooms.<area ID>.section_order` |
 | `open_sections` | `[environment]` | The sections already unfolded when a room opens: `environment`, `openings`, `lights`, `air`, `devices`, or `[]` for none. Without `environment`, its card folds into a line as the others. A room has its own with `rooms.<area ID>.open_sections` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
@@ -312,6 +313,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
+| `section_order` | The order of its sections, in place of the one of the house |
 | `open_sections` | Its sections already unfolded, in place of those of the house |
 | `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
 | `cards` | Other cards shown under its sections, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
@@ -323,7 +325,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
-| `order` | The rank of an opening in the drawing, from left to right |
+| `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |

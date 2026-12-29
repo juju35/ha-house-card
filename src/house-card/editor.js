@@ -6,7 +6,7 @@ import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HA_LOOKS } from "../house-art/looks.js";
 import { HouseCard } from "./card.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
-import { HC_OPEN_FIRST, HC_STYLES_OF, hcOpenSections, hcSameSections, hcSectionOptions } from "./families.js";
+import { HC_STYLES_OF } from "./families.js";
 import { hcUsualLimits } from "./model.js";
 import { HC_SEASONS } from "./seasons.js";
 import { HC_VIEWS } from "./views.js";
@@ -48,7 +48,6 @@ export class HouseCardEditor extends HTMLElement {
       ...config,
       solar: solar == null ? "auto" : solar ? "yes" : "no",
       ...(people ? { people: hcList(people).map((p) => p?.entity ?? p) } : {}),
-      open_sections: hcOpenSections(this._config) ?? HC_OPEN_FIRST,
       views: views === false ? [] : (views ?? Object.keys(HC_VIEWS)),
       ...(typeof car === "string" ? { car } : {}),
       ...(bins ? { bins: hcList(bins) } : {}),
@@ -72,7 +71,6 @@ export class HouseCardEditor extends HTMLElement {
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),
-        { name: "open_sections", selector: { select: { multiple: true, mode: "list", options: hcSectionOptions(t) } } },
         ...["use_cards", "show_remote", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
         hcGrid(hcSelect("illustration_theme", texts("theme_", "auto", "day", "night")), hcSelect("solar", texts("solar_", "auto", "yes", "no"))),
         hcSelect("season", HC_SEASONS.map((value) => ({ value, label: t(value === "auto" ? "solar_auto" : `season_${value}`) }))),
@@ -141,9 +139,8 @@ export class HouseCardEditor extends HTMLElement {
     if (config.views?.length === Object.keys(HC_VIEWS).length) delete config.views;
     else if (config.views && !config.views.length) config.views = false;
     if (solar === "yes" || solar === "no") config.solar = solar === "yes";
+    // No section unfolded at all is a choice too
     for (const [k, v] of Object.entries(config)) if (v === "" || v == null || v === HouseCard.defaults[k] || (Array.isArray(v) && !v.length && k !== "open_sections")) delete config[k];
-    // None at all is a choice too
-    if (config.open_sections && hcSameSections(config.open_sections, HC_OPEN_FIRST)) delete config.open_sections;
     this._pass(config);
   }
 

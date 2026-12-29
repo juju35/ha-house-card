@@ -68,7 +68,8 @@ const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity
 // do not say that they take the list of a room, where the others would show the whole home.
 const HC_MINIS = {
   openings: [
-    hcOverview("opening", "Opening", hcOpeningCard, { older: true }),
+    // What is open comes first there, unless told to keep the order it is given
+    hcOverview("opening", "Opening", hcOpeningCard, { older: true, over: (list, title) => ({ title, entities: list.map(hcOpeningCard), ...(list.some((c) => c.order != null) ? { sort: "config" } : {}) }) }),
     { card: "opening", name: "Opening", plain: true, scenes: true, config: hcOpeningCard },
   ],
   covers: [
@@ -172,13 +173,17 @@ const hcRemote = (family, { remote }, c) => (family !== "media" ? {} : !c ? (rem
 /** Can a card be shown in this style? */
 export const hcCan = (mini, style) => (style === "none" ? !!mini.plain : style === "neutral" ? !!mini.scenes : true);
 
-/** The entities of a family of a room, as they are now. */
+/** The entities of a family of a room, as they are now, in the order set for them (`entities.<id>.order`), the others after. */
 export const hcFamily = (hass, inventory, room, family) => {
+  const rank = (c) => c.order ?? Number.POSITIVE_INFINITY;
+  return hcHeld(hass, inventory, room, family).sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)));
+};
+const hcHeld = (hass, inventory, room, family) => {
   const { entities = {}, devices = {} } = hass;
   const about = (id, more = {}) => {
     const st = hass.states[id];
     const device = devices[entities[id]?.device_id];
-    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
+    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, order: inventory.fixes.get(id)?.order, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
   const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;
@@ -244,12 +249,17 @@ export const hcOpenSections = (config, roomId) => {
 /** What `open_sections` is when it is not set: the environment, on its card. */
 export const HC_OPEN_FIRST = ["environment"];
 /** The names of the sections, by ID. */
-export const hcSectionName = (id) => (id === "environment" ? "fam_measures" : `tab_${id}`);
-/** The sections of a room, to pick from. */
-export const hcSectionOptions = (t) => Object.keys(HC_TABS).map((value) => ({ value, label: t(hcSectionName(value)) }));
+export const hcSectionName = (id) => ({ environment: "fam_measures", cards: "ed_other_cards" })[id] || `tab_${id}`;
+/** The sections of a room in their order (`section_order`, the room's over the house's), and `cards`, those of the config. What it leaves out comes last. */
+export const hcSectionOrder = (config, roomId) => {
+  const all = [...Object.keys(HC_TABS), "cards"];
+  const own = [...new Set(hcList(config.rooms?.[roomId]?.section_order ?? config.section_order))].filter((id) => all.includes(id));
+  return [...own, ...all.filter((id) => !own.includes(id))];
+};
 /** Two lists of sections, whatever their order. */
 export const hcSameSections = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
-const HC_SECTION_ICONS = { environment: "mdi:leaf", openings: "mdi:window-closed-variant", lights: "mdi:lightbulb-group", air: "mdi:radiator", devices: "mdi:devices" };
+/** The icon of each section. */
+export const HC_SECTION_ICONS = { cards: "mdi:card-plus-outline", environment: "mdi:leaf", openings: "mdi:window-closed-variant", lights: "mdi:lightbulb-group", air: "mdi:radiator", devices: "mdi:devices" };
 const hcSum = (level, parts) => ({ level, state: parts.filter(Boolean).join(" · ") });
 const hcFirst = (list) => (list.length > 1 ? `${list[0]} +${list.length - 1}` : list[0]);
 // What a section says while it is folded: its colour and a few words
@@ -357,5 +367,6 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, opened,
   const bare = (x) => x.id === "environment" && shown && x.cards.length > 0;
   const alone = sections.filter((x) => !bare(x)).length < 2;
   const own = sections.map((x) => ({ ...x, bare: bare(x) || alone })).map((x) => (x.bare || opened.has(x.id) ? { ...x, open: true } : { ...x, open: false, cards: [], lines: [], missing: [] }));
-  return { rich, sections: own };
+  const order = hcSectionOrder(config, roomId);
+  return { rich, sections: own.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) };
 };

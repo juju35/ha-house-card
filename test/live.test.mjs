@@ -1639,22 +1639,72 @@ live("the sections unfolded from the start: for the house, for a room, none at a
     ed.setConfig({});
     ed.hass = card().hass;
     document.body.append(ed);
-    const form = ed.querySelector("ha-form");
-    const pick = (el, open_sections) => {
-      el.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...el.data, open_sections } }, bubbles: true, composed: true }));
+    const rooms = ed.querySelector("house-rooms-editor").shadowRoot;
+    const tick = (id, room) => {
+      rooms.querySelector(`[data-drag="${room ? "section" : "house"}"][data-id="${id}"] input`).click();
       return sent.at(-1);
     };
-    const first = form.data.open_sections;
-    const written = [pick(form, ["environment", "lights"]).open_sections, pick(form, []).open_sections, "open_sections" in pick(form, ["environment"])];
-    const rooms = ed.querySelector("house-rooms-editor").shadowRoot;
+    const written = [tick("lights").open_sections, "open_sections" in tick("lights"), tick("environment").open_sections, "open_sections" in tick("environment")];
     rooms.querySelector('[data-do="room"][data-room="living"]').click();
-    const own = rooms.querySelector('[data-id="f-style"]');
-    const inRoom = [own.data.open_sections, pick(own, []).rooms.living.open_sections, pick(own, ["environment"]).rooms?.living?.open_sections ?? null];
-    return { seen, first, written, inRoom };
+    const inRoom = [tick("lights", true).rooms.living.open_sections, tick("lights", true).rooms ?? null];
+    return { seen, written, inRoom };
   });
   assert.deepEqual(r.seen, { house: ["openings,lights", false, false], room: ["devices", false, false], usual: ["", false, true], none: ["", true, false], changed: ["lights", true] });
-  assert.deepEqual([r.first, r.written], [["environment"], [["environment", "lights"], [], false]]);
-  assert.deepEqual(r.inRoom, [["environment"], [], null]);
+  assert.deepEqual(r.written, [["environment", "lights"], false, [], false]);
+  assert.deepEqual(r.inRoom, [["environment", "lights"], null]);
+});
+
+live("the order in a room: its sections and the cards of the config, then what each holds; set by the handle, or the arrow keys", { setup: minis("mine", "opening") + overviews("light", "opening") + EDITOR }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const all = (s) => [...card().shadowRoot.querySelectorAll(s)];
+    const own = { cards: [{ type: "custom:mine-mini-card" }] };
+    card().setConfig({ section_order: ["lights"], rooms: { living: { ...own, section_order: ["devices", "cards", "lights"], open_sections: ["lights", "openings"] } }, entities: { "light.living_strip": { order: 1 }, "light.living": { order: 2 }, "binary_sensor.living_window": { order: 1 } } });
+    await frame();
+    $('.room[data-id="living"]').click();
+    await frame();
+    const seen = { sections: all(".sect").map((el) => el.dataset.id), cards: all(".cards .extra > *").map((el) => el.localName), lights: $("light-overview-card").config.entities.map((e) => e.entity), sort: $("opening-overview-card").config.sort };
+    $(".back").click();
+    card().setConfig({ section_order: ["lights"] });
+    await frame();
+    $('.room[data-id="living"]').click();
+    await frame();
+    seen.house = all(".sect").map((el) => el.dataset.id);
+    const ed = document.createElement("house-card-editor");
+    let last;
+    ed.addEventListener("config-changed", (ev) => {
+      last = ev.detail.config;
+      ed.setConfig(last);
+    });
+    ed.setConfig({});
+    ed.hass = card().hass;
+    document.body.append(ed);
+    const root = ed.querySelector("house-rooms-editor").shadowRoot;
+    const key = (row, name) => {
+      const grip = root.querySelector(`${row} .grip`);
+      grip.focus();
+      grip.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, composed: true, cancelable: true }));
+      return last;
+    };
+    for (const box of root.querySelectorAll("details")) box.open = true;
+    const house = key('[data-drag="house"][data-id="lights"]', "ArrowUp").section_order;
+    const held = root.activeElement?.closest("[data-drag]")?.dataset.id;
+    const back = "section_order" in key('[data-drag="house"][data-id="lights"]', "ArrowDown");
+    root.querySelector('[data-do="room"][data-room="living"]').click();
+    const shown = [...root.querySelectorAll('[data-drag="section"]')].map((el) => el.dataset.id);
+    const room = key('[data-drag="section"][data-id="devices"]', "ArrowUp").rooms.living.section_order;
+    root.querySelector('[data-do="unsection"]').click();
+    const undone = last.rooms ?? null;
+    root.querySelector('[data-do="tab"][data-tab="lights"]').click();
+    const entities = key('[data-drag="lights"][data-id="light.living_floor_lamp"]', "ArrowUp").entities;
+    return { seen, house, held, back, shown, room, undone, entities };
+  });
+  assert.deepEqual(r.seen, { sections: ["devices", "lights", "openings", "air"], cards: ["mine-mini-card", "light-overview-card", "opening-overview-card"], lights: ["light.living_strip", "light.living", "light.living_floor_lamp"], sort: "config", house: ["lights", "openings", "air", "devices"] });
+  assert.deepEqual(r.house, ["environment", "lights", "openings", "air", "devices", "cards"]);
+  assert.deepEqual([r.held, r.back], ["lights", false], "the handle stays held, and the usual order writes nothing");
+  assert.deepEqual(r.shown.filter((id) => id !== "environment"), ["openings", "lights", "air", "devices"]);
+  assert.deepEqual(r.room, ["environment", "openings", "lights", "devices", "air", "cards"]);
+  assert.equal(r.undone, null);
+  assert.deepEqual(r.entities, { "light.living_floor_lamp": { order: 1 }, "light.living": { order: 2 }, "light.living_strip": { order: 3 } });
 });
 
 live("a room with nothing but a card of the config does not say that it is empty", { setup: minis("mine"), config: { rooms: { cellar: { cards: [{ type: "custom:mine-mini-card" }] } } } }, async (page) => {
