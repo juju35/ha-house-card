@@ -503,9 +503,9 @@ live("another kind of house, an unknown one: the house changes, its rooms stay",
 // Stand for the owner's mini cards: they keep what they were given
 const minis = (...names) => `${names.map((n) => `customElements.define("${n}-mini-card", class extends HTMLElement { setConfig(c) { this.config = c; window.made = (window.made || 0) + 1; } set hass(h) { this.updates = (this.updates || 0) + 1; } });`).join("")}
 window.loadCardHelpers = async () => ({ createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } });
-window.shown = async (tab, room = "living") => { if (!$(".back")) $('.room[data-id="' + room + '"]').click(); if (tab) $('.tab[data-id="' + tab + '"]').click(); await frame(); return [...card().shadowRoot.querySelectorAll(".cards .extra > *")].map((el) => el.config); };`;
+window.shown = async (tab, room = "living") => { if (!$(".back")) $('.room[data-id="' + room + '"]').click(); await frame(); for (const el of card().shadowRoot.querySelectorAll('.sect[aria-expanded="true"]')) if (el.dataset.id !== tab) $('.sect[data-id="' + el.dataset.id + '"]').click(); if (tab) $('.sect[data-id="' + tab + '"][aria-expanded="false"]')?.click(); await frame(); return [...card().shadowRoot.querySelectorAll(".cards .extra > *")].map((el) => el.config); };`;
 
-live("an open room without any card: tabs, simple lines, the lights in one line that unfolds", { hass: makeHass({ lit: ["living"] }), setup: minis() }, async (page) => {
+live("an open room without any card: sections to unfold, simple lines, the lights in one line that unfolds", { hass: makeHass({ lit: ["living"] }), setup: minis() }, async (page) => {
   const r = await page.evaluate(async () => {
     const calls = [];
     set({}, { callService: async (...a) => calls.push(a) });
@@ -516,21 +516,21 @@ live("an open room without any card: tabs, simple lines, the lights in one line 
     $('.lines [data-act="unfold"]').click();
     const unfolded = lines();
     $('.lines [data-act="all_off"]').click();
-    const tabs = [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.textContent.trim());
+    const tabs = [...card().shadowRoot.querySelectorAll(".sect")].map((el) => `${el.querySelector(".name").textContent}: ${el.querySelector(".state").textContent}`);
     await shown("devices");
     $('.lines [data-act="dock"]').click();
-    return { hint, cards, folded, unfolded, tabs, calls, selected: card().shadowRoot.querySelectorAll('.tab[aria-selected="true"]').length };
+    return { hint, cards, folded, unfolded, tabs, calls, selected: card().shadowRoot.querySelectorAll('.sect[aria-expanded="true"]').length };
   });
   assert.deepEqual(r.cards, []);
   assert.deepEqual(r.folded, ["Lights"]);
   assert.match(r.hint, /: Light$/, "the card worth installing");
   assert.deepEqual(r.unfolded, ["Lights", "Ceiling", "Floor Lamp", "LED Strip"]);
-  assert.deepEqual(r.tabs, ["Openings 2", "Lights 3", "Air 1", "Devices 2"]);
+  assert.deepEqual(r.tabs, ["Openings: All closed", "Lights: 3 lights on", "Heating and air: Heating to 20°", "Devices: Robot vacuum · Cleaning +1"]);
   assert.equal(r.selected, 1);
   assert.deepEqual(r.calls, [["homeassistant", "turn_off", { entity_id: ["light.living", "light.living_floor_lamp", "light.living_strip"] }], ["vacuum", "return_to_base", { entity_id: "vacuum.robot" }]]);
 });
 
-live("the installed mini cards: one for the lights, without those hidden, with the names given, and only those of the tab", { setup: ROOM_CARD + minis("light", "cover", "opening", "media", "room-lights"), config: { entities: { "light.living_strip": "hidden", "light.living": { name: "Big one" } } } }, async (page) => {
+live("the installed mini cards: one for the lights, without those hidden, with the names given, and only those of the sections unfolded", { setup: ROOM_CARD + minis("light", "cover", "opening", "media", "room-lights"), config: { entities: { "light.living_strip": "hidden", "light.living": { name: "Big one" } } } }, async (page) => {
   const r = await page.evaluate(async () => ({ lights: await shown("lights"), openings: await shown("openings"), room: !!$("room-card"), devices: await shown("devices"), lines: [...card().shadowRoot.querySelectorAll(".lines .name")].map((el) => el.textContent) }));
   assert.deepEqual(r.lights, [{ type: "custom:room-lights-mini-card", area: "living", title: "Lights", entities: [{ entity: "light.living", name: "Big one" }, { entity: "light.living_floor_lamp", name: "Floor Lamp" }], illustration: false }]);
   assert.deepEqual(r.openings, [{ type: "custom:opening-mini-card", entity: "binary_sensor.living_window", name: "Window", opening_type: "window_double", illustration: false }, { type: "custom:cover-mini-card", entity: "cover.living_shutter", title: "Shutter", device_class: "shutter", illustration: false }]);
@@ -547,7 +547,7 @@ live("the overviews go before the mini cards: one for the openings, one for what
   const r = await page.evaluate(async () => {
     air();
     await frame();
-    const out = { air: await shown("air"), openings: await shown("openings"), n: $('.tab[data-id="air"]').textContent.trim() };
+    const out = { air: await shown("air"), openings: await shown("openings"), n: $('.sect[data-id="air"] .state').textContent };
     $(".back").click();
     card().setConfig({ rooms: { living: { openings: "opening", heating: "climate-air-aircon", air: { style: "scene" } } } });
     await frame();
@@ -557,7 +557,7 @@ live("the overviews go before the mini cards: one for the openings, one for what
     { type: "custom:heating-overview-card", entities: [{ entity: "climate.living", name: "Radiator" }], group_by: "none", show_summary: false, illustration: false },
     { type: "custom:climate-air-overview-card", entities: [{ entity: "climate.ac", name: "Air conditioner" }, { entity: "fan.purifier", name: "Air purifier", type: "purifier" }, { entity: "fan.stand", name: "Fan", type: "fan" }], zoom: false, group_by: "none", illustration: false },
   ]);
-  assert.equal(r.n, "Air 4");
+  assert.equal(r.n, "Air conditioner +1", "what runs, folded or not");
   assert.deepEqual(r.openings.filter((c) => c.type.includes("opening")), [{ type: "custom:opening-overview-card", title: "Doors and windows", entities: [{ entity: "binary_sensor.living_window", name: "Window", opening_type: "window_double" }], illustration: false }]);
   assert.deepEqual(r.chosen[0][0].slice(0, 2), ["custom:opening-mini-card", "binary_sensor.living_window"], "a mini card asked for by its name");
   assert.deepEqual(r.chosen[1].at(-1), ["custom:climate-air-overview-card", ["fan.purifier", "fan.stand"], undefined, "living"]);
@@ -601,9 +601,9 @@ live("the card, the style and the grouping: the family over the room, the room o
     const out = { lights: await shown("lights"), media: await shown("devices") };
     for (const id of ["kitchen", "bedroom", "kids"]) {
       $(".back").click();
-      out[id] = await shown($('.tab[data-id="lights"]') ? "lights" : null, id);
-      if ($('.tab[data-id="lights"]')) out[id] = await shown("lights", id);
-      out[`${id}Tabs`] = [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.dataset.id);
+      out[id] = await shown($('.sect[data-id="lights"]') ? "lights" : null, id);
+      if ($('.sect[data-id="lights"]')) out[id] = await shown("lights", id);
+      out[`${id}Tabs`] = [...card().shadowRoot.querySelectorAll(".sect")].map((el) => el.dataset.id);
       out[`${id}Lines`] = card().shadowRoot.querySelectorAll(".lines .row").length;
     }
     return out;
@@ -616,7 +616,7 @@ live("the card, the style and the grouping: the family over the room, the room o
   assert.ok(!r.kidsTabs.includes("lights"), "nothing of the lights");
 });
 
-live("the Room card: when asked for, or without any other mini card; every other room has its tabs", { setup: ROOM_CARD + minis("room-lights", "cover"), config: { rooms: { bedroom: { card: true }, kids: { card: { columns: 1 } }, attic: { card: false } } } }, async (page) => {
+live("the Room card: when asked for, or without any other mini card; every other room has its sections", { setup: ROOM_CARD + minis("room-lights", "cover"), config: { rooms: { bedroom: { card: true }, kids: { card: { columns: 1 } }, attic: { card: false } } } }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = {};
     for (const id of ["living", "bedroom", "kids", "kitchen", "attic"]) {
@@ -939,7 +939,7 @@ live("what another project writes is never read as HTML", { ...PROJECTS, setup: 
   });
   assert.deepEqual(r, [null, 0]);
 });
-live("a hallway with lights and the electrical panel opens on tabs, as the living room", { config: {}, hass: makeHass({ rich: true }), setup: ROOM_CARD + minis("room-lights", "opening") }, async (page) => {
+live("a hallway with lights and the electrical panel opens on sections, as the living room", { config: {}, hass: makeHass({ rich: true }), setup: ROOM_CARD + minis("room-lights", "opening") }, async (page) => {
   const r = await page.evaluate(async () => {
     const h = card().hass;
     const states = { ...h.states }, entities = { ...h.entities };
@@ -953,7 +953,7 @@ live("a hallway with lights and the electrical panel opens on tabs, as the livin
     $('.room[data-id="hallway"]').click();
     await frame();
     await frame();
-    return { room: !!$("room-card"), tabs: [...card().shadowRoot.querySelectorAll(".tab")].map((el) => el.dataset.id), kind: [...card()._slots.values()][0]?.card.config?.opening_type };
+    return { room: !!$("room-card"), tabs: [...card().shadowRoot.querySelectorAll(".sect")].map((el) => el.dataset.id), kind: [...card()._slots.values()][0]?.card.config?.opening_type };
   });
   assert.deepEqual([r.room, r.tabs], [false, ["openings", "lights"]]);
 });
@@ -1344,12 +1344,12 @@ live("the editor: the devices without a room stay open while they are settled, t
 // Cards that draw a moment after they are made, as those of Home Assistant
 const SLOW = (...names) => `${names.map((n) => `customElements.define("${n}-overview-card", class extends HTMLElement { static get takesEntities() { return true; } setConfig(c) { this.config = c; window.made = (window.made || 0) + 1; this.style.display = "block"; setTimeout(() => { this.style.height = "900px"; }, 60); } set hass(h) {} });`).join("")}
 window.loadCardHelpers = async () => { await new Promise((r) => setTimeout(r, 30)); return { createCardElement: (c) => { const el = document.createElement(c.type.replace("custom:", "")); el.setConfig(c); return el; } }; };`;
-live("another tab, or an entity more in the room: the page stays where it is, the other cards are kept", { setup: SLOW("light", "cover", "opening", "media"), hass: makeHass({ rich: true }) }, async (page) => {
+live("another section, or an entity more in the room: the page stays where it is, the other cards are kept", { setup: SLOW("light", "cover", "opening", "media"), hass: makeHass({ rich: true }) }, async (page) => {
   const r = await page.evaluate(async () => {
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     $('.room[data-id="living"]').click();
     await wait(300);
-    $('.tab[data-id="openings"]').click();
+    $('.sect[data-id="openings"]').click();
     await wait(300);
     const tops = [];
     const follow = async () => {
@@ -1368,7 +1368,7 @@ live("another tab, or an entity more in the room: the page stays where it is, th
     card().hass = { ...h, states: { ...h.states, ...more }, entities: { ...h.entities, "cover.more": { entity_id: "cover.more", area_id: "living" } } };
     await follow();
     const same = $(".cards opening-overview-card") === kept;
-    $('.tab[data-id="lights"]').click();
+    $('.sect[data-id="lights"]').click();
     await follow();
     await wait(700);
     return { at, tops: [...new Set(tops)], same, left: $(".sheet").style.minHeight };
@@ -1481,7 +1481,7 @@ live("the outlets of a HomeKit power strip, by their own names, in the room of t
     add("switch.camera_hdr", "Camera HDR", "strip");
     card().hass = { ...h, states, entities, devices: { ...h.devices, strip: { id: "strip", name: "Power strip", area_id: "terrace" }, o1: { id: "o1", name: "outlet", parent_device_id: "strip" }, o2: { id: "o2", name: "outlet", parent_device_id: "strip" } } };
     await frame();
-    return (await shown($(".back") ? "devices" : "", "terrace"), await shown($(`.tab[data-id="devices"]`) ? "devices" : "")).filter((c) => c.type.includes("power")).flatMap((c) => c.entities);
+    return (await shown($(".back") ? "devices" : "", "terrace"), await shown($(`.sect[data-id="devices"]`) ? "devices" : "")).filter((c) => c.type.includes("power")).flatMap((c) => c.entities);
   });
   assert.deepEqual(r, [{ entity: "switch.strip_1", name: "Camera" }, { entity: "switch.strip_2", name: "Heater" }, { entity: "switch.prise_lampadaire", name: "Prise du bureau" }]);
 });
@@ -1528,7 +1528,7 @@ live("an open room says its air, its noise and its light on lines without the En
     card()._render = function (...a) { renders++; return render.apply(this, a); };
     set({ "sensor.k_lux": { state: "1300" } });
     const closed = renders;
-    await shown("air", "kids");
+    await shown("environment", "kids");
     const line = (id) => [$(`.lines [data-id="c-${id}"]`).className, $(`.lines [data-id="c-${id}"] .state`).textContent];
     const seen = ["sensor.k_pm25", "sensor.k_noise", "sensor.k_lux"].map((id) => line(id)[0]);
     const before = line("sensor.k_lux")[1];
@@ -1548,7 +1548,8 @@ live("the Environment card of Room Cards has the measures of a room, with its li
     card().setConfig({ thresholds: { pm25: [10, 20], temperature: [17, 27], noise: [60, 80] }, rooms: { kids: { thresholds: { humidity: [20, 30, 60, 75] } } } });
     senses();
     await frame();
-    const kids = (await shown("air", "kids")).filter((c) => c.type.includes("environment"));
+    const kids = (await shown(null, "kids")).filter((c) => c.type.includes("environment"));
+    const line = !!$('.sect[data-id="environment"]');
     card().setConfig({ rooms: { kids: { measures: "none" } } });
     await frame();
     const none = (await shown("air")).filter((c) => c.type.includes("environment"));
@@ -1556,14 +1557,41 @@ live("the Environment card of Room Cards has the measures of a room, with its li
     await frame();
     $('.room[data-id="bedroom"]').click();
     await frame();
-    return { kids, none, bedroom: (await shown($('.tab[data-id="air"]') ? "air" : "")).filter((c) => c.type.includes("environment")), has: card()._inventory.rooms.find((x) => x.id === "bedroom").airs.length };
+    return { kids, line, none, bedroom: (await shown()).filter((c) => c.type.includes("environment")), has: card()._inventory.rooms.find((x) => x.id === "bedroom").airs.length };
   });
-  assert.equal(r.kids.length, 1);
+  assert.equal(r.kids.length, 1, "there with every section folded");
+  assert.equal(r.line, false);
   const { entities, ...config } = r.kids[0];
-  assert.deepEqual(config, { type: "custom:room-environment-card", title: "Air and comfort", area: "kids", show_history: false, illustration: false, thresholds: { temperature: [null, 17, 27, null], humidity: [20, 30, 60, 75], noise: [null, null, 60, 80], pm25: [null, null, 10, 20] } });
+  assert.deepEqual(config, { type: "custom:room-environment-card", title: "Environment", area: "kids", show_history: false, illustration: false, thresholds: { temperature: [null, 17, 27, null], humidity: [20, 30, 60, 75], noise: [null, null, 60, 80], pm25: [null, null, 10, 20] } });
   assert.ok(["sensor.k_pm25", "sensor.k_noise", "sensor.k_lux"].every((id) => entities.includes(id)));
   assert.deepEqual(r.none, []);
   assert.equal(r.bedroom.length, r.has ? 1 : 0);
+});
+
+live("the sections of an open room: folded, they make no card; several unfold at once; another room starts folded", { setup: minis("light", "cover", "opening", "media") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const cards = () => [...card().shadowRoot.querySelectorAll(".cards .extra > *")].map((el) => el.localName.replace("-mini-card", ""));
+    const press = async (id) => {
+      $(`.sect[data-id="${id}"]`).click();
+      await frame();
+    };
+    $('.room[data-id="living"]').click();
+    await frame();
+    const folded = cards();
+    await press("lights");
+    const lights = $(".cards light-mini-card");
+    await press("openings");
+    const both = cards();
+    const kept = $(".cards light-mini-card") === lights;
+    await press("openings");
+    const one = cards();
+    $(".back").click();
+    await frame();
+    $('.room[data-id="living"]').click();
+    await frame();
+    return { folded, both, kept, one, again: cards() };
+  });
+  assert.deepEqual(r, { folded: [], both: ["opening", "cover", "light"], kept: true, one: ["light"], again: [] });
 });
 
 live("several alerts in an open room: the gravest beside its name, the number of the others, a tile each", { setup: minis("cover") + SENSES }, async (page) => {
@@ -1603,7 +1631,7 @@ live("the detectors of a room: on the Safety card, whole, else on lines; one nam
     card().hass = { ...h, states, entities };
     await frame();
     $('.room[data-id="terrace"]').click();
-    $('.tab[data-id="devices"]').click();
+    $('.sect[data-id="devices"]').click();
     await frame();
     const lines = [...card().shadowRoot.querySelectorAll('.lines .row[data-id*="k_"]')].map((el) => el.className);
     const hint = $(".hint")?.textContent;

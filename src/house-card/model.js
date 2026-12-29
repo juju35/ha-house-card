@@ -401,6 +401,45 @@ export const hcMeasureLevel = (inventory, room, st) => {
   return dc !== "illuminance" && inventory.levels.get(`${room.id} ${dc === "sound_pressure" ? "noise" : dc}`) ? "amber" : "grey";
 };
 
+/**
+ * The air, the noise and the light of a room in a few words: `{ level, text }`. The coarse particles and the index only show
+ * without a finer measure.
+ */
+export const hcMeasures = (hass, inventory, id, lang) => {
+  const room = inventory.rooms.find((r) => r.id === id);
+  const live = (ids) => ids.map((e) => hcAs(inventory.fixes.get(e), hass.states[e])).filter((st) => st && !HC_GONE.has(st.state) && Number.isFinite(Number.parseFloat(st.state)));
+  const unitOf = (st) => st.attributes.unit_of_measurement || "";
+  // Several sensors of one kind: those in the unit of the first
+  const mean = (list) => {
+    const same = list.filter((st) => unitOf(st) === unitOf(list[0]));
+    return same.reduce((sum, st) => sum + Number.parseFloat(st.state), 0) / same.length;
+  };
+  const airs = live(room.airs);
+  const found = new Map(Object.keys(HC_AIR).map((kind) => [kind, airs.filter((st) => HC_AIR[kind].classes.includes(st.attributes.device_class))]).filter(([, list]) => list.length));
+  if (found.has("pm25")) found.delete("pm10");
+  if (found.size > 1) found.delete("aqi");
+  const out = [...found].map(([kind, list]) => {
+    const { name, step } = HC_AIR[kind];
+    const value = mean(list);
+    const text = value < 10 ? hcNumber(value, lang, step < 1 || /ppm|mg/.test(unitOf(list[0])) ? 2 : 0) : hcNumber(Math.round(value / step) * step, lang, 0);
+    const level = room.place === "outside" ? "grey" : ["green", "amber", "red"][inventory.levels.get(`${room.id} ${kind}`) || 0];
+    return { level, text: `${name} ${text} ${unitOf(list[0])}`.trim() };
+  });
+  const noises = live(room.noises);
+  if (noises.length) {
+    const text = `${hcNumber(Math.max(...noises.map((st) => Number.parseFloat(st.state))), lang, 0)} dB`;
+    out.push({ level: inventory.levels.get(`${room.id} noise`) ? "amber" : "grey", text });
+  }
+  const lux = live(room.lux);
+  if (lux.length) {
+    // Two figures are enough: the light of the day never stands still
+    const value = mean(lux);
+    const text = `${hcNumber(value < 10 ? value : Number(value.toPrecision(2)), lang, 0)} ${unitOf(lux[0]) || "lx"}`;
+    out.push({ level: "grey", text });
+  }
+  return out;
+};
+
 /** The limits of a room as the Environment card takes them, but where they are its own: too low, low, high, too high. */
 export const hcCardLimits = (hass, inventory, config, room) => {
   const told = hcTold(hass, inventory, room);

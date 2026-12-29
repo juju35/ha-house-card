@@ -27,7 +27,7 @@ const HC_DRAWINGS = {
   outside: ["facade", "garden", "pool", "terrace", "balcony", "veranda"],
 };
 // The tabs of a room and their families, the kinds an entity can be given: under which key, and its texts
-const HC_ROOM_TABS = { openings: HC_TABS.openings, lights: HC_TABS.lights, devices: [...HC_TABS.air, ...HC_TABS.devices] };
+const HC_ROOM_TABS = { openings: HC_TABS.openings, lights: HC_TABS.lights, devices: [...HC_TABS.environment, ...HC_TABS.air, ...HC_TABS.devices] };
 const HC_OPENING_KINDS = { windows: ["window", "window_single", "bay", "french", "french_single", "roof"], doors: ["entry", "inner", "garage", "gate"], covers: HA_COVERINGS };
 const HC_KINDS_OF = {
   openings: { key: "opening", text: "op_", groups: HC_OPENING_KINDS },

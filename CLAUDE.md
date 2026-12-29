@@ -95,7 +95,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   changes nothing known now. `seasons.js` draws over the house, `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
 - The limits of the air and of the comfort: the room's (`rooms.<id>.thresholds`), the card's (`thresholds`), those Smart Comfort publishes for the room
   (`limits` of its sensor), then the card's own.
-- `src/house-card/families.js` sorts what an open room holds and picks the installed mini card of each family: the options each of these cards
+- `src/house-card/families.js` sorts what an open room holds in sections (`HC_TABS`, what each says folded in `hcSays`) and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
 - `src/house-card/editor-rooms.js` is the rooms section of the visual editor, in a shadow root of its own: it writes only what is corrected
   and never touches what was in the config.

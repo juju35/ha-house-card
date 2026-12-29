@@ -54,7 +54,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Replay the day**: a slider goes through the last 24 hours, the lights, the openings, the shutters, the screens and who was home, by day and by night.
 - **A long press on a room** turns its lights on or off without opening it.
 - **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house after a minute, dimmed at night.
-- **A room opens at a tap**, on tabs: openings, lights, air, devices. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
+- **A room opens at a tap**: its alerts, its environment, then its openings, its lights, its heating and air and its devices, a line each which says how they are and unfolds in place. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
 - **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
 - **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
@@ -254,7 +254,7 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
 
-What a room holds is sorted in tabs. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
+Under the alerts comes the environment of the room, on the Environment card of Room Cards when it is installed. The rest is sorted in sections, a line each: *Openings*, *Lights*, *Heating and air*, *Devices*. The line says how it is (*3 lights on*, *Heating to 20°*) and unfolds it in place, several at a time; the only one of a room has no line. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
 | | Card |
 |---|---|
@@ -288,7 +288,7 @@ rooms:
 
 `card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety` or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
-With one of these cards installed (those of Room Cards left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
+With one of these cards installed (those of Room Cards left aside), every room opens on its sections. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
 ### Correct what the card guesses
 
@@ -311,7 +311,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
-| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the tabs, `false` for never. Its options instead of `true` are **YAML only** |
+| `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
 | `cards` | Other cards shown under it. **YAML only** |
 
 **An entity** (`entities.<entity ID>`), `hidden`, or:
