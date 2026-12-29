@@ -17,7 +17,10 @@ const HC_LAMP_ICONS = [
   [/outdoor|post-lamp|coach-lamp|flood/, "outdoor"],
   [/mdi:lamps?(-|$)/, "table"],
 ];
+/** A night light: the Light card has a drawing of its own for it, and tells it by its name. */
+export const HC_NIGHT_LIGHT = /veilleuse|night ?light|nachtlicht|nachtlamp|luz nocturna|luz de noche|quitamiedos|(luce|lucina) notturna|luz (noturna|de presen)|swiatelko nocne|ноћно светло|nocno svetlo|(lumina|lampa) de veghe|natlys|nattl(ampa|ykta|jus)|нощна светлин|ночник|н[иі]чник|ej(jeli|szakai) feny|nocne svetl|nocni svet|nocna luc|nakts ?(lamp|gaism)|φωτακι νυκτ|φως νυκτ|νυχτεριν/;
 const HC_LAMP_NAMES = [
+  [HC_NIGHT_LIGHT, "table"],
   [/guirlande|string light|fairy|lichterkette|ghirland|guirnald|grinalda|slinger|girland|гирлянд|гірлянд|γιρλαντ/, "string"],
   [/ruban|strip|bandeau|leiste|streifen|neon|reglette|striscia|\btira\b|fita|tasma|banda led|pasek|лента|стрічк|ταινια/, "strip"],
   [/\bspots?\b|downlight|strahler|encastr|farett|\bfocos?\b|reflektor|bodovk|спот/, "spot"],

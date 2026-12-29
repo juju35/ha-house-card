@@ -2,7 +2,8 @@
 // What a room holds, sorted in families and in sections, and the card each family is shown with: the mini cards that are
 // installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
 import { HC_APPLIANCES, hcRobotIcon, hcRobotName, hcWetVacuum } from "./appliances.js";
-import { hcList, hcName, hcNumber, hcShortName, hcStateText } from "./helpers.js";
+import { hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
+import { HC_NIGHT_LIGHT } from "./lamp-kinds.js";
 import { HC_DANGERS, hcCardLimits, hcIsTv, hcMeasureLevel, hcMeasures } from "./model.js";
 import { HA_COOLERS } from "../house-art/fans.js";
 import { hcAirOn, hcCools } from "./opening-kinds.js";
@@ -34,7 +35,7 @@ const hcVacuumCard = (c) => (c.id.startsWith("vacuum.") || hcWetVacuum(c.id, c.s
 // What Light calls the lamps the card knows by another name; it guesses the others by itself
 const HC_LAMP_CARD = { ceiling: "ceiling", pendant: "pendant", spot: "spot", floor: "floor", table: "desk", desk: "desk", strip: "strip", string: "garland" };
 // "ceiling" is also what a light that says nothing is taken for: said only when it was chosen
-const hcLampCard = (c) => ({ entity: c.id, name: c.title, ...(HC_LAMP_CARD[c.sort] && (c.fixed || c.sort !== "ceiling") ? { kind: HC_LAMP_CARD[c.sort] } : {}) });
+const hcLampCard = (c) => ({ entity: c.id, name: c.title, ...(HC_LAMP_CARD[c.sort] && (c.fixed || (c.sort !== "ceiling" && !HC_NIGHT_LIGHT.test(hcPlain(`${c.id} ${c.title}`)))) ? { kind: HC_LAMP_CARD[c.sort] } : {}) });
 const hcMeterKind = (c) => (c.sort === "hob" ? "cooktop" : c.sort);
 const hcCoverCard = (c) => ({ entity: c.id, name: c.title, device_class: HC_COVER_CARD[c.sort] });
 /** Does this version of an overview take the list of a room? */

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.1 - 2026-12-29
+
+### Fixes
+- **A night light** (*Veilleuse*, *Nachtlicht*…) stands on a table in its room, no longer on the ceiling, and has its own drawing on the Light overview (1.8.0 or later).
+
 ## 1.11.0 - 2026-12-29
 
 ### Features

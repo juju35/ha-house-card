@@ -563,6 +563,11 @@ live("the overviews go before the mini cards: one for the openings, one for what
   assert.deepEqual(r.chosen[1].at(-1), ["custom:climate-air-overview-card", ["fan.purifier", "fan.stand"], undefined, "living"]);
   assert.ok(r.chosen[1].slice(0, -1).every(([type]) => type === "custom:climate-air-aircon-mini-card"));
 });
+live("a night light is left to the Light card, which draws it; the others are told", { setup: minis("light") + overviews("light"), config: { entities: { "light.living": { name: "Veilleuse" } } } }, async (page) => {
+  const [{ entities }] = await page.evaluate(() => shown("lights"));
+  assert.deepEqual(entities.map((e) => [e.name, e.kind]), [["Veilleuse", undefined], ["Floor Lamp", "floor"], ["LED Strip", "strip"]]);
+});
+
 live("the lights, the shutters, the media players and the robots have their overview too, unless they are asked for one by one", { setup: minis("light", "cover", "media") + overviews("light", "cover", "media") }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = { lights: await shown("lights"), openings: await shown("openings"), devices: await shown("devices") };
