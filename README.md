@@ -35,7 +35,8 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Your openings**: every window, bay, French window, roof window, door, garage door and gate of a room, open or closed, each with its own roller shutter, hinged shutters, venetian blind, shade, curtains or awning, as far down as it is. The card finds out which cover goes with which window.
 - **Alive**: a radiator glows, the blades of a fan turn, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
-- **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise, motion. One at a time, the gravest.
+- **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise. One at a time, the gravest.
+- **Who is there**: a character for each of the 28 kinds of rooms, where there is motion or someone known, who then looks like them.
 - **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
 - **The robots where they are**: a vacuum or a mower goes about in the room it cleans, then rests on its base. A sensor of the robot names the room; when its map has other names than your areas, the visual editor matches them.
 - **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
@@ -215,6 +216,7 @@ thresholds:
 | `entity` | The person |
 | `name` | Another name |
 | `look` | A drawn face in place of the picture: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother` |
+| `character` | Who is drawn in the room they are in: one of the six above (theirs by default, else the one of the room), or `false` for their face alone. **YAML only** |
 | `eta` | A travel time sensor, in minutes: when the person is away, the card says when they are back |
 | `room` | An entity whose state is the name or the ID of the area the person is in |
 
@@ -460,7 +462,7 @@ And with the scene of the room behind each card (`card_style: scene`):
 - **Appliances**: known by the name of their device, at work by the state of their sensor, else by the power they draw (from 10 W, until five minutes under 4 W). A smart plug is one with `as: washer` on its power sensor.
 - **Car**: the device with an odometer and a tracker or a battery; a phone is never one. It is drawn in the first garage. **Bins**: Waste Collection Schedule, else a calendar or a date sensor named like one, shown the day before and the day itself.
 - **Views**: a view reads the sensors of its project; the security, which has none, is told from the openings, locks, detectors and cameras of your rooms, and the family from the inventory of Family Panel, its calendars and its vote; the flow of Energy Hub and the hourly means of the temperatures are asked for only while their view is open. What a room draws counts one sensor a device, without what makes, stores or meters the energy of the home.
-- **Motion**: not shown in a room where someone known is.
+- **Who is there**: someone is drawn in a room where a sensor sees motion, or where someone known is, doing what is done there: a cook in the kitchen, a gardener in the garden, a child with a teddy bear in their room… Someone known looks like their `look` or their `character`. What is wrong in the room is drawn in their place.
 - **Shutters button**: the covers with the class `shutter`, `blind`, `shade` or `curtain`, or without a class but named like one, never what is called a door or a gate. A garage door shown as a shutter takes `opening: garage`.
 - **Attic**: under the open roof of the juju35 house, on the top floor of the others. A basement is dug under the houses that have one: under a modern house, an apartment or a mobile home, it is the lowest level.
 - **Drawings**: each room is one picture, kept by what it shows, so a state seen before is not drawn again.

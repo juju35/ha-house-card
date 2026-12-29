@@ -110,10 +110,15 @@ test("the comfort: its limits, in the unit of the sensor, held around them, for 
   assert.deepEqual([28, 27.8, 28.1, 27.6, 27.4, 27.9].map(held), ["hot", "hot", "hot", "hot", null, null]);
 });
 
-test("motion shows, unless someone known is there", () => {
+test("someone is drawn where there is motion, or where someone known is, as they look", () => {
   const people = { people: [{ entity: "person.alex", room: "sensor.alex_room" }] };
   assert.equal(room(read(makeHass({ quiet: true })), "living").fx.kind, "motion");
-  assert.equal(room(read(makeHass({ quiet: true }), people), "living").fx, null);
+  const living = (more) => room(read(makeHass({ quiet: true }), { people: [{ ...people.people[0], ...more }] }), "living").fx;
+  const aside = { aside: true };
+  assert.deepEqual(living(), { kind: "motion", ...aside }, "beside the robot on its base");
+  assert.deepEqual(living({ look: "man" }), { kind: "motion", look: "man", ...aside });
+  assert.deepEqual(living({ look: "man", character: "grandfather" }), { kind: "motion", look: "grandfather", ...aside });
+  assert.equal(living({ character: false }), null, "their face alone");
 });
 
 test("the electrical panel is no door", () => {

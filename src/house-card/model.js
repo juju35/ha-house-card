@@ -425,7 +425,7 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     // On the way: the minutes of a travel time sensor
     const minutes = home || !own.eta ? Number.NaN : Number.parseFloat(hass.states[own.eta]?.state);
     const eta = Number.isFinite(minutes) ? t("back_in", { t: hcDuration(minutes * 60000, lang) }) : null;
-    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? eta ?? hcStateText(hass, st), eta: !!eta, level: home ? "green" : eta ? "blue" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
+    return { id, name: own.name || hcName(st, id), look: own.look || null, character: own.character ?? own.look ?? null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? eta ?? hcStateText(hass, st), eta: !!eta, level: home ? "green" : eta ? "blue" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
   });
 
   // The robots, each in the room it is in
@@ -574,7 +574,11 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
       }
       if (locks.some(([, st]) => ["unlocked", "open", "opening", "unlocking"].includes(st.state))) draw("lock");
     }
-    if (live(room.motion).some(([, st]) => st.state === "on") && !people.some((p) => p.room === room.id)) draw("motion");
+    // Someone known, as they look, else whoever moves there. A robot on its base takes the corner
+    const known = people.find((p) => p.room === room.id && p.character !== false);
+    if (known || (live(room.motion).some(([, st]) => st.state === "on") && !people.some((p) => p.room === room.id))) {
+      draw("motion", { ...(known?.character && { look: known.character }), ...(about.get(room.id)?.some((r) => r.how === "base") && { aside: true }) });
+    }
     return {
       id: room.id, name: room.name, type: room.type, place: room.place, level: room.level, car: room.car,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,
