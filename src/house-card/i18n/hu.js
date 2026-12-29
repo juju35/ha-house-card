@@ -188,6 +188,7 @@ export default {
   fam_media: "Képernyők és hangszórók",
   fam_robots: "Robotok",
   fam_appliances: "Háztartási gépek",
+  fam_plugs: "Konnektorok",
   op_roof: "Tetőablak",
   op_venetian: "Reluxa",
   fan_ceiling: "Mennyezeti ventilátor",

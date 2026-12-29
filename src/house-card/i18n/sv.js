@@ -188,6 +188,7 @@ export default {
   fam_media: "Skärmar och högtalare",
   fam_robots: "Robotar",
   fam_appliances: "Hushållsapparater",
+  fam_plugs: "Eluttag",
   op_roof: "Takfönster",
   op_venetian: "Persienn",
   fan_ceiling: "Takfläkt",

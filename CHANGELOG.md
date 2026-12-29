@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 - 2026-12-29
+
+### Features
+
+- **The smart plugs in an open room**: in *Devices*, with the Power Device Overview, one card with the appliances that measure their power, else on lines with their button. Those Home Assistant knows as outlets come by themselves, but the plug of an appliance already shown; another switch is added in the visual editor (`as: plug`). Those in no area are listed there too, to give them a room.
+
 ## 1.9.0 - 2026-12-29
 
 ### Features

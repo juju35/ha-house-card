@@ -188,6 +188,7 @@ export default {
   fam_media: "Екрани и звучници",
   fam_robots: "Роботи",
   fam_appliances: "Кућни апарати",
+  fam_plugs: "Утичнице",
   op_roof: "Кровни прозор",
   op_venetian: "Венецијанер",
   fan_ceiling: "Плафонски вентилатор",

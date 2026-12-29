@@ -188,6 +188,7 @@ export default {
   fam_media: "Ekrany i głośniki",
   fam_robots: "Roboty",
   fam_appliances: "Sprzęt AGD",
+  fam_plugs: "Gniazdka",
   op_roof: "Okno dachowe",
   op_venetian: "Żaluzja",
   fan_ceiling: "Wentylator sufitowy",

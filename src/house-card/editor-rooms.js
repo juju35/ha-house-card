@@ -356,7 +356,7 @@ export class HouseRoomsEditor extends HTMLElement {
     const with1 = this._entity(entity, { room: this._room, hidden: undefined });
     const room = this._all({ ...this._config, entities: with1 }).rooms.find((r) => r.id === this._room);
     const found = HC_ROOM_TABS[this._tab].some((family) => hcFamily(this._hass, this._inventory, room, family).some((c) => c.id === entity));
-    this._send({ entities: found ? with1 : this._entity(entity, { room: this._room, hidden: undefined, ...HC_ADDED[this._tab] }) });
+    this._send({ entities: found ? with1 : this._entity(entity, { room: this._room, hidden: undefined, ...(this._tab === "devices" && entity.startsWith("switch.") ? { as: "plug" } : HC_ADDED[this._tab]) }) });
   }
 
   _rooms(id, more) {

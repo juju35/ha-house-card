@@ -188,6 +188,7 @@ export default {
   fam_media: "Ekrāni un skaļruņi",
   fam_robots: "Roboti",
   fam_appliances: "Sadzīves tehnika",
+  fam_plugs: "Kontaktligzdas",
   op_roof: "Jumta logs",
   op_venetian: "Žalūzija",
   fan_ceiling: "Griestu ventilators",

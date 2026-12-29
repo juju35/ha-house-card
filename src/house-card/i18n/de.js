@@ -188,6 +188,7 @@ export default {
   fam_media: "Bildschirme und Lautsprecher",
   fam_robots: "Roboter",
   fam_appliances: "Haushaltsgeräte",
+  fam_plugs: "Steckdosen",
   op_roof: "Dachfenster",
   op_venetian: "Jalousie",
   fan_ceiling: "Deckenventilator",

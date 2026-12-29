@@ -10,8 +10,8 @@ import { HC_ROOM_TYPES } from "./room-types.js";
 
 export const HC_STYLES_OF = ["none", "neutral", "scene"];
 // The tabs, and the families in each, with their roles in the inventory
-export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances"] };
-const HC_ROLES_OF = { openings: ["openings", "doors", "panels"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"] };
+export const HC_TABS = { openings: ["openings", "covers", "locks"], lights: ["lights"], air: ["heating", "air"], devices: ["media", "robots", "appliances", "plugs"] };
+const HC_ROLES_OF = { openings: ["openings", "doors", "panels"], covers: ["shades", "awnings"], locks: ["locks"], lights: ["lights"], heating: ["climates"], air: ["fans", "humids"], media: ["players"], robots: ["robots"], plugs: ["plugs"] };
 export const HC_FAMILIES = Object.values(HC_TABS).flat();
 /** The families whose entities can share one card. */
 export const HC_GROUPED = ["lights", "covers"];
@@ -57,6 +57,9 @@ const HC_CLIMATE_OVER = {
     group_by: "none",
   }),
 };
+
+// The appliances on a plug that measures, and the plugs themselves: one card for both
+const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, ...(c.sort ? { kind: hcMeterKind(c) } : {}) }), { needs: (c) => !c.sort || hcMetered(c), scenes: false });
 
 // The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
 // room it is told; `all`: one card for all of them; `needs`: the devices it knows; `when`: what it is made for;
@@ -108,9 +111,14 @@ const HC_MINIS = {
   ],
   appliances: [
     hcOverview("smart-appliance", "Smart Appliance", undefined, { needs: hcGearCard }),
-    hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, kind: hcMeterKind(c) }), { needs: hcMetered, scenes: false }),
+    HC_PLUG_OVER,
     { card: "smart-appliance", name: "Smart Appliance", plain: true, scenes: true, needs: hcGearCard, config: (c) => ({ device_id: c.device.id, name: c.title }) },
     { card: "power-device", name: "Power Device", plain: true, needs: hcMetered, config: (c) => ({ entity: c.id, title: c.title, kind: hcMeterKind(c) }) },
+  ],
+  // What is on a plug, the card tells it by its name
+  plugs: [
+    HC_PLUG_OVER,
+    { card: "power-device", name: "Power Device", plain: true, config: (c) => ({ entity: c.id, title: c.title }) },
   ],
 };
 /** The cards a family can be shown with, the overviews first. */
@@ -182,6 +190,8 @@ export const hcLook = (family, { sort, id, st, on }) => {
       return [sort === "tv" ? "mdi:television" : "mdi:speaker", "violet"];
     case "robots":
       return [hcRobotIcon(id), "cyan"];
+    case "plugs":
+      return ["mdi:power-plug", on ? "green" : "grey"];
     default:
       return [(HC_APPLIANCES[sort]?.icon || "mdi:power-plug").replace("-alert", ""), "cyan"];
   }
