@@ -59,8 +59,15 @@ const HC_CLIMATE_OVER = {
   }),
 };
 
+// What is on a plug, corrected: a kind of the Power Device card, with its model after a slash (`fridge/wine`)
+const hcPlugged = ({ plug }) => {
+  const [kind, model] = typeof plug === "string" ? plug.split("/") : [];
+  return kind ? { kind, ...(model && { model }) } : {};
+};
+/** The pictures the installed Power Device card has for a plug, or null: `value` is what `entities.<id>.plug` takes. */
+export const hcPlugPictures = (language, night) => customElements.get("power-device-overview-card")?.pictures?.({ language, night }).map(({ kind, model, label, art }) => ({ value: model ? `${kind}/${model}` : kind, label, art })) || null;
 // The appliances on a plug that measures, and the plugs themselves: one card for both
-const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, ...(c.sort ? { kind: hcMeterKind(c) } : {}) }), { needs: (c) => !c.sort || hcMetered(c), scenes: false, titled: "plugs" });
+const HC_PLUG_OVER = hcOverview("power-device", "Power Device", (c) => ({ entity: c.id, name: c.title, ...(c.sort && { kind: hcMeterKind(c) }), ...hcPlugged(c) }), { needs: (c) => !c.sort || hcMetered(c), scenes: false, titled: "plugs" });
 
 // The mini cards of a family, the first that suits is taken. `plain`: it can go without its picture; `scenes`: it draws the
 // room it is told; `all`: one card for all of them; `needs`: the devices it knows; `when`: what it is made for;
@@ -121,7 +128,7 @@ const HC_MINIS = {
   // What is on a plug, the card tells it by its name
   plugs: [
     HC_PLUG_OVER,
-    { card: "power-device", name: "Power Device", plain: true, config: (c) => ({ entity: c.id, title: c.title }) },
+    { card: "power-device", name: "Power Device", plain: true, config: (c) => ({ entity: c.id, title: c.title, ...hcPlugged(c) }) },
   ],
   // The whole card is the overview of a room: it finds the battery and the test button of each detector, and its name
   safety: [
@@ -184,7 +191,7 @@ const hcHeld = (hass, inventory, room, family) => {
   const about = (id, more = {}) => {
     const st = hass.states[id];
     const device = devices[entities[id]?.device_id];
-    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, order: inventory.fixes.get(id)?.order, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
+    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, plug: inventory.fixes.get(id)?.plug, order: inventory.fixes.get(id)?.order, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
   const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;

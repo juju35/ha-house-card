@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0 - 2026-12-29
+
+### Features
+- **The picture of a smart plug can be chosen**: in the visual editor, under its name in the **Devices** of its room, among all the appliances of Power Device Card and their models (1.18.0 or later). In YAML: `entities.<entity ID>.plug`.
+
 ## 1.11.1 - 2026-12-29
 
 ### Fixes

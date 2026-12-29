@@ -328,6 +328,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
+| `plug` | What is on a smart plug, as [Power Device Card](https://github.com/juju35/ha-power-device-card) names (`kind`) it: `tv`, `network_switch`, `coffee`…, with its model after a slash (`fridge/wine`). In the visual editor, among its pictures (1.18 or later); without it, found from the name |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
 | `name` | Another name |
 

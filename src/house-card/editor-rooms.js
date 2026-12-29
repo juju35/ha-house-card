@@ -7,7 +7,7 @@ import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
 import { HC_EDITOR_STYLES } from "./editor-styles.js";
-import { HC_GROUPED, HC_OPEN_FIRST, HC_SECTION_ICONS, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcOpenSections, hcSameSections, hcSectionName, hcSectionOrder } from "./families.js";
+import { HC_GROUPED, HC_OPEN_FIRST, HC_SECTION_ICONS, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcOpenSections, hcPlugPictures, hcSameSections, hcSectionName, hcSectionOrder } from "./families.js";
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
@@ -269,12 +269,14 @@ export class HouseRoomsEditor extends HTMLElement {
     const many = families.filter(([, list]) => list.length).length > 1;
     const parts = families.filter(([, list]) => list.length).map(([family, list]) => {
       const kinds = HC_KINDS_OF[family];
+      const plugs = family === "plugs" ? this._plugPictures() : null;
       const rows = list.map((c, i) => {
         const fix = hcFixOf(this._config, c.id);
         const [icon] = hcLook(family, c);
         const text = kinds ? (c.sort == null ? this._t("fan_none") : this._t(`${kinds.text}${c.sort}`)) : "";
-        const change = kinds ? `<button class="link" data-do="kind" data-entity="${hcEsc(c.id)}" data-family="${family}" aria-haspopup="dialog">${hcEsc(text)} · ${hcEsc(this._t("ed_change"))}</button>` : "";
-        const fixed = kinds && fix[kinds.key] !== undefined ? '<i class="dot"></i>' : "";
+        const plug = family === "plugs" && plugs && (plugs.find((p) => p.value === fix.plug)?.label || this._t("solar_auto"));
+        const change = plug ? `<button class="link" data-do="plug" data-entity="${hcEsc(c.id)}" aria-haspopup="dialog">${hcEsc(plug)} · ${hcEsc(this._t("ed_change"))}</button>` : kinds ? `<button class="link" data-do="kind" data-entity="${hcEsc(c.id)}" data-family="${family}" aria-haspopup="dialog">${hcEsc(text)} · ${hcEsc(this._t("ed_change"))}</button>` : "";
+        const fixed = (kinds && fix[kinds.key] !== undefined) || (plug && fix.plug !== undefined) ? '<i class="dot"></i>' : "";
         // Those two have an order of their own in their cards
         const grip = list.length > 1 && family !== "measures" && family !== "safety" ? this._grip(c.title) : "";
         return `<div class="entity${fix.hidden ? " out" : ""}" data-drag="${family}" data-id="${hcEsc(c.id)}">${grip}<span class="ball">${hcIco(icon)}</span><div class="words"><b>${hcEsc(c.title)}</b>${change}${fixed}${family === "covers" ? this._windowOf(room, c.id) : ""}</div><span class="state">${hcEsc(fix.hidden ? this._t("ed_hidden") : c.state)}</span><button class="tool" data-do="${fix.hidden ? "unveil" : "veil"}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(fix.hidden ? "ed_show" : "ed_leave_out", { name: c.title }))}">${hcIco(fix.hidden ? "mdi:eye-outline" : "mdi:eye-off-outline")}</button></div>`;
@@ -367,6 +369,8 @@ export class HouseRoomsEditor extends HTMLElement {
         return this._drawings(id, el);
       case "kind":
         return this._kinds(entity, family, el);
+      case "plug":
+        return this._plugs(entity, el);
       case "window":
         return this._windows(entity, el);
       case "card":
@@ -543,6 +547,25 @@ export class HouseRoomsEditor extends HTMLElement {
       any ||= !family.hidden;
     }
     this._window.querySelector(".nothing").hidden = any;
+  }
+
+  // The drawings of the Power Device card, which draws the plugs of a room: none without it, or before its version 1.18
+  _plugPictures() {
+    const language = this._hass.locale?.language || this._hass.language;
+    const night = !!this._hass.themes?.darkMode;
+    const key = `${language}${night}`;
+    if (this._pluggedAt !== key || !this._plugged) {
+      this._pluggedAt = key;
+      this._plugged = hcPlugPictures(language, night);
+    }
+    return this._plugged;
+  }
+
+  _plugs(entity, el) {
+    const c = this._inventory.rooms.flatMap((room) => hcFamily(this._hass, this._inventory, room, "plugs")).find((x) => x.id === entity);
+    const tile = ({ value, label, art }) => `<button class="tile" data-do="choose" data-value="${hcEsc(value)}"><span class="art">${art}</span><span>${hcEsc(label)}</span></button>`;
+    const body = `<input class="search" type="search" placeholder="${hcEsc(this._t("ed_search"))}" aria-label="${hcEsc(this._t("ed_search"))}"><div class="body">${this._auto("")}<div class="family"><h3 hidden></h3><div class="tiles pictures">${this._plugPictures().map(tile).join("")}</div></div><p class="nothing" hidden>${hcEsc(this._t("ed_none"))}</p></div>`;
+    this._ask(el, this._t("ed_pick", { name: c.title }), body, { picked: hcFixOf(this._config, entity).plug || "", apply: (plug) => this._send({ entities: this._entity(entity, { plug }) }) });
   }
 
   // The kind of an opening, of a lamp, of a fan, of an appliance

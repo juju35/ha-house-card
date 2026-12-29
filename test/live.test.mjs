@@ -1497,6 +1497,41 @@ live("the smart plugs: with the appliances that measure, but the plug of one of 
   assert.equal(r.shed, false, "a place with a plug alone is no room");
 });
 
+const PICTURES = `customElements.get("power-device-overview-card").pictures = ({ language, night }) => [["tv"], ["fridge"], ["fridge", "wine"]].map(([kind, model]) => ({ kind, model, label: (model || kind) + " " + language, art: "<svg></svg>" }));`;
+live("the picture of a plug is chosen in the editor, among those of its card", { setup: EDITOR + minis() + overviews("power-device") + PICTURES }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const plug = { entity_id: "switch.tv_plug", state: "on", attributes: { friendly_name: "Box", device_class: "outlet" } };
+    card().hass = { ...h, states: { ...h.states, "switch.tv_plug": plug }, entities: { ...h.entities, "switch.tv_plug": { entity_id: "switch.tv_plug", area_id: "living" } } };
+    await frame();
+    edit({});
+    at('[data-do="room"][data-room="living"]').click();
+    at('[data-tab="devices"]').click();
+    const text = () => at('[data-do="plug"]').textContent;
+    const out = { before: text() };
+    at('[data-do="plug"]').click();
+    out.tiles = all("dialog .tile").map((b) => [b.dataset.value, b.textContent, !!b.querySelector("svg")]);
+    const search = at("dialog .search");
+    search.value = "wine";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    out.found = all("dialog .tile").filter((b) => !b.hidden).length;
+    at('dialog [data-value="fridge/wine"]').click();
+    at('[data-do="apply"]').click();
+    out.after = text();
+    out.config = last().entities;
+    card().setConfig(last());
+    await frame();
+    out.entity = (await shown("devices")).find((c) => c.type.includes("power-device")).entities.find((e) => e.entity === "switch.tv_plug");
+    return out;
+  });
+  assert.match(r.before, / · /);
+  assert.deepEqual(r.tiles, [["tv", "tv en", true], ["fridge", "fridge en", true], ["fridge/wine", "wine en", true]]);
+  assert.equal(r.found, 1);
+  assert.match(r.after, /^wine en · /);
+  assert.deepEqual(r.config, { "switch.tv_plug": { plug: "fridge/wine" } });
+  assert.deepEqual(r.entity, { entity: "switch.tv_plug", name: "Box", kind: "fridge", model: "wine" });
+});
+
 live("a plug without any card: a line with its button", { setup: minis() }, async (page) => {
   const r = await page.evaluate(async () => {
     const h = card().hass;
