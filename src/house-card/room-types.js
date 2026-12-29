@@ -4,9 +4,12 @@ import { HA_KINDS } from "../house-art/rooms.js";
 
 export const HC_ROOM_TYPES = Object.keys(HA_KINDS);
 // The kind of a room from the name of its area (any language the card speaks), else from its icon.
+const HC_KITCHEN = String.raw`cuisine|kitchen|k[üu]che|cocina|cucina|cozinha|keuken|kuchni|k[øo]kken|\bk[öo]k(\s|$)|buc[ăa]t[ăa]r|konyh|kuchy[nň]|kuhinj|virtuv|кухн|кухињ|κουζ[ίι]ν`;
+const HC_LIVING = String.raw`salon|s[ée]jour|living|wohnzimmer|soggiorno|woonkamer|\bsala\b(?! (de jantar|da pranzo))|\bestar\b|dnevn|\bstue|vardagsrum|дневн|гостин|вітал|(^|\s)хол(\s|$)|nappali|ob[ýy]va|viesist|σαλ[όο]ν`;
 const HC_ROOM_NAMES = [
   [/\bl[oó]gg?i[ae]\b|loggja|lod[žz]|\blo[žđ]a\b|лод[жђ]|лођ|λ[οό]τζ/i, "balcony"],
-  [/pi[èe]ce (de vie|[àa] vivre)|open.?(plan|space)|great ?room|wohnk[üu]che|cuisine (ouverte|am[ée]ricaine)|(salon|s[ée]jour|living)\b.*(cuisine|kitchen|k[üu]che|cocina|cucina)|(cuisine|kitchen|k[üu]che|cocina|cucina)\b.*(salon|s[ée]jour|living|wohnzimmer|soggiorno)/i, "open_plan"],
+  // A kitchen and a living room under one name, whichever comes first, or a word that says both
+  [new RegExp(`pi[èe]ce (de vie|[àa] vivre)|open.?(plan|space)|great ?room|wohnk[üu]che|woonkeuken|k[øo]kkenalrum|open keuken|cuisine (ouverte|am[ée]ricaine)|cocina (abierta|americana)|(${HC_KITCHEN}).*(${HC_LIVING})|(${HC_LIVING}).*(${HC_KITCHEN})`, "i"), "open_plan"],
   [/nursery|\bbaby|b[ée]b[ée]|neonat|cameretta/i, "baby"],
   [/enfant|kids?\b|child|playroom|jeux|kinder/i, "kids"],
   [/salle (de |d.)?(bains?|eau)|bath|douche|shower|bad\b|badezimmer|ba[ñn]o/i, "bathroom"],

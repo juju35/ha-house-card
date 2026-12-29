@@ -1608,6 +1608,53 @@ live("the Environment card of Room Cards has the measures of a room, with its li
   assert.equal(r.bedroom.length, r.has ? 1 : 0);
 });
 
+live("a row held stays under the finger while a state changes, and lands where it is dropped", { setup: EDITOR, hass: makeHass({ lit: ["living"] }), width: 480, height: 1600 }, async (page) => {
+  const [from, to] = await page.evaluate(() => {
+    window.ed = edit({});
+    document.querySelector("#root").style.display = "none";
+    at('[data-do="room"][data-room="living"]').click();
+    at('[data-tab="lights"]').click();
+    window.rows = () => all('[data-drag="lights"]').map((el) => el.dataset.id);
+    const [a, b] = all('[data-drag="lights"] .grip').map((el) => el.getBoundingClientRect());
+    return [[a.x + 5, a.y + a.height / 2], [b.x + 5, b.y + b.height / 2 + 14]];
+  });
+  const before = await page.evaluate(() => rows());
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to, { steps: 5 });
+  const held = await page.evaluate(() => {
+    const h = card().hass;
+    ed.hass = { ...h, themes: {}, states: { ...h.states, "light.living": { ...h.states["light.living"], state: "off" } } };
+    return { rows: rows(), drag: !!at(".drag") };
+  });
+  const [a, b, ...rest] = before;
+  assert.deepEqual(held, { rows: [b, a, ...rest], drag: true });
+  await page.mouse.up();
+  const after = await page.evaluate(() => ({ rows: rows(), order: last().entities, state: at('[data-id="light.living"] .state').textContent }));
+  assert.deepEqual(after.rows, [b, a, ...rest]);
+  assert.equal(after.order[b].order, 1);
+  assert.match(after.state, /off/i, "what changed meanwhile is shown once dropped");
+});
+
+live("the lights all off are said off, never as an order to turn them off; the light of the day redraws nothing over its card", { hass: makeHass(), setup: minis("cover") + SENSES }, async (page) => {
+  const r = await page.evaluate(async () => {
+    customElements.define("room-environment-card", class extends HTMLElement { setConfig(c) { this.config = c; } });
+    senses();
+    await shown("lights", "living");
+    const off = $('.sect[data-id="lights"] .state').textContent;
+    $(".back").click();
+    await frame();
+    $('.room[data-id="kids"]').click();
+    await frame();
+    let draws = 0;
+    const draw = card()._draw;
+    card()._draw = function (...a) { draws++; return draw.apply(this, a); };
+    for (let i = 0; i < 20; i++) set({ "sensor.k_lux": { state: String(100 + i * 100) } });
+    return { off, draws, card: !!$(".cards room-environment-card") };
+  });
+  assert.deepEqual(r, { off: "Lights are off", draws: 0, card: true });
+});
+
 live("the sections unfolded from the start: for the house, for a room, none at all; the editor writes what differs", { setup: minis("light", "cover", "opening", "media") + SENSES + EDITOR + 'customElements.define("room-environment-card", class extends HTMLElement { setConfig(c) { this.config = c; } });' }, async (page) => {
   const r = await page.evaluate(async () => {
     const open = () => [...card().shadowRoot.querySelectorAll('.sect[aria-expanded="true"]')].map((el) => el.dataset.id);

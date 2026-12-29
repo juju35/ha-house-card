@@ -75,7 +75,14 @@ export class HouseRoomsEditor extends HTMLElement {
       this._send({ rooms: this._rooms(this._room, { cards: cards.length ? cards : undefined }) });
     });
     this._redraw = () => this._render();
-    root.addEventListener("pointerdown", (ev) => hcDragRow(ev, (ids, kind) => this._moved(ids, kind)));
+    root.addEventListener("pointerdown", (ev) => {
+      if (this._dragging) return;
+      const over = () => {
+        this._dragging = false;
+        if (this._waiting) this._render();
+      };
+      this._dragging = hcDragRow(ev, (ids, kind) => this._moved(ids, kind), over);
+    });
     // With the arrow keys as well, on the handle
     root.addEventListener("keydown", (ev) => {
       const by = { ArrowUp: -1, ArrowDown: 1 }[ev.key];
@@ -157,6 +164,9 @@ export class HouseRoomsEditor extends HTMLElement {
 
   _render() {
     this._inventory ||= this._all();
+    // A state that changes would put the row held back in its place, under the finger
+    this._waiting = !!this._dragging;
+    if (this._waiting) return;
     if (!this._inventory.rooms.some((r) => r.id === this._room && !this._isOut(r.id))) this._room = null;
     const night = !!this._hass.themes?.darkMode;
     const fixed = Object.values(hcObject(this._config.rooms)).some((r) => r && ["type", "place", "order"].some((k) => r[k] !== undefined));

@@ -276,9 +276,9 @@ const hcSays = {
     const level = (openings.length && open) || loose ? "amber" : odd ? "grey" : open ? "blue" : "green";
     return hcSum(level, [open ? t("open_n", { n: open }) : odd ? odd.state : about.length ? t("all_closed") : "", (loose || (!about.length && locks[0]))?.state]);
   },
-  lights: ({ lights }, { tn }) => {
+  lights: ({ lights }, { t, tn }) => {
     const lit = lights.filter((c) => c.on).length;
-    return hcSum(lit ? "amber" : "grey", [lit ? tn("lights_on", lit) : tn("lights_off", lights.length)]);
+    return hcSum(lit ? "amber" : "grey", [lit ? tn("lights_on", lit) : t("lights_none")]);
   },
   air: ({ heating = [], air = [] }, { t, lang }) => {
     const warm = heating.find((c) => c.st.attributes.hvac_action === "heating");
@@ -304,6 +304,8 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, opened,
   const room = inventory.rooms.find((r) => r.id === roomId);
   const language = config.language ? { language: config.language } : {};
   const sections = [];
+  // The Environment card needs no line over it, unless it is to be folded: what it would say is not even read
+  const shown = (hcOpenSections(config, roomId) ?? HC_OPEN_FIRST).includes("environment");
   for (const [id, families] of Object.entries(HC_TABS)) {
     const cards = [];
     // The overviews of the tab, by card and by style: the air conditioners and the fans share theirs
@@ -357,16 +359,14 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, opened,
     }
     for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...language };
     if (!Object.keys(held).length) continue;
-    const says = hcSays[id](held, { t, tn, lang, running, measures: id === "environment" ? hcMeasures(hass, inventory, roomId, lang) : null });
-    sections.push({ id, icon: HC_SECTION_ICONS[id], title: t(hcSectionName(id)), ...says, cards, lines, missing: [...missing].filter(Boolean) });
+    const bare = id === "environment" && shown && cards.length > 0;
+    const says = bare ? {} : hcSays[id](held, { t, tn, lang, running, measures: id === "environment" ? hcMeasures(hass, inventory, roomId, lang) : null });
+    sections.push({ id, icon: HC_SECTION_ICONS[id], title: t(hcSectionName(id)), ...says, bare, cards, lines, missing: [...missing].filter(Boolean) });
   }
   const rich = sections.length > 0 && Object.values(HC_MINIS).flat().some((m) => !m.card.startsWith("room-") && hcInstalled(m.card));
-  // The Environment card needs no line over it, unless it is to be folded; the only other section has nothing to fold. A folded
-  // one makes no card
-  const shown = (hcOpenSections(config, roomId) ?? HC_OPEN_FIRST).includes("environment");
-  const bare = (x) => x.id === "environment" && shown && x.cards.length > 0;
-  const alone = sections.filter((x) => !bare(x)).length < 2;
-  const own = sections.map((x) => ({ ...x, bare: bare(x) || alone })).map((x) => (x.bare || opened.has(x.id) ? { ...x, open: true } : { ...x, open: false, cards: [], lines: [], missing: [] }));
+  // The only section with a line has nothing to fold. A folded one makes no card
+  const alone = sections.filter((x) => !x.bare).length < 2;
+  const own = sections.map((x) => ({ ...x, bare: x.bare || alone })).map((x) => (x.bare || opened.has(x.id) ? { ...x, open: true } : { ...x, open: false, cards: [], lines: [], missing: [] }));
   const order = hcSectionOrder(config, roomId);
   return { rich, sections: own.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) };
 };

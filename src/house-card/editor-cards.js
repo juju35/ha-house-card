@@ -3,6 +3,7 @@
 // deleted. It is only fetched once unfolded. Without it, the cards of the config are counted and kept.
 import { HC_EDITOR_STYLES } from "./editor-styles.js";
 import { hcEsc } from "./helpers.js";
+import { hcFill } from "./redraw.js";
 
 /** The editor of Home Assistant for several cards, or null when it cannot be had. */
 const hcStackEditor = async () => {
@@ -60,8 +61,8 @@ export class HouseCardsEditor extends HTMLElement {
   _words(failed = this._failed) {
     this._failed = failed;
     const n = this._cards.length;
-    this._box.querySelector("summary span").innerHTML = `${hcEsc(this._t("ed_other_cards"))}${n ? ` <i>${n}</i>` : ""}`;
-    this._box.querySelector("p").textContent = failed ? this._t("ed_yaml_cards", { n }) : this._t("ed_other_cards_help");
+    hcFill(this._box.querySelector("summary span"), `${hcEsc(this._t("ed_other_cards"))}${n ? ` <i>${n}</i>` : ""}`);
+    hcFill(this._box.querySelector("p"), hcEsc(failed ? this._t("ed_yaml_cards", { n }) : this._t("ed_other_cards_help")));
   }
 
   _drop() {

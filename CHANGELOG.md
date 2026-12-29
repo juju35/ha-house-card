@@ -20,6 +20,7 @@
 - **A room named *Séjour*** has the drawing with a sofa and a dining table, as in the other projects, and this drawing is called *Séjour* in French, no longer *Petit salon*.
 - **The smart plugs of HomeKit**, and those Home Assistant gives no class but that are named as a plug, are in their room too. The outlets of a power strip have their own name, without the *outlet* of their device.
 - **The card of the plugs** is titled *Smart plugs*, even when it starts with an appliance.
+- **A row dragged in the visual editor** stays under the finger when a state changes meanwhile: the gesture was given up without a word.
 - A name loses the dash that stood before the name of its room: *Apple TV*, not *Apple TV -*.
 
 ## 1.10.0 - 2026-12-29
