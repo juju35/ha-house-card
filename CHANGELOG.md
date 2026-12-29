@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1 - 2026-12-29
+
+### Fixes
+
+- **The apartment building on a phone**: it loses the floors of its neighbours there too when the whole of it does not fit on the screen. It only did on a wide screen, so the first screen of a phone held sideways showed no room.
+- **A phone held sideways, a small tablet**: from 560 px, the house is the one of a wide screen, with more rooms side by side and fewer floors, the lists under it. It was the one of a phone, twice as large.
+
 ## 1.8.0 - 2026-12-29
 
 ### Features

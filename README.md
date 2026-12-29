@@ -120,7 +120,7 @@ Nothing is required:
 type: custom:house-card
 ```
 
-On a computer, give it room: a **Panel** view, or a section with a wide `column_span`. From 900 px the lists stand beside the house.
+On a computer, give it room: a **Panel** view, or a section with a wide `column_span`. From 900 px the lists stand beside the house; from 560 px (a phone held sideways, a small tablet) they stay under it, with more rooms side by side than on a phone.
 
 A fuller example:
 
