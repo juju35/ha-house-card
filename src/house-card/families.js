@@ -165,7 +165,9 @@ export const hcFamily = (hass, inventory, room, family) => {
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
   const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;
   const sort = (id) => (family === "media" ? { sort: hcIsTv(id, hass.states[id], inventory.fixes.get(id)) ? "tv" : "player" } : sorts ? { sort: sorts.get(id) } : {});
-  return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, sort(id)));
+  // An outlet of a multi-outlet plug is a device of its own, which often has no name but "outlet"
+  const outlet = (id) => (family === "plugs" && !inventory.fixes.get(id)?.name && devices[entities[id]?.device_id]?.parent_device_id && entities[id].name ? { title: hcShortName(entities[id].name, room.name) } : {});
+  return HC_ROLES_OF[family].flatMap((role) => room[role]).filter((id) => hass.states[id]).map((id) => about(id, { ...sort(id), ...outlet(id) }));
 };
 
 const HC_OPENING_ICONS = { window: "mdi:window-closed-variant", window_single: "mdi:window-closed", bay: "mdi:door-sliding", french: "mdi:door-closed", french_single: "mdi:door-closed", roof: "mdi:home-roof", entry: "mdi:door-closed", inner: "mdi:door-closed", garage: "mdi:garage", gate: "mdi:gate", panel: "mdi:fuse" };

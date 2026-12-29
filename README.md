@@ -264,7 +264,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | `media` | [Media Overview](https://github.com/juju35/ha-media-card) (1.14 or later), else Media |
 | `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
-| `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
+| `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, those HomeKit does and those named as a plug, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 

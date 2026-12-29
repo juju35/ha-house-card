@@ -15,6 +15,15 @@ import { HA_WALLS_OF } from "../house-art/walls.js";
 const HC_DOMAINS = new Set(["light", "switch", "cover", "binary_sensor", "sensor", "climate", "media_player", "vacuum", "lawn_mower", "lock", "person", "weather", "fan", "humidifier"]);
 const HC_DRAWN_LAMPS = 8;
 const HC_LIGHT_NAME = /(^|\s)(lumi[eè]re|lampe|lamp|light|veilleuse|guirlande)(\s|$)/i;
+// A smart plug whose integration gives no class: HomeKit says whether it is in use, the others only by its name. What sets a plug is not one
+const HC_PLUG_NAME = /\b(multi)?prises?\b|\bsmart ?plug|\bplug\b|\bsocket\b|\boutlet\b|power ?strip|steckdose|\benchufes?\b|\bregleta\b|\bpres[ae]\b|\bciabatta\b|\btomadas?\b|stopcontact|stekkerdoos|gniazdk|\bpriza\b|\bprize\b|stikkontakt|eluttag|розетк|контакт|konnektor|zasuvk|vticnic|uticnic|утичниц|kontaktligzd|πριζα/;
+const HC_PLUG_SETTING = /\b(lock|led|child|enfant|verrou\w*|kinder\w*|indicator|voyant|reset|overload|protect\w*|update|auto|schedule|timer|rule)\b/;
+const hcIsPlug = (id, st) => {
+  const { device_class: dc, outlet_in_use: used } = st.attributes;
+  if (dc) return dc === "outlet";
+  const words = hcPlain(`${id.slice(7)} ${st.attributes.friendly_name || ""}`);
+  return used !== undefined || (HC_PLUG_NAME.test(words) && !HC_PLUG_SETTING.test(words));
+};
 // The covers the shutters button moves: never a garage door nor a gate, even one without a device class.
 const HC_SHADES = new Set(["shutter", "blind", "shade", "curtain"]);
 // Without a class, what is a door or a gate by its name is not one either ("Garage roller shutter door", "Storeroom").
@@ -57,7 +66,7 @@ const hcRole = (id, st, room) => {
     case "light":
       return Array.isArray(st.attributes.entity_id) || st.attributes.is_hue_group ? "groups" : "lights";
     case "switch":
-      return HC_LIGHT_NAME.test(st.attributes.friendly_name || "") ? "lights" : dc === "outlet" ? "plugs" : null;
+      return HC_LIGHT_NAME.test(st.attributes.friendly_name || "") ? "lights" : hcIsPlug(id, st) ? "plugs" : null;
     case "cover":
       if (HC_DOORS.has(dc)) return "doors";
       if (dc === "awning") return "awnings";

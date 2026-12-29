@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 - 2026-12-29
+
+### Fixes
+
+- **The smart plugs of HomeKit**, and those Home Assistant gives no class but that are named as a plug, are in their room too. The outlets of a power strip have their own name, without the *outlet* of their device.
+
 ## 1.10.0 - 2026-12-29
 
 ### Features

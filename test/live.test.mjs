@@ -1464,3 +1464,24 @@ live("a plug without any card: a line with its button", { setup: minis() }, asyn
   });
   assert.deepEqual(r, [["homeassistant", "toggle", { entity_id: "switch.heater" }]]);
 });
+
+live("the outlets of a HomeKit power strip, by their own names, in the room of the strip; what sets a plug is not one", { setup: minis() + overviews("power-device") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    const add = (id, name, device_id, attributes = {}) => {
+      states[id] = { entity_id: id, state: "on", attributes: { friendly_name: name, ...attributes } };
+      entities[id] = { entity_id: id, device_id, name: name.replace("outlet ", "") };
+    };
+    add("switch.strip_1", "outlet Camera", "o1", { outlet_in_use: true });
+    add("switch.strip_2", "outlet Heater", "o2", { outlet_in_use: false });
+    add("switch.prise_lampadaire", "Prise du bureau", "strip");
+    add("switch.strip_lock", "Power strip Child lock", "strip");
+    add("switch.camera_hdr", "Camera HDR", "strip");
+    card().hass = { ...h, states, entities, devices: { ...h.devices, strip: { id: "strip", name: "Power strip", area_id: "terrace" }, o1: { id: "o1", name: "outlet", parent_device_id: "strip" }, o2: { id: "o2", name: "outlet", parent_device_id: "strip" } } };
+    await frame();
+    return (await shown($(".back") ? "devices" : "", "terrace"), await shown($(`.tab[data-id="devices"]`) ? "devices" : "")).filter((c) => c.type.includes("power")).flatMap((c) => c.entities);
+  });
+  assert.deepEqual(r, [{ entity: "switch.strip_1", name: "Camera" }, { entity: "switch.strip_2", name: "Heater" }, { entity: "switch.prise_lampadaire", name: "Prise du bureau" }]);
+});
