@@ -240,6 +240,16 @@ export const HC_STYLES = `
   .open > ha-icon { flex: none; color: var(--sub); }
   .roomed .cards { padding-bottom: 4px; }
   .cards { display: block; }
+
+  /* Down to the bottom of the screen: what the floors do not take is ground, over the bar of the views */
+  :host(.full) ha-card { min-height: var(--full); box-sizing: border-box; display: flex; flex-direction: column; }
+  :host(.full) .body { flex: 1 0 auto; }
+  :host(.full) ha-card.wide .home { align-self: stretch; display: flex; flex-direction: column; }
+  :host(.full) ha-card.wide .views { margin-top: auto; }
+  /* The column is as high as the house, never higher: what it lists scrolls in it, over the people and the buttons */
+  :host(.full) ha-card.wide .side { height: 0; min-height: 100%; }
+  :host(.full) ha-card.wide .side > :is(.lists, .sheet) { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  :host(.full) ha-card.wide .side > :is(.people, .actions) { flex: none; }
   /* The cards of a room fold on a chevron, and their whole header takes the press */
   .cards > .extra { display: block; padding: 0 12px 8px; --fold-arrows: none; --fold-chevron: block; --fold-position: static; --fold-width: 28px; --fold-height: 40px; --fold-margin: 0 -4px 0 auto;
           --fold-align: center; --fold-area: 0; --fold-radius: 10px; --fold-hover: none; --fold-corner: 0; --fold-wide: 100%; --fold-padding: 6px; --fold-place: start end; --fold-plate: none; }
@@ -247,7 +257,7 @@ export const HC_STYLES = `
 
   /* On a phone, an open room takes the place of the house */
   ha-card.roomed:not(.wide) :is(.home, .people, .actions) { display: none; }
-  ha-card.wide .body { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(340px, 1fr); align-items: start; }
+  ha-card.wide .body { display: grid; grid-template-columns: minmax(0, var(--home, 1.62fr)) minmax(340px, 1fr); align-items: start; }
   /* The people and the buttons at the bottom of the column, beside the house: under it they would be out of the screen */
   ha-card.wide .side { border-left: 1px solid var(--line); align-self: stretch; box-sizing: border-box; display: flex; flex-direction: column; }
   ha-card.wide .side > :is(.lists, .sheet) { min-width: 0; }

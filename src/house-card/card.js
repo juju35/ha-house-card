@@ -23,7 +23,7 @@ import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, tablet: false, season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -36,6 +36,13 @@ const HC_SLIM = 530;
 const HC_HOME = 1.62 / 2.62;
 const HC_BARS = 134;
 const HC_HEAD = 73;
+// How much a floor is lowered at most for the house to stand in the screen: its rooms still look like rooms
+const HC_SINK = -28;
+// Then the house is narrower, down to this share of the card: its rooms are still read
+const HC_LEAST = 0.4;
+const HC_LATE = 1500;
+// The borders of the card
+const HC_EDGES = 2;
 // What must be left over on a phone for a building to have its other floors back: the bars of its browser come and go with a scroll
 const HC_SLACK = 120;
 const HC_MINUTE = 60000;
@@ -170,6 +177,8 @@ export class HouseCard extends HTMLElement {
     this._sizes?.observe(this);
     this._onResize ||= () => this._sized(this.clientWidth);
     globalThis.addEventListener?.("resize", this._onResize);
+    // What hides the bar of Home Assistant does it once the page is there
+    setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
     this._render();
   }
@@ -194,12 +203,13 @@ export class HouseCard extends HTMLElement {
   _sized(width) {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
     if (!width) return;
-    const was = [!!this._wide, !!this._broad, !!this._short].join();
+    const was = [!!this._wide, !!this._broad, !!this._short, this._rise].join();
     this._wide = wide;
     this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
     this._short = this._tooTall(width);
+    this._rise = this._toFill(width);
     // Over the whole screen, the house is as wide as the height of the screen lets it be
-    if (was === [this._wide, this._broad, this._short].join()) return this._drawn && this._kind !== "mini" && this._stretch();
+    if (was === [this._wide, this._broad, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
     requestAnimationFrame(() => this.isConnected && this._render());
   }
@@ -215,6 +225,64 @@ export class HouseCard extends HTMLElement {
     const top = this.getBoundingClientRect().top + (globalThis.scrollY || 0);
     const kept = this._short && !this._wide ? HC_SLACK : 0;
     return tall > innerHeight - kept - (this._spread ? 0 : top > 0 && top < innerHeight / 2 ? top : 56);
+  }
+
+  // Alone in its view (a panel), the card goes down to the bottom of the screen, whatever Home Assistant shows above it: a wall
+  // screen has no empty strip under the house. `full_height` says so anywhere else, or never.
+  get _full() {
+    const { full_height: full } = this._config;
+    if (this._kind === "mini" || this.preview || full === false) return false;
+    if (full === true || this._spread) return true;
+    let node = this;
+    while (node && node.localName !== "hui-panel-view") node = node.assignedSlot || node.parentNode || node.host;
+    return !!node;
+  }
+
+  // The height from the top of the card to the bottom of the screen, once the page is back at its top
+  _below() {
+    return this._spread ? innerHeight : innerHeight - Math.max(0, this.getBoundingClientRect().top + (globalThis.scrollY || 0));
+  }
+
+  // For the house and its bars to be as high as the screen, the lists beside them: the sky over the house takes what is left,
+  // or each floor is a little lower (under 0), then the house narrower.
+  _toFill(width) {
+    const full = this._inventory && this._full ? this._below() : 0;
+    // A card far down a page has no screen to fill
+    const fits = full > innerHeight / 2;
+    if (this.classList.contains("full") !== fits) this.classList.toggle("full", fits);
+    if (fits && this.style.getPropertyValue("--full") !== `${full}px`) this.style.setProperty("--full", `${full}px`);
+    const { plan, yards } = fits && this._wide ? this._plan("wide", this._short) : {};
+    if (!plan) this._narrow("");
+    if (fits && !this._wide) return this._above(full);
+    if (!plan) return 0;
+    const home = width * HC_HOME;
+    const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0);
+    const bars = this._drawn && this._el.views.hidden ? HC_HEAD : HC_BARS;
+    const left = Math.floor(((full - bars - tall) / home) * plan.w);
+    const rise = left >= 0 ? left : Math.max(HC_SINK, Math.floor(left / (plan.levels.length + yards.length)));
+    const low = this._plan("wide", this._short, rise);
+    const most = Math.floor((full - bars - HC_EDGES) / (1 / low.plan.ratio + low.yards.reduce((sum, { w, h }) => sum + h / w, 0)));
+    this._narrow(rise === HC_SINK && most < home ? `${Math.max(Math.round(width * HC_LEAST), most)}px` : "");
+    return rise;
+  }
+
+  _narrow(home) {
+    if (this.style.getPropertyValue("--home") !== home) this.style.setProperty("--home", home);
+  }
+
+  // The lists under the house: the sky takes what they leave. It stays as it is while something is unfolded, a room open or
+  // a view shown: what is pressed would move under the finger.
+  _above(full) {
+    if (!this._drawn || this._laid !== this._mode()) return 0;
+    if (this._open || this._view || this._leaving || this._replay || this._unfoldedLists) return this._rise || 0;
+    const { plan } = this._plan(this._mode(), this._short);
+    const { width } = this._el.scene.getBoundingClientRect();
+    if (!plan || !width) return 0;
+    const [home, side] = [this._el.scene, this._el.people].map((el) => el.parentNode.getBoundingClientRect().height);
+    const kept = home + side - ((this._rise || 0) * width) / plan.w;
+    const rise = Math.max(0, Math.floor(((full - HC_EDGES - kept) * plan.w) / width));
+    // A pixel more or less is a rounding: not worth another drawing
+    return Math.abs(rise - (this._rise || 0)) < 2 ? this._rise || 0 : rise;
   }
 
   // The times gone by ("38 min") move on by themselves, each minute, only while one is shown or about to be.
@@ -277,6 +345,7 @@ export class HouseCard extends HTMLElement {
       this._shown = null;
       this._layouts = {};
       this._short = this._tooTall(this.clientWidth);
+      this._rise = this._toFill(this.clientWidth);
     }
     const t = (key, vars) => this._t(key, vars);
     const { family } = this._inventory.views.found || {};
@@ -304,7 +373,7 @@ export class HouseCard extends HTMLElement {
     const sun = h.states["sun.sun"];
     this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._short, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._short, this._rise, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._still(() => {
@@ -371,6 +440,12 @@ export class HouseCard extends HTMLElement {
     this._mount(room, cards);
     for (const x of (room && m.detail?.blocks) || []) hcFill(this._lineSlots.get(x.id), this._lines(x));
     if (this._hint) hcFill(this._hint, room && m.detail && !m.detail.rich && m.detail.missing.length ? `<div class="hint">${hcEsc(this._t("need_cards", { names: m.detail.missing.join(", ") }))}</div>` : "");
+    this._laid = this._mode();
+    if (this._wide || !this._full) return;
+    const rise = this._toFill(this.clientWidth);
+    if (rise === this._rise) return;
+    this._rise = rise;
+    this._scene(m);
   }
 
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
@@ -411,8 +486,8 @@ export class HouseCard extends HTMLElement {
   }
 
   // ── The house ──
-  _plan(mode, short = false) {
-    return (this._layouts[`${mode}${short ? " short" : ""}`] ||= hcLayout(this._inventory.rooms, mode, this._look, short));
+  _plan(mode, short = false, rise = 0) {
+    return (this._layouts[`${mode}${short ? " short" : ""}${rise ? ` ${rise}` : ""}`] ||= hcLayout(this._inventory.rooms, mode, this._look, short, rise));
   }
 
   _picture(room, pw, ph, outside, low = 0) {
@@ -433,7 +508,7 @@ export class HouseCard extends HTMLElement {
 
   // The house and the rows outside are laid out once per plan, then filled room by room.
   _scene(m) {
-    const { plan, yards } = this._plan(this._mode(), this._short);
+    const { plan, yards } = this._plan(this._mode(), this._short, this._rise);
     const by = new Map(m.rooms.map((r) => [r.id, r]));
     const frame = plan || yards.length ? `${plan ? `<div class="house" style="aspect-ratio:${plan.ratio.toFixed(4)}"></div>` : ""}${yards.map(({ w, h }) => `<div class="yard" style="aspect-ratio:${w}/${h}"></div>`).join("")}` : `<div class="empty">${hcEsc(this._t("no_rooms"))}</div>`;
     if (this._framed !== frame) {
@@ -825,6 +900,8 @@ export class HouseCard extends HTMLElement {
     }
     this._open = id;
     this._render();
+    // The column of a wide card scrolls by itself: what comes is read from its top
+    if (this._drawn) for (const el of [this._el.lists, this._el.sheet]) if (el.scrollTop) el.scrollTop = 0;
   }
 
   _act(act, { entity, room, id }) {

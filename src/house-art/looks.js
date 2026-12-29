@@ -7,7 +7,7 @@ import { HA_SHELL, HA_STYLE, haFir, haLawn, haMountains, haN } from "./look-shel
 import { hrPaint } from "./house-kit.js";
 import { hrSun } from "./rooms-outdoors.js";
 import { haLg, haRad } from "./rooms.js";
-import { haAir, haSkyOf } from "./weather.js";
+import { haAir, haHeavens, haSkyOf } from "./weather.js";
 
 /** The kinds of houses; the first is the one of shell.js, with its loft. */
 export const HA_LOOKS = ["juju35", "country", "modern", "apartment", "chalet", "coastal", "cabin"];
@@ -19,13 +19,13 @@ export const haDug = (look) => !["modern", "apartment", "cabin"].includes(look);
 // A short building: the roof on the flat, the flat on the shops, without the floors of the neighbours
 const HA_SHORT = { top: 62, foot: 104 };
 
-/** Where the levels and the rooms are, in the measures of the drawing. `short`: a building without its other floors. */
-export const haLookPlan = ({ look, floors, x0, x1, rh, short = false }) => {
+/** Where the levels and the rooms are, in the measures of the drawing. `short`: a building without its other floors; `air`: more sky over it. */
+export const haLookPlan = ({ look, floors, x0, x1, rh, short = false, air = 0 }) => {
   const cut = short && look === "apartment";
   const { top, wall, sky, foot } = { ...haLookOf(look), ...(cut && HA_SHORT) };
   const levels = [];
   const boxes = [];
-  let y = top + sky;
+  let y = top + sky + air;
   let ground = 0;
   for (const { under = false, rooms } of floors) {
     const dug = under && haDug(look);
@@ -38,7 +38,7 @@ export const haLookPlan = ({ look, floors, x0, x1, rh, short = false }) => {
     });
     y += h;
   }
-  return { short: cut, top: top + sky, levels, boxes, bottom: y, ground, grass: ground || y + HA_LEVEL_SLAB, height: y + HA_LEVEL_SLAB + (ground ? 22 : foot) };
+  return { short: cut, air, top: top + sky + air, levels, boxes, bottom: y, ground, grass: ground || y + HA_LEVEL_SLAB, height: y + HA_LEVEL_SLAB + (ground ? 22 : foot) };
 };
 
 // Snow on a roof: along its edge, with its icicles
@@ -51,10 +51,10 @@ const HA_ROOFS = {
   cabin: ({ x0, X1, c, top }) => haCap([[x0 - 14, top - 6], [c, top - 36], [X1 + 14, top - 6]], 10),
 };
 /** The line of the roof, in the measures of the plan, for what is hung from it. */
-export const haLookOutline = ({ look, x0, x1, top: topAt, short = false }) => {
+export const haLookOutline = ({ look, x0, x1, top: topAt, short = false, air = 0 }) => {
   const c = (x0 + x1) / 2;
-  if (!look) return [[x0 - 34, topAt + 2], [c, 34], [x1 + 34, topAt + 2]];
-  const { sky } = haLookOf(look);
+  if (!look) return [[x0 - 34, topAt + 2], [c, 34 + air], [x1 + 34, topAt + 2]];
+  const sky = haLookOf(look).sky + air;
   const top = topAt - sky;
   const lines = {
     country: [[x0 - 40, top + 8], [c, 56], [x1 + 40, top + 8]],
@@ -71,9 +71,10 @@ const haSlope = (x, y, dx, dy, n) => `<g transform="translate(${haR(x)} ${haR(y)
 const HA_WHITE = Object.fromEntries(["#b9d3a6", "#9cc083", "#c2dab2", "#a5c890"].map((c, i) => [c, i % 2 ? "#f3f8fc" : "#e3edf6"]));
 
 /** The drawing of `haLookPlan`: `lit` its lamps outside, `solar` its panels, `beside` a place at its right. */
-export const haLookPicture = ({ look, levels, w, x0, x1: X1, top: topAt, bottom, ground: dug, grass, height, night, solar, weather, beside, short }) => {
+export const haLookPicture = ({ look, levels, w, x0, x1: X1, top: topAt, bottom, ground: dug, grass, height, night, solar, weather, beside, short, air: over = 0 }) => {
   const ST = haLookOf(look);
-  const { wall, sky } = ST;
+  const { wall } = ST;
+  const sky = ST.sky + over;
   // The shells are drawn with their roof from 0, the sky above it
   const [top, y, ground, G, H] = [topAt, bottom, dug, grass, height].map((v) => v && v - sky);
   const on = night;
@@ -97,8 +98,12 @@ export const haLookPicture = ({ look, levels, w, x0, x1: X1, top: topAt, bottom,
   // The sky of the header above; its end is that of the style
   const air = haAir(weather, night);
   const town = look === "apartment";
-  const { clouds, fall } = haSkyOf(weather, { w, ground: town ? H - 20 : G, night: false, z: w > 500 ? 1 : 0.62, drops: Math.min(700, w * 0.6) });
-  const orb = weather || town ? "" : `<g transform="translate(${haR(w * 0.075)} ${w > 500 ? 40 : 28}) scale(${w > 500 ? 1.1 : 0.7})">${hrPaint(hrSun(0, 0), "", { on: false, night })}</g>`;
+  // What it holds stays at its top, whatever the sky the house leaves over it
+  const up = (art) => (over && art ? `<g transform="translate(0 ${-over})">${art}</g>` : art);
+  const held = haSkyOf(weather, { w, ground: (town ? H - 20 : G) + over, night: false, z: w > 500 ? 1 : 0.62, drops: Math.min(1100, w * 0.6 * (1 + over / 400)) });
+  const clouds = up(haHeavens({ w, over, night, weather }) + held.clouds);
+  const fall = up(held.fall);
+  const orb = weather || (town && !over) ? "" : `<g transform="translate(${haR(w * 0.075)} ${haR((w > 500 ? 40 : 28) - over * 0.7)}) scale(${w > 500 ? 1.1 : 0.7})">${hrPaint(hrSun(0, 0), "", { on: false, night })}</g>`;
   const veil = night ? `<rect y="${-sky}" width="${w}" height="${(town ? H : G) + sky}" fill="#101a3a" opacity=".62"/>` : "";
   let art;
   if (look === "chalet") art = haChalet({ w, x0, X1, c, top, G, H, on, u, white, solar, levels: g, back: orb, clouds, veil, fall, soil, drifts });

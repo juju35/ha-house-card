@@ -1891,3 +1891,63 @@ live("the detectors of a room: on the Safety card, whole, else on lines; one nam
   assert.match(r.hint, /Safety/);
   assert.deepEqual(r.card, { type: "custom:safety-card", title: "Safety detectors", area: "terrace", entities: ["binary_sensor.k_smoke", { entity: "binary_sensor.k_leak", name: "Tap" }], illustration: false, fold: "auto" });
 });
+
+live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {
+  await page.evaluate(async () => {
+    const el = card(), config = { type: "custom:house-card" }, hass = el.hass;
+    el.remove();
+    customElements.define("hui-panel-view", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }); } });
+    document.body.innerHTML = "";
+    document.body.style.cssText = "margin:0;padding:0;width:auto";
+    const bar = Object.assign(document.createElement("div"), { id: "bar" });
+    bar.style.height = "56px";
+    const view = document.createElement("hui-panel-view");
+    document.body.append(bar, view);
+    window.made = document.createElement("house-card");
+    window.card = () => made;
+    made.setConfig(config);
+    view.shadowRoot.append(made);
+    made.hass = hass;
+    await frame();
+  });
+  const at = () => page.evaluate(async () => { await frame(); await frame(); const b = made.getBoundingClientRect(); return [Math.round(b.bottom), document.documentElement.scrollHeight, made._rise]; });
+  const [bottom, page1, rise] = await at();
+  assert.deepEqual([bottom, page1], [1000, 1000]);
+  assert.ok(rise > 0, "the sky takes what is left");
+  // Kiosk mode: the bar goes, a while after
+  await page.evaluate(() => { document.querySelector("#bar").remove(); window.dispatchEvent(new Event("resize")); });
+  const taller = await at();
+  assert.deepEqual(taller.slice(0, 2), [1000, 1000]);
+  assert.ok(taller[2] > rise);
+  const seen = await page.evaluate(async () => { const stop = watch(); for (let i = 0; i < 5; i++) made.hass = { ...made.hass }; return stop(); });
+  assert.deepEqual([seen.nodes, seen.attributes, seen.texts], [0, [], 0]);
+  // The event of the new size comes a while after it in WebKit
+  const fits = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((h) => Math.round(made.getBoundingClientRect().bottom) === h && document.documentElement.scrollHeight === h, height, { timeout: 5000 });
+    await page.evaluate(async () => { await frame(); await frame(); });
+  };
+  await fits(1240, 1100);
+  // Too low for the house: its floors sink, then it is narrower, its lists wider
+  await fits(1240, 480);
+  assert.ok(await page.evaluate(() => made._rise < 0 && made.style.getPropertyValue("--home") !== ""));
+  // Held upright, the lists under the house: the sky takes what they leave
+  await fits(800, 1700);
+  assert.ok(await page.evaluate(() => made._rise > 0 && made.style.getPropertyValue("--home") === ""));
+  const high = await page.evaluate(() => made._rise);
+  const still = await page.evaluate(async () => { const stop = watch(); for (let i = 0; i < 5; i++) made.hass = { ...made.hass }; return stop(); });
+  assert.deepEqual([still.nodes, still.attributes, still.texts], [0, [], 0]);
+  await page.evaluate(() => made._show("living"));
+  await page.evaluate(() => made._show(null));
+  assert.equal((await at())[2], high);
+  await page.evaluate(() => made.setConfig({ type: "custom:house-card", full_height: false }));
+  assert.equal((await at())[2], 0);
+});
+
+live("out of a panel view the house keeps its height, unless it is asked for", { width: 1240, height: 1000 }, async (page) => {
+  const read = () => page.evaluate(async () => { await frame(); await frame(); return [card()._rise, card().classList.contains("full")]; });
+  assert.deepEqual(await read(), [0, false]);
+  await page.evaluate(() => card().setConfig({ type: "custom:house-card", full_height: true }));
+  const [rise, full] = await read();
+  assert.ok(rise > 0 && full);
+});
