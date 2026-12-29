@@ -512,7 +512,7 @@ export class HouseCard extends HTMLElement {
     const rows = m.detail ? m.see.filter((s) => s.kind !== "open").map((s) => ({ ...s, act: false })) : [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")];
     const own = rows.filter((s) => s.room === r.id);
     const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky })}">` : "";
-    return `<div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button></div><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div>${own.length ? `<div class="rows">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._tabs(m.detail)}`;
+    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>` : ""}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._tabs(m.detail)}`;
   }
 
   // What the room holds, by tabs: the lights, the openings… One kind of things needs no tab.
