@@ -146,6 +146,7 @@ export default {
   ed_hide: "Ukryte encje",
   ed_hide_helper: "Karta ich nie liczy ani nie pokazuje",
   room_lounge: "Mały salon",
+  room_open_plan: "Kuchnia, jadalnia i salon",
   room_facade: "Podjazd, przed domem",
   room_balcony: "Balkon",
   room_living: "Salon",

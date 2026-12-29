@@ -146,6 +146,7 @@ export default {
   ed_hide: "Verborgen entiteiten",
   ed_hide_helper: "De kaart telt en toont ze niet",
   room_lounge: "Zitkamer",
+  room_open_plan: "Keuken, eet- en woonkamer",
   room_facade: "Oprit, voor het huis",
   room_balcony: "Balkon",
   room_living: "Woonkamer",

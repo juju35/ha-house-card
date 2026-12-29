@@ -146,6 +146,7 @@ export default {
   ed_hide: "Приховані сутності",
   ed_hide_helper: "Картка їх не рахує і не показує",
   room_lounge: "Мала вітальня",
+  room_open_plan: "Кухня, їдальня і вітальня",
   room_facade: "Під’їзд, перед домом",
   room_balcony: "Балкон",
   room_living: "Вітальня",

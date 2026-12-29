@@ -146,6 +146,7 @@ export default {
   ed_hide: "Скрити обекти",
   ed_hide_helper: "Картата не ги брои и не ги показва",
   room_lounge: "Малък салон",
+  room_open_plan: "Кухня, трапезария и хол",
   room_facade: "Алея, пред къщата",
   room_balcony: "Балкон",
   room_living: "Всекидневна",

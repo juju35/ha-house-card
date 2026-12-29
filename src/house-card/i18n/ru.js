@@ -146,6 +146,7 @@ export default {
   ed_hide: "Скрытые объекты",
   ed_hide_helper: "Карточка их не считает и не показывает",
   room_lounge: "Малая гостиная",
+  room_open_plan: "Кухня, столовая и гостиная",
   room_facade: "Подъезд, перед домом",
   room_balcony: "Балкон",
   room_living: "Гостиная",

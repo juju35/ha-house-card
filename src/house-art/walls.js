@@ -13,6 +13,7 @@ const haWay = (x, w, drop = [], more = {}) => ({ x, w, drop, ...more });
 export const HA_WALLS_OF = {
   living: { windows: [haWin(88, 20, 196, 96, haTo(0, 3))], pair: [haWin(30, 28, 76, 88, haTo(0, 3)), haWin(158, 28, 76, 88, haTo(0, 3))], doors: [haWay(404, 96), haWay(508, 60, [34, 35])] },
   lounge: { windows: [haWin(19, 70, 74, 74, [0]), haWin(362, 78, 84, 78, [8, 9]), haWin(136, 70, 74, 74)], doors: [haWay(256, 74)] },
+  open_plan: { behind: 1, windows: [haWin(284, 62, 84, 84, [1]), haWin(572, 60, 96, 84, [2, 3]), haWin(412, 66, 74, 80)], doors: [haWay(452, 84)] },
   kitchen: { behind: 1, windows: [haWin(40, 24, 110, 86, haTo(46, 53)), haWin(222, 24, 66, 86, haTo(46, 53))], doors: [haWay(656, 92, [], { extra: 104 })] },
   dining: { windows: [haWin(37, 74, 68, 86, haTo(0, 3)), haWin(206, 70, 78, 82, [13])], doors: [haWay(402, 92, [14])] },
   office: { windows: [haWin(376, 58, 86, 82, haTo(1, 9)), haWin(560, 58, 82, 82)], doors: [haWay(736, 72)] },

@@ -147,6 +147,7 @@ export default {
   ed_hide: "Hidden entities",
   ed_hide_helper: "The card does not count nor show them",
   room_lounge: "Sitting room",
+  room_open_plan: "Kitchen, dining and living room",
   room_facade: "Driveway, front of the house",
   room_balcony: "Balcony",
   room_living: "Living room",

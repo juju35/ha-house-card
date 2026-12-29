@@ -146,6 +146,7 @@ export default {
   ed_hide: "Slēptās entītijas",
   ed_hide_helper: "Karte tās neskaita un nerāda",
   room_lounge: "Mazā viesistaba",
+  room_open_plan: "Virtuve, ēdamistaba un viesistaba",
   room_facade: "Piebraucamais ceļš, mājas priekšā",
   room_balcony: "Balkons",
   room_living: "Dzīvojamā istaba",

@@ -146,6 +146,7 @@ export default {
   ed_hide: "Entità nascoste",
   ed_hide_helper: "La scheda non le conta e non le mostra",
   room_lounge: "Salottino",
+  room_open_plan: "Cucina, pranzo e soggiorno",
   room_facade: "Vialetto, davanti alla casa",
   room_balcony: "Balcone",
   room_living: "Soggiorno",

@@ -17,7 +17,7 @@ export const HC_FAMILIES = Object.values(HC_TABS).flat();
 export const HC_GROUPED = ["lights", "covers"];
 
 // The names of the rooms in the cards that draw one
-const HC_SCENES = { toilet: "toilets", corridor: "hallway", hall: "entry", baby: "nursery", balcony: "loggia", lounge: "living", facade: "garden" };
+const HC_SCENES = { toilet: "toilets", corridor: "hallway", hall: "entry", baby: "nursery", balcony: "loggia", lounge: "living", open_plan: "living", facade: "garden" };
 const HC_MEDIA_SCENES = new Set(["living", "bedroom", "kids", "kitchen", "dining", "office", "loggia", "nursery", "teen", "guest", "cinema", "games", "veranda"]);
 const HC_VACUUMS = new Set(["roborock", "xiaomi_miio", "xiaomi_home", "dreame_vacuum", "ecovacs", "dyson_local", "roomba", "roomba_plus", "braava_240_ble", "switchbot", "switchbot_cloud", "narwal", "robovac_mqtt", "matter"]);
 const HC_GEAR = new Set(["home_connect", "miele", "miele_lan", "smartthings", "lg_thinq", "electrolux", "whirlpool", "matter", "homeconnect_ws", "liebherr", "localthings", "hon", "ha_washdata"]);

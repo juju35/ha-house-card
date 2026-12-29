@@ -146,6 +146,7 @@ export default {
   ed_hide: "Entités masquées",
   ed_hide_helper: "La carte ne les compte pas et ne les montre pas",
   room_lounge: "Séjour",
+  room_open_plan: "Cuisine, salle à manger et salon",
   room_facade: "Allée, devant la maison",
   room_balcony: "Balcon",
   room_living: "Salon",

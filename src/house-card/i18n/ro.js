@@ -146,6 +146,7 @@ export default {
   ed_hide: "Entități ascunse",
   ed_hide_helper: "Cardul nu le numără și nu le arată",
   room_lounge: "Camera de zi mică",
+  room_open_plan: "Bucătărie, sufragerie și living",
   room_facade: "Alee, în fața casei",
   room_balcony: "Balcon",
   room_living: "Sufragerie",

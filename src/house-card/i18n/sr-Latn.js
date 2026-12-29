@@ -146,6 +146,7 @@ export default {
   ed_hide: "Skriveni entiteti",
   ed_hide_helper: "Kartica ih ne broji i ne prikazuje",
   room_lounge: "Mali salon",
+  room_open_plan: "Kuhinja, trpezarija i dnevna soba",
   room_facade: "Prilaz, ispred kuće",
   room_balcony: "Balkon",
   room_living: "Dnevna soba",

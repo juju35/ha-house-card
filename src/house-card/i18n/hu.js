@@ -146,6 +146,7 @@ export default {
   ed_hide: "Rejtett entitások",
   ed_hide_helper: "A kártya nem számolja és nem mutatja őket",
   room_lounge: "Kis nappali",
+  room_open_plan: "Konyha, étkező és nappali",
   room_facade: "Kocsibeálló, a ház előtt",
   room_balcony: "Erkély",
   room_living: "Nappali",

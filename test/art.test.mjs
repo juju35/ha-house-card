@@ -12,6 +12,10 @@ const check = (svg, what) => {
     else if (!self) stack.push(tag);
   }
   assert.deepEqual(stack, [], what);
+  for (const [tag] of svg.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    const names = [...tag.matchAll(/\s([\w:-]+)="/g)].map((m) => m[1]);
+    assert.equal(new Set(names).size, names.length, `${what}: an attribute is written twice in ${tag.slice(0, 160)}`);
+  }
   const ids = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
   for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.has(id), `${what}: #${id} is not defined`);
   assert.equal(ids.size, [...svg.matchAll(/ id="/g)].length, `${what}: an id is used twice`);

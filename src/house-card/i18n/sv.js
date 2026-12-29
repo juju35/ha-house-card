@@ -146,6 +146,7 @@ export default {
   ed_hide: "Dolda entiteter",
   ed_hide_helper: "Kortet räknar och visar dem inte",
   room_lounge: "Sällskapsrum",
+  room_open_plan: "Kök, matplats och vardagsrum",
   room_facade: "Uppfart, framför huset",
   room_balcony: "Balkong",
   room_living: "Vardagsrum",

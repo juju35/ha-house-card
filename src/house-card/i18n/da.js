@@ -146,6 +146,7 @@ export default {
   ed_hide: "Skjulte entiteter",
   ed_hide_helper: "Kortet tæller og viser dem ikke",
   room_lounge: "Opholdsstue",
+  room_open_plan: "Køkken, spisestue og stue",
   room_facade: "Indkørsel, foran huset",
   room_balcony: "Altan",
   room_living: "Stue",

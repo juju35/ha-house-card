@@ -146,6 +146,7 @@ export default {
   ed_hide: "Ausgeblendete Entitäten",
   ed_hide_helper: "Die Karte zählt und zeigt sie nicht",
   room_lounge: "Kleines Wohnzimmer",
+  room_open_plan: "Wohnküche mit Essbereich",
   room_facade: "Einfahrt, vor dem Haus",
   room_balcony: "Balkon",
   room_living: "Wohnzimmer",

@@ -146,6 +146,7 @@ export default {
   ed_hide: "Skryté entity",
   ed_hide_helper: "Karta je nepočítá ani nezobrazuje",
   room_lounge: "Malý obývák",
+  room_open_plan: "Kuchyně, jídelna a obývací pokoj",
   room_facade: "Příjezd, před domem",
   room_balcony: "Balkon",
   room_living: "Obývací pokoj",

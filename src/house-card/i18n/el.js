@@ -146,6 +146,7 @@ export default {
   ed_hide: "Κρυφές οντότητες",
   ed_hide_helper: "Η κάρτα δεν τις μετράει ούτε τις δείχνει",
   room_lounge: "Μικρό σαλόνι",
+  room_open_plan: "Κουζίνα, τραπεζαρία και σαλόνι",
   room_facade: "Είσοδος, μπροστά από το σπίτι",
   room_balcony: "Μπαλκόνι",
   room_living: "Σαλόνι",

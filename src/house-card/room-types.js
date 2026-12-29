@@ -6,6 +6,7 @@ export const HC_ROOM_TYPES = Object.keys(HA_KINDS);
 // The kind of a room from the name of its area (any language the card speaks), else from its icon.
 const HC_ROOM_NAMES = [
   [/\bl[oó]gg?i[ae]\b|loggja|lod[žz]|\blo[žđ]a\b|лод[жђ]|лођ|λ[οό]τζ/i, "balcony"],
+  [/pi[èe]ce (de vie|[àa] vivre)|open.?(plan|space)|great ?room|wohnk[üu]che|cuisine (ouverte|am[ée]ricaine)|(salon|s[ée]jour|living)\b.*(cuisine|kitchen|k[üu]che|cocina|cucina)|(cuisine|kitchen|k[üu]che|cocina|cucina)\b.*(salon|s[ée]jour|living|wohnzimmer|soggiorno)/i, "open_plan"],
   [/nursery|\bbaby|b[ée]b[ée]|neonat|cameretta/i, "baby"],
   [/enfant|kids?\b|child|playroom|jeux|kinder/i, "kids"],
   [/salle (de |d.)?(bains?|eau)|bath|douche|shower|bad\b|badezimmer|ba[ñn]o/i, "bathroom"],
@@ -70,7 +71,7 @@ export const hcRoomType = (area, wanted) => {
 };
 
 // Those whose picture shows the sky or the hills: they are drawn again when the weather changes, the others not
-export const HC_GLAZED = new Set(["living", "lounge", "dining", "bedroom", "baby", "kids", "guest", "toilet", "attic", "facade", "garden", "pool", "terrace", "balcony", "veranda"]);
+export const HC_GLAZED = new Set(["living", "lounge", "open_plan", "dining", "bedroom", "baby", "kids", "guest", "toilet", "attic", "facade", "garden", "pool", "terrace", "balcony", "veranda"]);
 
 export const HC_PLACES = ["house", "attic", "basement", "outside"];
 // Where a room stands: as set, else outside for what is in the open air, under the roof for the attic, under the ground

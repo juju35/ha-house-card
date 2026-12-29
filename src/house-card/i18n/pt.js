@@ -146,6 +146,7 @@ export default {
   ed_hide: "Entidades ocultas",
   ed_hide_helper: "O cartão não as conta nem as mostra",
   room_lounge: "Saleta",
+  room_open_plan: "Cozinha, sala de jantar e estar",
   room_facade: "Entrada, em frente à casa",
   room_balcony: "Varanda",
   room_living: "Sala de estar",

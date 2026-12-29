@@ -30,13 +30,13 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 
 ### House
 
-- **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 28 kinds in all.
+- **Your own house**: a floor per floor of Home Assistant, a room per area, the attic under the roof, the basement under the ground, the terrace and the garden outside. Each room gets its furniture from its name: kitchen, bedroom, bathroom, office, garage, cellar… 29 kinds in all.
 - **Your kind of house**: the juju35 house, a country house, a modern house, an apartment, a chalet, a seaside house or a mobile home, each with its own roof and surroundings.
 - **Your openings**: every window, bay, French window, roof window, door, garage door and gate of a room, open or closed, each with its own roller shutter, hinged shutters, venetian blind, shade, curtains or awning, as far down as it is. The card finds out which cover goes with which window.
 - **Alive**: a radiator glows, the blades of a fan turn, the house goes to night with the dark theme. The roof has solar panels when your home does.
 - **Your lamps**: as many as each room has, each of its kind (ceiling, pendant, spot, floor lamp, bedside, wall, LED strip, string lights…), on or off, with its brightness and its colour.
 - **What goes on in a room, drawn in it**: smoke, gas, a water leak, a stuck or open lock, the electrical panel open, air that wants changing, heat, cold, damp, dry air, noise. One at a time, the gravest.
-- **Who is there**: a character for each of the 28 kinds of rooms, where there is motion or someone known, who then looks like them.
+- **Who is there**: a character for each of the 29 kinds of rooms, where there is motion or someone known, who then looks like them.
 - **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
 - **The robots where they are**: a vacuum or a mower goes about in the room it cleans, then rests on its base. A sensor of the robot names the room; when its map has other names than your areas, the visual editor matches them.
 - **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
@@ -301,7 +301,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | Option | Description |
 |---|---|
 | `name` | Another name |
-| `type` | Its picture: `living`, `lounge`, `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
+| `type` | Its picture: `living`, `lounge`, `open_plan` (kitchen, table and sofa in one), `kitchen`, `dining`, `office`, `games`, `cinema`, `gym`, `bedroom`, `baby`, `kids`, `teen`, `guest`, `bathroom`, `toilet`, `laundry`, `hall`, `corridor`, `garage`, `workshop`, `cellar`, `attic`, `facade`, `garden`, `pool`, `terrace`, `balcony` or `veranda` |
 | `model`, `paint` | In a garage: your own car, one of the 456 of the [catalogue](https://juju35.github.io/vehicle-images/), by its id (`renault-espace`), and its paint, a hex colour (`"#335688"`; the drawing's own by default). In the visual editor, under ⋮ |
 | `place` | `house`, `attic`, `basement` or `outside` |
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |

@@ -82,7 +82,7 @@ export const HC_EDITOR_STYLES = `
   .wide small { font-size: 12.5px; color: var(--secondary-text-color); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
   .tile { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; font-size: 13px; line-height: 16px; text-align: center; }
-  .pictures .tile { padding: 4px 4px 8px; }
+  .pictures .tile { align-content: start; padding: 4px 4px 8px; }
   .tile img { width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; }
   .foot { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--divider-color); }
   .plain { min-height: 44px; padding: 0 18px; border: 1px solid var(--divider-color); border-radius: 22px; background: none; font-size: 14px; font-weight: 500; }

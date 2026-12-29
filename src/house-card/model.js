@@ -117,7 +117,7 @@ const hcAs = (fix, st) => {
 const HC_NOT_A_LOAD = /\b(solar|solaire|photovolta\w*|pv|inverter|onduleur|batter\w*|grid|reseau|z?linky|meter|compteur|mains|general|total|export|injection|apparent|max|maximum|limit)\b/;
 const HC_GEAR_DOMAINS = new Set(["sensor", "binary_sensor", "light", "switch", "lock"]);
 // Where there is usually a television, drawn turned off when Home Assistant knows none; other rooms have theirs in their drawing
-const HC_TV_ROOMS = new Set(["living", "lounge"]);
+const HC_TV_ROOMS = new Set(["living", "lounge", "open_plan"]);
 /** Is a television drawn there? `tv` of the room, else its kind. */
 export const hcHasTv = (type, own) => own.tv ?? HC_TV_ROOMS.has(type);
 const HC_ROLES = ["lights", "groups", "panels", "noises", "shades", "awnings", "doors", "openings", "motion", "dangers", "temperatures", "humidities", "airs", "climates", "fans", "humids", "players", "robots", "locks", "gear", "plugs", "lux"];

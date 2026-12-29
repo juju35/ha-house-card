@@ -4,6 +4,7 @@
 
 ### Features
 
+- **A kitchen, a dining room and a living room in one**: a new drawing, `type: open_plan`, with its fridge, its oven and its hob, a table and a sofa, its lamps, its television and who cooks there. An area named *Pièce de vie*, *Open space*, *Wohnküche* or *Cuisine salon* gets it by itself.
 - **The remote of the televisions** in an open room: an Apple TV, a Philips TV or an Android TV has it on its Media card (1.14.1 or later for the overview). `show_remote: false` leaves it out, for the house, in the visual editor too, or for one room (`media: { show_remote: false }`).
 - **No more tabs in an open room**: a line for the openings, the lights, the heating and air, the devices, which says how they are (*3 lights on*, *Heating to 20°*) and unfolds in place, several at a time. `open_sections` says which ones are unfolded when a room opens, for the house or for one room, in the visual editor too.
 - **The environment of an open room**, right under its alerts: its air, its noise, its light, its temperature and its humidity, on the Environment card of [Room Cards](https://github.com/juju35/ha-room-card) when it is installed, with a gauge each, coloured by the limits of the room, else in a line that unfolds.
