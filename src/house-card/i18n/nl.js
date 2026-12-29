@@ -344,4 +344,11 @@ export default {
   lim_low: "te laag",
   lim_high: "te hoog",
   lim_noise: "Geluid",
+  ed_character: "Getekend personage",
+  look_man: "Man",
+  look_woman: "Vrouw",
+  look_boy: "Jongen",
+  look_girl: "Meisje",
+  look_grandfather: "Opa",
+  look_grandmother: "Oma",
 };

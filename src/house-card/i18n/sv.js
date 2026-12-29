@@ -344,4 +344,11 @@ export default {
   lim_low: "för lågt",
   lim_high: "för högt",
   lim_noise: "Buller",
+  ed_character: "Tecknad person",
+  look_man: "Man",
+  look_woman: "Kvinna",
+  look_boy: "Pojke",
+  look_girl: "Flicka",
+  look_grandfather: "Farfar",
+  look_grandmother: "Farmor",
 };

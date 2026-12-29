@@ -213,18 +213,22 @@ export const HC_STYLES = `
   .mark { position: absolute; top: 0; width: 32px; height: 32px; margin-left: -16px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 22%, var(--card)); color: var(--k); --mdc-icon-size: 18px; }
 
   /* A room, open */
-  .art { position: relative; width: 100%; aspect-ratio: 400 / 150; background: var(--sky); overflow: hidden; }
-  .art img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .back { position: absolute; left: 6px; top: 6px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
+  /* An open room: a header as high as the one of the other cards, its picture at the right */
+  .roomtop { position: relative; display: flex; align-items: center; min-height: 90px; margin-bottom: 10px; overflow: hidden; background: var(--sky); color: var(--onsky); }
+  .art { position: absolute; right: 0; top: 0; bottom: 0; aspect-ratio: 400 / 150; max-width: 70%; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+  .art img { position: absolute; right: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: right; display: block; }
+  .back { position: relative; flex: none; margin-left: 6px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
   .back:focus-visible, .fold:focus-visible { outline: none; }
   .back:focus-visible span, .fold:focus-visible span { outline: 3px solid var(--edge-blue); }
   .back span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 20px; }
-  .roomhead { padding: 14px 16px 4px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .roomhead h2 { font-size: 20px; line-height: 26px; }
-  .roomhead .pill { background: color-mix(in srgb, var(--k) var(--tint), transparent); }
-  .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 16px 10px; font-size: 15px; font-weight: 500; }
-  .facts span { display: inline-flex; align-items: center; gap: 5px; }
-  .facts ha-icon { color: var(--k); --mdc-icon-size: 18px; }
+  .roomtext { position: relative; flex: 1; min-width: 0; padding: 8px 12px 8px 6px; }
+  .roomhead { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+  .roomhead h2 { font-size: 18px; line-height: 24px; }
+  .roomhead .pill { background: var(--glass); color: var(--onglass); }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 5px; font-size: 12.5px; font-weight: 600; }
+  .facts:empty { display: none; }
+  .facts span { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 12px; background: var(--glass); color: var(--onglass); white-space: nowrap; }
+  .facts ha-icon { color: var(--k); --mdc-icon-size: 15px; }
   .about > .rows, .lines > .rows { padding: 2px 12px 12px; }
   .row.inner { margin-left: 20px; }
   .open > ha-icon { flex: none; color: var(--sub); }

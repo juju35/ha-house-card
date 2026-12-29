@@ -344,4 +344,11 @@ export default {
   lim_low: "za nisko",
   lim_high: "za wysoko",
   lim_noise: "Hałas",
+  ed_character: "Rysowana postać",
+  look_man: "Mężczyzna",
+  look_woman: "Kobieta",
+  look_boy: "Chłopiec",
+  look_girl: "Dziewczynka",
+  look_grandfather: "Dziadek",
+  look_grandmother: "Babcia",
 };

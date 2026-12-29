@@ -344,4 +344,11 @@ export default {
   lim_low: "prea scăzut",
   lim_high: "prea ridicat",
   lim_noise: "Zgomot",
+  ed_character: "Personaj desenat",
+  look_man: "Bărbat",
+  look_woman: "Femeie",
+  look_boy: "Băiat",
+  look_girl: "Fată",
+  look_grandfather: "Bunic",
+  look_grandmother: "Bunică",
 };

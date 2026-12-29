@@ -4,6 +4,7 @@
 const HC_IDLE = 60000;
 const HC_SPREAD = "ha-house-card.spread";
 
+/** `rest`: called with `true` once the card is left alone, with `false` when it is touched. */
 export class HcTablet {
   constructor(card, rest) {
     this._card = card;
@@ -31,7 +32,8 @@ export class HcTablet {
 
   touched() {
     clearTimeout(this._timer);
-    if (this._on) this._timer = setTimeout(() => this._rest(), HC_IDLE);
+    this._rest(false);
+    if (this._on) this._timer = setTimeout(() => this._rest(true), HC_IDLE);
   }
 
   /** The browser gives its whole screen only on a press; without it, the card still covers the page. */

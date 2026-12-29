@@ -130,7 +130,7 @@ export const hcInventory = (hass, config) => {
     const level = own.floor ?? floors[area.floor_id]?.level ?? null;
     const type = hcRoomType(area, own.type);
     rooms.set(area.area_id, {
-      id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, tv: own.tv === false ? null : hcHasTv(type, own), set: area.area_id in options, has: 0,
+      id: area.area_id, name: own.name || area.name || area.area_id, type, level, place: hcRoomPlace(type, level, own.place), order: own.order ?? null, character: own.character ?? null, tv: own.tv === false ? null : hcHasTv(type, own), set: area.area_id in options, has: 0,
       car: type === "garage" && own.model ? ccCarOf(own) : null,
       ...Object.fromEntries(HC_ROLES.map((r) => [r, []])), powers: [],
     });
@@ -416,16 +416,21 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
   };
   for (const [id, st] of live(inventory.loose)) danger(id, st, null);
 
+  const moves = (room) => live(room.motion).some(([, st]) => st.state === "on");
   // Who is home, and where: known before the rooms, which show an unknown presence only
   const byName = new Map(inventory.rooms.flatMap((r) => [[r.id.toLowerCase(), r], [r.name.toLowerCase(), r]]));
   const people = seen(inventory.people.map((p) => p.entity)).map(([id, st]) => {
     const own = inventory.people.find((p) => p.entity === id);
-    const home = st.state === "home";
-    const room = home && own.room ? byName.get(String(hass.states[own.room]?.state).toLowerCase()) : null;
+    const told = own.room ? byName.get(String(hass.states[own.room]?.state).toLowerCase()) : null;
+    // A phone may be said away by mistake: where a sensor places them and something moves, they are there. But a sensor that has
+    // said nothing since they left has stayed on their last room, and who moves there is someone else
+    const heard = told && Date.parse(hass.states[own.room].last_updated) > Date.parse(st.last_changed);
+    const home = st.state === "home" || (!!heard && moves(told));
+    const room = home ? told : null;
     // On the way: the minutes of a travel time sensor
     const minutes = home || !own.eta ? Number.NaN : Number.parseFloat(hass.states[own.eta]?.state);
     const eta = Number.isFinite(minutes) ? t("back_in", { t: hcDuration(minutes * 60000, lang) }) : null;
-    return { id, name: own.name || hcName(st, id), look: own.look || null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? eta ?? hcStateText(hass, st), eta: !!eta, level: home ? "green" : eta ? "blue" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
+    return { id, name: own.name || hcName(st, id), look: own.look || null, character: own.character ?? own.look ?? null, picture: st.attributes.entity_picture || null, home, room: room?.id ?? null, place: room?.name ?? eta ?? hcStateText(hass, st), eta: !!eta, level: home ? "green" : eta ? "blue" : st.state === "not_home" || HC_GONE.has(st.state) ? "grey" : "blue" };
   });
 
   // The robots, each in the room it is in
@@ -574,7 +579,13 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
       }
       if (locks.some(([, st]) => ["unlocked", "open", "opening", "unlocking"].includes(st.state))) draw("lock");
     }
-    if (live(room.motion).some(([, st]) => st.state === "on") && !people.some((p) => p.room === room.id)) draw("motion");
+    // Someone known, as they look, else whoever moves there: the one chosen for the room, never a guess from who is home.
+    // A robot on its base takes the corner
+    const known = people.find((p) => p.room === room.id && p.character !== false);
+    if (room.character !== false && (known || (moves(room) && !people.some((p) => p.room === room.id)))) {
+      const look = known?.character || room.character;
+      draw("motion", { ...(look && { look }), ...(about.get(room.id)?.some((r) => r.how === "base") && { aside: true }) });
+    }
     return {
       id: room.id, name: room.name, type: room.type, place: room.place, level: room.level, car: room.car,
       temp: temp == null ? null : `${hcNumber(temp, lang)}°`, degrees: temp, humidity: hum == null ? null : `${hcNumber(hum, lang, 0)} %`,

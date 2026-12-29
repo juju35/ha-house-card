@@ -345,4 +345,11 @@ export default {
   lim_low: "too low",
   lim_high: "too high",
   lim_noise: "Noise",
+  ed_character: "Who is drawn there",
+  look_man: "Man",
+  look_woman: "Woman",
+  look_boy: "Boy",
+  look_girl: "Girl",
+  look_grandfather: "Grandfather",
+  look_grandmother: "Grandmother",
 };

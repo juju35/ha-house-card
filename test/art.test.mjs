@@ -28,6 +28,21 @@ test("every room, day and night, its light on and off, its shutter and its windo
   }
 });
 
+test("someone in every room, as each face, lit or not", () => {
+  const seen = new Set();
+  for (const type of HC_ROOM_TYPES) {
+    for (const look of [undefined, "man", "woman", "boy", "girl", "grandfather", "grandmother"]) {
+      const svg = hmRoomPicture({ type, w: 130, h: 118, fx: { kind: "motion", look } });
+      check(svg, `${type} ${look}`);
+      if (!look) seen.add(svg.slice(svg.indexOf('<ellipse rx="17"')));
+    }
+    check(hmRoomPicture({ type, w: 60, h: 118, night: true, fx: { kind: "motion", aside: true } }), `${type} by night`);
+  }
+  assert.equal(seen.size, HC_ROOM_TYPES.length, "each kind of room has its own");
+  const lit = (b) => hmRoomPicture({ type: "kitchen", w: 190, h: 118, night: true, lamps: [{ k: "ceiling", b }], fx: { kind: "motion" } });
+  assert.ok(lit(1).includes("#fbfbf8") && lit(1).includes("#e5484d") && !lit(0).includes("#e5484d"), "dimmed when the lamps are off");
+});
+
 test("a drawing depends on its state alone, not on the one before", () => {
   const plain = hmRoomPicture({ type: "living", w: 130, h: 120 });
   hmRoomPicture({ type: "bedroom", w: 130, h: 120, openings: [{ t: "window", open: 1, covers: [] }], gear: [{ k: "washer", on: true }], lamps: [{ k: "ceiling", b: 1 }] });

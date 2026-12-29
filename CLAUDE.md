@@ -76,6 +76,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   `shell.js` is the first one, the only one with its roof open on the attic.
   The building (`apartment`) has a `short` shape, without the floors of its neighbours: the card takes it on any screen too low for the whole one (`_tooTall`), phones included.
   Three widths: `narrow` (a phone), `wide` from 560 px (`_broad`, the lists under the house), the lists beside it from 900 px (`_wide`).
+- `src/house-art/folk*.js` draw who is in a room: `folk-figure.js` and `folk-head.js` are `figure()` of `ha-seasons` (`scripts/people.py`), copied and kept to what is worn here,
+  `folk-things.js` what they hold, `folk.js` the role of each kind of room (`HF_ROLES`: a new kind of room needs its own) and the looks of someone known, those of `people.js`.
 - `src/house-art/{lamps,machines,fans,openings,effects,weather}.js` draw what changes in a room. `walls.js` holds the places of the
   openings in each room, and the pieces of the drawing they replace, **by their rank in it**: after adding or removing a piece in a room, check them. A room shows one effect at a time, the gravest:
   the order is the one `hcRead` calls `draw()` in. What the card guesses lives in `room-types.js`, `lamp-kinds.js`,

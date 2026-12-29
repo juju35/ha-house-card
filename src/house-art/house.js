@@ -35,7 +35,7 @@ export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, 
   const view = haView(type, w, h, openings);
   const things = haSet(type, { tv, gear, fans, openings }, view, h, night, low);
   const shade = `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1a0e" stop-opacity=".38"/><stop offset="1" stop-color="#2b1a0e" stop-opacity="0"/></linearGradient>`;
-  return haPicture(w, h, `${!still && fans.some((f) => f.on && HA_TURNING.has(f.k)) ? HA_FAN_STYLE : ""}${shade}${haDefs(room + things, night)}`, `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${things}${haLight(lamps, w, h, night)}${haHung(type, lamps, view, h, low)}${haEffect(fx, { type, w, h, night })}`);
+  return haPicture(w, h, `${!still && fans.some((f) => f.on && HA_TURNING.has(f.k)) ? HA_FAN_STYLE : ""}${shade}${haDefs(room + things, night)}`, `${room}<rect width="${haR(w)}" height="10" fill="url(#shade)"/>${things}${haLight(lamps, w, h, night)}${haHung(type, lamps, view, h, low)}${haEffect(fx, { type, w, h, night, lit: lamps.some((l) => l.b) })}`);
 };
 
 // The screen, the appliances and the fans, in the measures of the room
@@ -54,7 +54,7 @@ export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = fals
   HR_STATE.weather = weather;
   const art = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, open: true, car });
   HR_STATE.weather = null;
-  return haPicture(w, h, haDefs(art, night), `${art}${haHung(type, lamps, haView(type, w, h), h, low)}${haEffect(fx, { type, w, h, night })}`);
+  return haPicture(w, h, haDefs(art, night), `${art}${haHung(type, lamps, haView(type, w, h), h, low)}${haEffect(fx, { type, w, h, night, lit: lamps.some((l) => l.b) })}`);
 };
 
 /**

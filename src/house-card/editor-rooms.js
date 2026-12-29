@@ -12,6 +12,7 @@ import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
 import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays } from "./model.js";
+import { HC_LOOKS } from "./people.js";
 import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
 import { hcFill } from "./redraw.js";
@@ -150,7 +151,7 @@ export class HouseRoomsEditor extends HTMLElement {
       const options = [["", this._t("ed_no_room")], ...rooms.map((r) => [r.id, r.name])];
       return `<div class="entity" data-id="s-${hcEsc(key)}"><div class="words"><b>${hcEsc(name)}</b>${maker ? `<small>${hcEsc(maker)}</small>` : ""}</div><select data-stray="${hcEsc(key)}" aria-label="${hcEsc(name)}">${options.map(([v, text]) => `<option value="${hcEsc(v)}"${v === (room ?? "") ? " selected" : ""}>${hcEsc(text)}</option>`).join("")}</select></div>`;
     });
-    return `<details class="box strays" data-id="strays"><summary>${hcIco("mdi:help-rhombus-outline")}<span>${hcEsc(this._t("ed_strays"))} <i>${this._strays.length}</i></span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_strays_help"))}</p><div class="group">${lines.join("")}</div></details>`;
+    return `<details class="box strays" data-id="strays"${this._list.querySelector(".strays")?.open ? " open" : ""}><summary>${hcIco("mdi:help-rhombus-outline")}<span>${hcEsc(this._t("ed_strays"))} <i>${this._strays.length}</i></span>${hcIco("mdi:chevron-down")}</summary><p>${hcEsc(this._t("ed_strays_help"))}</p><div class="group">${lines.join("")}</div></details>`;
   }
 
   _settle(key, room) {
@@ -252,7 +253,7 @@ export class HouseRoomsEditor extends HTMLElement {
     this._list.querySelector("house-card-car-picker")?.setup({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(own) });
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
-      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
+      "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "character", selector: { select: { mode: "dropdown", options: [["auto", "solar_auto"], ...HC_LOOKS.map((look) => [look, `look_${look}`]), ["none", "card_none"]].map(([value, key]) => ({ value, label: this._t(key) })) } } }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, character: own.character === false ? "none" : own.character || "auto", tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
       "f-style": [
         [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "room_card", selector: { boolean: {} } }],
         { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
@@ -337,7 +338,8 @@ export class HouseRoomsEditor extends HTMLElement {
     if (form === "f-room") {
       const usual = this._usualTv(this._inventory.rooms.find((r) => r.id === id));
       const tv = value.tv === usual ? undefined : value.tv;
-      return this._send({ rooms: this._rooms(id, { ...("map_name" in value && value.map_name !== hcList(this._own(id).map_name)[0] ? { map_name: value.map_name || undefined } : {}), ...Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined])), tv }) });
+      const character = { auto: undefined, none: false };
+      return this._send({ rooms: this._rooms(id, { character: value.character in character ? character[value.character] : value.character, ...("map_name" in value && value.map_name !== hcList(this._own(id).map_name)[0] ? { map_name: value.map_name || undefined } : {}), ...Object.fromEntries(["name", "floor", "temperature", "humidity"].map((k) => [k, value[k] ?? undefined])), tv }) });
     }
     const { card } = this._own(id);
     const on = card != null && card !== false;
@@ -423,7 +425,11 @@ export class HouseRoomsEditor extends HTMLElement {
   _ask(el, title, body, choice) {
     this._back = el;
     this._choice = choice;
+    // The same window again: without what was looked for the last time
+    this._window.hcHtml = null;
     hcFill(this._window, `<div class="head"><h2>${hcEsc(title)}</h2><button class="tool" data-do="close" aria-label="${hcEsc(this._t("ed_close"))}">${hcIco("mdi:close")}</button></div>${body}<div class="foot"><button class="plain" data-do="close">${hcEsc(this._t("ed_cancel"))}</button><button class="plain main" data-do="apply">${hcEsc(this._t("ed_apply"))}</button></div>`);
+    const search = this._window.querySelector(".search");
+    if (search) search.value = "";
     this._mark();
     this._window.showModal();
     this._window.querySelector('[data-do="choose"][aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });

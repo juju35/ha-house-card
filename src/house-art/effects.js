@@ -1,6 +1,7 @@
 // ── What is wrong, or going on, in a room ──
 // One of them at a time over the picture of the room. They are drawn 118 high, whatever the room, the top third calm: the
 // name of the room is written there.
+import { hfFolk } from "./folk.js";
 import { haR, haRng } from "./scenery.js";
 
 const HA_H = 118;
@@ -93,12 +94,10 @@ const HA_EFFECTS = {
     const note = (nx, ny, k, f) => `<g transform="translate(${haR(nx)} ${ny}) scale(${k})">${haFill("M-2 6a4.500 3.500 -20 1 1 -2 -3V-10L9 -13V2a4.500 3.500 -20 1 1 -2 -3V-8L-2 -5Z", f, 'stroke="#fff" stroke-width=".8"')}</g>`;
     return arc(6, 1) + arc(17, 0.75) + arc(28, 0.45) + `<rect x="${haR(x - 14)}" y="${y - 23}" width="28" height="46" rx="4" fill="#2b3342" stroke="#fff" stroke-width="1.2"/>` + haDot(x, y + 8, 9.5, "#4d5a70") + haDot(x, y + 8, 4, "#1a212c") + haDot(x, y - 12, 5, "#4d5a70") + haDot(x, y - 12, 2, "#1a212c") + note(x + w * 0.3, 56, 1.05, "#8a4fe0") + note(x + w * 0.45, 68, 0.85, c);
   },
-  motion: (w, night) => {
-    const c = night ? "#cfe1ff" : "#1f4f96";
-    return `<g transform="translate(${haR(w * 0.72)} 113) scale(.86)"><ellipse cy="1" rx="22" ry="4" fill="#000" opacity=".25"/><g fill="${c}" opacity=".9"><circle cx="3" cy="-73" r="8.500"/><path d="M-7 -60Q1 -66 9 -60Q13 -48 10 -33H-6Q-10 -48 -7 -60Z"/></g>${haLine("M-5 -57Q-15 -48 -17 -36M8 -57Q14 -47 22 -42M-2 -34Q-6 -20 -8 -14L-18 -2M6 -34Q12 -22 12 -16L15 -1", c, 7, 'opacity=".9"')}${haLine("M-30 -52h-12M-32 -40h-18M-30 -28h-11", night ? "#86b8ff" : "#2f7de1", 3)}</g>`;
-  },
+  // Someone, doing what is done there
+  motion: (w, night, { type, ...who }) => hfFolk(type, w, { night, ...who }),
 };
 export const HA_EFFECT_KINDS = Object.keys(HA_EFFECTS);
 
-/** `fx`: `{ kind, … }`, over a room `w` by `h`. */
-export const haEffect = (fx, { type, w, h, night }) => (HA_EFFECTS[fx?.kind] ? `<g transform="scale(${(h / HA_H).toFixed(4)})">${HA_EFFECTS[fx.kind]((w * HA_H) / h, night, { ...fx, type })}</g>` : "");
+/** `fx`: `{ kind, … }`, over a room `w` by `h`; `lit`: a lamp is on. */
+export const haEffect = (fx, { type, w, h, night, lit = false }) => (HA_EFFECTS[fx?.kind] ? `<g transform="scale(${(h / HA_H).toFixed(4)})">${HA_EFFECTS[fx.kind]((w * HA_H) / h, night, { lit, ...fx, type })}</g>` : "");
