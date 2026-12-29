@@ -2,7 +2,7 @@
 // What a room holds, sorted in families and in sections, and the card each family is shown with: the mini cards that are
 // installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
 import { HC_APPLIANCES, hcRobotIcon, hcRobotName, hcWetVacuum } from "./appliances.js";
-import { hcName, hcNumber, hcShortName, hcStateText } from "./helpers.js";
+import { hcList, hcName, hcNumber, hcShortName, hcStateText } from "./helpers.js";
 import { HC_DANGERS, hcCardLimits, hcIsTv, hcMeasureLevel, hcMeasures } from "./model.js";
 import { HA_COOLERS } from "../house-art/fans.js";
 import { hcAirOn, hcCools } from "./opening-kinds.js";
@@ -236,6 +236,19 @@ const hcAdvised = (family, c) => {
   return card?.startsWith("climate-air") ? "Climate & Air" : name;
 };
 
+/** The sections of a room open from the start (`open_sections`, the room's over the house's), or null when nothing says it. */
+export const hcOpenSections = (config, roomId) => {
+  const own = config.rooms?.[roomId]?.open_sections ?? config.open_sections;
+  return own == null ? null : hcList(own).filter((id) => id in HC_TABS);
+};
+/** What `open_sections` is when it is not set: the environment, on its card. */
+export const HC_OPEN_FIRST = ["environment"];
+/** The names of the sections, by ID. */
+export const hcSectionName = (id) => (id === "environment" ? "fam_measures" : `tab_${id}`);
+/** The sections of a room, to pick from. */
+export const hcSectionOptions = (t) => Object.keys(HC_TABS).map((value) => ({ value, label: t(hcSectionName(value)) }));
+/** Two lists of sections, whatever their order. */
+export const hcSameSections = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
 const HC_SECTION_ICONS = { environment: "mdi:leaf", openings: "mdi:window-closed-variant", lights: "mdi:lightbulb-group", air: "mdi:radiator", devices: "mdi:devices" };
 const hcSum = (level, parts) => ({ level, state: parts.filter(Boolean).join(" · ") });
 const hcFirst = (list) => (list.length > 1 ? `${list[0]} +${list.length - 1}` : list[0]);
@@ -335,11 +348,13 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, opened,
     for (const o of overs.values()) cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...language };
     if (!Object.keys(held).length) continue;
     const says = hcSays[id](held, { t, tn, lang, running, measures: id === "environment" ? hcMeasures(hass, inventory, roomId, lang) : null });
-    sections.push({ id, icon: HC_SECTION_ICONS[id], title: t(id === "environment" ? "fam_measures" : `tab_${id}`), ...says, cards, lines, missing: [...missing].filter(Boolean) });
+    sections.push({ id, icon: HC_SECTION_ICONS[id], title: t(hcSectionName(id)), ...says, cards, lines, missing: [...missing].filter(Boolean) });
   }
   const rich = sections.length > 0 && Object.values(HC_MINIS).flat().some((m) => !m.card.startsWith("room-") && hcInstalled(m.card));
-  // The Environment card is always there, under the alerts; the only other section has nothing to fold. A folded one makes no card
-  const bare = (x) => x.id === "environment" && x.cards.length > 0;
+  // The Environment card needs no line over it, unless it is to be folded; the only other section has nothing to fold. A folded
+  // one makes no card
+  const shown = (hcOpenSections(config, roomId) ?? HC_OPEN_FIRST).includes("environment");
+  const bare = (x) => x.id === "environment" && shown && x.cards.length > 0;
   const alone = sections.filter((x) => !bare(x)).length < 2;
   const own = sections.map((x) => ({ ...x, bare: bare(x) || alone })).map((x) => (x.bare || opened.has(x.id) ? { ...x, open: true } : { ...x, open: false, cards: [], lines: [], missing: [] }));
   return { rich, sections: own };

@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Folosește cardurile mele instalate",
   ed_use_cards_helper: "Altfel, linii simple",
   ed_show_remote: "Afișează telecomanda televizoarelor",
+  ed_open_sections: "Secțiuni deschise la deschiderea unei camere",
   ed_hidden: "Ascunsă",
   ed_covers: "Acoperă „{name}”",
   ed_own_window: "O fereastră proprie",

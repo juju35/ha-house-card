@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Mijn geïnstalleerde kaarten gebruiken",
   ed_use_cards_helper: "Anders eenvoudige regels",
   ed_show_remote: "Afstandsbediening van de tv's tonen",
+  ed_open_sections: "Secties uitgeklapt bij het openen van een kamer",
   ed_hidden: "Verborgen",
   ed_covers: "Bedekt ‘{name}’",
   ed_own_window: "Een eigen raam",

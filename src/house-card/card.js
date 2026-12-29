@@ -3,7 +3,7 @@ import { hcFace, HC_LOOKS } from "./people.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
-import { hcDetail, hcSenses } from "./families.js";
+import { hcDetail, hcOpenSections, hcSenses } from "./families.js";
 import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
@@ -82,7 +82,10 @@ export class HouseCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    const before = this._open && JSON.stringify(hcOpenSections(this._config, this._open));
     this._config = { ...HC_DEFAULTS, ...config };
+    // Set from the visual editor, with the room open beside it
+    if (this._open && JSON.stringify(hcOpenSections(this._config, this._open)) !== before) this._opened = new Set(hcOpenSections(this._config, this._open));
     this._inventory = null;
     this._shown = null;
     if (!this.shadowRoot) this._attach();
@@ -818,7 +821,7 @@ export class HouseCard extends HTMLElement {
   _show(id) {
     if (id) this._leaving = false;
     if (id !== this._open) {
-      this._opened.clear();
+      this._opened = new Set(id && hcOpenSections(this._config, id));
       this._unfolded = null;
     }
     this._open = id;

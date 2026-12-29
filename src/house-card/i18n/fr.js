@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Utiliser mes cartes installées",
   ed_use_cards_helper: "Sinon, des lignes simples",
   ed_show_remote: "Afficher la télécommande des télévisions",
+  ed_open_sections: "Sections dépliées à l'ouverture d'une pièce",
   ed_hidden: "Masquée",
   ed_covers: "Couvre « {name} »",
   ed_own_window: "Une fenêtre à part",

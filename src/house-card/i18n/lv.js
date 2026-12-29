@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Izmantot manas instalētās kartes",
   ed_use_cards_helper: "Citādi vienkāršas rindas",
   ed_show_remote: "Rādīt televizoru tālvadības pulti",
+  ed_open_sections: "Sadaļas, kas atvērtas, atverot telpu",
   ed_hidden: "Paslēpts",
   ed_covers: "Aizsedz “{name}”",
   ed_own_window: "Savs logs",

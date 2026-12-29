@@ -1608,6 +1608,55 @@ live("the Environment card of Room Cards has the measures of a room, with its li
   assert.equal(r.bedroom.length, r.has ? 1 : 0);
 });
 
+live("the sections unfolded from the start: for the house, for a room, none at all; the editor writes what differs", { setup: minis("light", "cover", "opening", "media") + SENSES + EDITOR + 'customElements.define("room-environment-card", class extends HTMLElement { setConfig(c) { this.config = c; } });' }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const open = () => [...card().shadowRoot.querySelectorAll('.sect[aria-expanded="true"]')].map((el) => el.dataset.id);
+    const enter = async (room, config) => {
+      if ($(".back")) $(".back").click();
+      card().setConfig(config);
+      await frame();
+      $(`.room[data-id="${room}"]`).click();
+      await frame();
+      return [open().join(), !!$('.sect[data-id="environment"]'), !!$(".cards room-environment-card")];
+    };
+    senses();
+    await frame();
+    const seen = {
+      house: await enter("living", { open_sections: ["lights", "openings"] }),
+      room: await enter("living", { open_sections: ["lights"], rooms: { living: { open_sections: "devices" } } }),
+      usual: await enter("kids", {}),
+      none: await enter("kids", { open_sections: [] }),
+    };
+    card().setConfig({ open_sections: ["environment", "lights"] });
+    await frame();
+    seen.changed = [open().join(), !!$(".cards room-environment-card")];
+    const ed = document.createElement("house-card-editor");
+    const sent = [];
+    ed.addEventListener("config-changed", (ev) => {
+      sent.push(ev.detail.config);
+      ed.setConfig(ev.detail.config);
+    });
+    ed.setConfig({});
+    ed.hass = card().hass;
+    document.body.append(ed);
+    const form = ed.querySelector("ha-form");
+    const pick = (el, open_sections) => {
+      el.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...el.data, open_sections } }, bubbles: true, composed: true }));
+      return sent.at(-1);
+    };
+    const first = form.data.open_sections;
+    const written = [pick(form, ["environment", "lights"]).open_sections, pick(form, []).open_sections, "open_sections" in pick(form, ["environment"])];
+    const rooms = ed.querySelector("house-rooms-editor").shadowRoot;
+    rooms.querySelector('[data-do="room"][data-room="living"]').click();
+    const own = rooms.querySelector('[data-id="f-style"]');
+    const inRoom = [own.data.open_sections, pick(own, []).rooms.living.open_sections, pick(own, ["environment"]).rooms?.living?.open_sections ?? null];
+    return { seen, first, written, inRoom };
+  });
+  assert.deepEqual(r.seen, { house: ["openings,lights", false, false], room: ["devices", false, false], usual: ["", false, true], none: ["", true, false], changed: ["lights", true] });
+  assert.deepEqual([r.first, r.written], [["environment"], [["environment", "lights"], [], false]]);
+  assert.deepEqual(r.inRoom, [["environment"], [], null]);
+});
+
 live("a room with nothing but a card of the config does not say that it is empty", { setup: minis("mine"), config: { rooms: { cellar: { cards: [{ type: "custom:mine-mini-card" }] } } } }, async (page) => {
   const r = await page.evaluate(async () => {
     const h = card().hass;

@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Använd mina installerade kort",
   ed_use_cards_helper: "Annars enkla rader",
   ed_show_remote: "Visa tv-apparaternas fjärrkontroll",
+  ed_open_sections: "Sektioner utfällda när ett rum öppnas",
   ed_hidden: "Dold",
   ed_covers: "Täcker ”{name}”",
   ed_own_window: "Ett eget fönster",

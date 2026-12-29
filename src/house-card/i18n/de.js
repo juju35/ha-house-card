@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Meine installierten Karten verwenden",
   ed_use_cards_helper: "Sonst einfache Zeilen",
   ed_show_remote: "Fernbedienung der Fernseher anzeigen",
+  ed_open_sections: "Beim Öffnen eines Raums aufgeklappte Abschnitte",
   ed_hidden: "Ausgeblendet",
   ed_covers: "Verdeckt „{name}“",
   ed_own_window: "Ein eigenes Fenster",

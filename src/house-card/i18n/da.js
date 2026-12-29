@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Brug mine installerede kort",
   ed_use_cards_helper: "Ellers enkle linjer",
   ed_show_remote: "Vis fjernbetjeningen til tv'erne",
+  ed_open_sections: "Sektioner foldet ud, når et rum åbnes",
   ed_hidden: "Skjult",
   ed_covers: "Dækker “{name}”",
   ed_own_window: "Sit eget vindue",

@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Koristi moje instalirane kartice",
   ed_use_cards_helper: "Inače, jednostavni redovi",
   ed_show_remote: "Prikaži daljinski upravljač televizora",
+  ed_open_sections: "Odeljci otvoreni pri otvaranju sobe",
   ed_hidden: "Sakriveno",
   ed_covers: "Pokriva „{name}“",
   ed_own_window: "Sopstveni prozor",

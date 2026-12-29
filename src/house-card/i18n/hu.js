@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "A telepített kártyáim használata",
   ed_use_cards_helper: "Különben egyszerű sorok",
   ed_show_remote: "A televíziók távirányítójának megjelenítése",
+  ed_open_sections: "Szoba megnyitásakor kinyitott szakaszok",
   ed_hidden: "Rejtett",
   ed_covers: "Ezt takarja: „{name}”",
   ed_own_window: "Saját ablak",

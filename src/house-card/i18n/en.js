@@ -233,6 +233,7 @@ export default {
   ed_use_cards: "Use my installed cards",
   ed_use_cards_helper: "Otherwise, simple lines",
   ed_show_remote: "Show the remote of the televisions",
+  ed_open_sections: "Sections unfolded when a room opens",
   ed_hidden: "Hidden",
   ed_covers: "Covers “{name}”",
   ed_own_window: "A window of its own",

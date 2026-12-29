@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Използвай инсталираните ми карти",
   ed_use_cards_helper: "Иначе прости редове",
   ed_show_remote: "Показване на дистанционното на телевизорите",
+  ed_open_sections: "Разгънати секции при отваряне на стая",
   ed_hidden: "Скрит",
   ed_covers: "Покрива „{name}“",
   ed_own_window: "Собствен прозорец",

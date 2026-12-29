@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Usa le mie schede installate",
   ed_use_cards_helper: "Altrimenti, righe semplici",
   ed_show_remote: "Mostra il telecomando dei televisori",
+  ed_open_sections: "Sezioni aperte all'apertura di una stanza",
   ed_hidden: "Nascosta",
   ed_covers: "Copre «{name}»",
   ed_own_window: "Una finestra propria",

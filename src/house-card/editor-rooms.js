@@ -7,7 +7,7 @@ import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
 import { HC_EDITOR_STYLES } from "./editor-styles.js";
-import { HC_GROUPED, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis } from "./families.js";
+import { HC_GROUPED, HC_OPEN_FIRST, HC_STYLES_OF, HC_TABS, hcCan, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcOpenSections, hcSameSections, hcSectionOptions } from "./families.js";
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
@@ -263,8 +263,8 @@ export class HouseRoomsEditor extends HTMLElement {
     const forms = {
       "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "character", selector: { select: { mode: "dropdown", options: [["auto", "solar_auto"], ...HC_LOOKS.map((look) => [look, `look_${look}`]), ["none", "card_none"]].map(([value, key]) => ({ value, label: this._t(key) })) } } }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, character: own.character === false ? "none" : own.character || "auto", tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
       "f-style": [
-        [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "room_card", selector: { boolean: {} } }],
-        { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
+        [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "open_sections", selector: { select: { multiple: true, mode: "list", options: hcSectionOptions((key) => this._t(key)) } } }, { name: "room_card", selector: { boolean: {} } }],
+        { scene: own.scene || "auto", open_sections: hcOpenSections(this._config, room.id) ?? HC_OPEN_FIRST, room_card: own.card != null && own.card !== false },
       ],
       "f-add": [[{ name: "add", selector: { entity: {} } }], {}],
     };
@@ -351,7 +351,9 @@ export class HouseRoomsEditor extends HTMLElement {
     }
     const { card } = this._own(id);
     const on = card != null && card !== false;
-    this._send({ rooms: this._rooms(id, { scene: value.scene === "auto" ? undefined : value.scene, ...(value.room_card === on ? {} : { card: value.room_card || undefined }) }) });
+    // As for the house: nothing of its own to write
+    const sections = value.open_sections && hcSameSections(value.open_sections, hcOpenSections(this._config) ?? HC_OPEN_FIRST) ? undefined : value.open_sections;
+    this._send({ rooms: this._rooms(id, { open_sections: sections, scene: value.scene === "auto" ? undefined : value.scene, ...(value.room_card === on ? {} : { card: value.room_card || undefined }) }) });
   }
 
   // Is there a television in this room when nothing is set: one of Home Assistant, or the usual one

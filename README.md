@@ -178,6 +178,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
+| `open_sections` | `[environment]` | The sections already unfolded when a room opens: `environment`, `openings`, `lights`, `air`, `devices`, or `[]` for none. Without `environment`, its card folds into a line as the others. A room has its own with `rooms.<area ID>.open_sections` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
@@ -254,7 +255,7 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
 
-Under the alerts comes the environment of the room, on the Environment card of Room Cards when it is installed. The rest is sorted in sections, a line each: *Openings*, *Lights*, *Heating and air*, *Devices*. The line says how it is (*3 lights on*, *Heating to 20°*) and unfolds it in place, several at a time; the only one of a room has no line. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
+Under the alerts comes the environment of the room, on the Environment card of Room Cards when it is installed. The rest is sorted in sections, a line each: *Openings*, *Lights*, *Heating and air*, *Devices*. The line says how it is (*3 lights on*, *Heating to 20°*) and unfolds it in place, several at a time; `open_sections` says which ones are unfolded from the start, for the house or for a room; the only one of a room has no line. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
 | | Card |
 |---|---|
@@ -311,6 +312,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `thresholds` | Its own [limits](#thresholds). **YAML only** |
 | `hidden` | `true` to leave it out, as `exclude` does |
 | `style`, `scene`, `lights`, `covers`… | How it is shown when open: see [An open room](#an-open-room) |
+| `open_sections` | Its sections already unfolded, in place of those of the house |
 | `card` | `true` for the [Room card](https://github.com/juju35/ha-room-card#room) in place of the sections, `false` for never. Its options instead of `true` are **YAML only** |
 | `cards` | Other cards shown under its sections, of any kind. In the visual editor, **Other cards** of the room adds one with the card picker of Home Assistant, sets it by its form or in YAML, moves it or deletes it |
 

@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Používat moje nainstalované karty",
   ed_use_cards_helper: "Jinak jednoduché řádky",
   ed_show_remote: "Zobrazit dálkové ovládání televizorů",
+  ed_open_sections: "Sekce rozbalené při otevření místnosti",
   ed_hidden: "Skryté",
   ed_covers: "Zakrývá „{name}“",
   ed_own_window: "Vlastní okno",

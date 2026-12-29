@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Używaj moich zainstalowanych kart",
   ed_use_cards_helper: "W przeciwnym razie proste wiersze",
   ed_show_remote: "Pokaż pilota telewizorów",
+  ed_open_sections: "Sekcje rozwinięte po otwarciu pokoju",
   ed_hidden: "Ukryta",
   ed_covers: "Zasłania „{name}”",
   ed_own_window: "Własne okno",

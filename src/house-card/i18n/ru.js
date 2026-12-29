@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Использовать мои установленные карточки",
   ed_use_cards_helper: "Иначе простые строки",
   ed_show_remote: "Показывать пульт телевизоров",
+  ed_open_sections: "Разделы, развёрнутые при открытии комнаты",
   ed_hidden: "Скрыто",
   ed_covers: "Закрывает «{name}»",
   ed_own_window: "Отдельное окно",

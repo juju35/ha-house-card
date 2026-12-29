@@ -232,6 +232,7 @@ export default {
   ed_use_cards: "Usar mis tarjetas instaladas",
   ed_use_cards_helper: "Si no, líneas simples",
   ed_show_remote: "Mostrar el mando de los televisores",
+  ed_open_sections: "Secciones desplegadas al abrir una habitación",
   ed_hidden: "Oculta",
   ed_covers: "Cubre «{name}»",
   ed_own_window: "Una ventana propia",
