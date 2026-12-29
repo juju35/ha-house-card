@@ -189,6 +189,7 @@ export default {
   fam_robots: "Roboter",
   fam_appliances: "Haushaltsgeräte",
   fam_plugs: "Steckdosen",
+  fam_safety: "Melder",
   op_roof: "Dachfenster",
   op_venetian: "Jalousie",
   fan_ceiling: "Deckenventilator",

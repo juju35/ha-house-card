@@ -189,6 +189,7 @@ export default {
   fam_robots: "Roboti",
   fam_appliances: "Domácí spotřebiče",
   fam_plugs: "Zásuvky",
+  fam_safety: "Detektory",
   op_roof: "Střešní okno",
   op_venetian: "Žaluzie",
   fan_ceiling: "Stropní ventilátor",

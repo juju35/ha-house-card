@@ -189,6 +189,7 @@ export default {
   fam_robots: "Robots",
   fam_appliances: "Électroménager",
   fam_plugs: "Prises",
+  fam_safety: "Détecteurs",
   op_roof: "Fenêtre de toit",
   op_venetian: "Store vénitien",
   fan_ceiling: "Ventilateur de plafond",

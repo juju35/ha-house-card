@@ -252,6 +252,8 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 
 ### An open room
 
+Its header has the temperature, the humidity, and what the room measures: the air (CO₂, fine particles, volatile compounds), in green, amber or red by its limits, the noise and the light.
+
 What a room holds is sorted in tabs. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:
 
 | | Card |
@@ -266,6 +268,7 @@ What a room holds is sorted in tabs. Each kind of things is shown with its overv
 | `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
 | `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, those HomeKit does and those named as a plug, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
+| `safety` | [Safety](https://github.com/juju35/ha-safety-card): the smoke, carbon monoxide, gas and water leak detectors, with their battery |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
 
@@ -282,7 +285,7 @@ rooms:
 
 `group: false`, for the lights and the shutters, gives each its own mini card.
 
-`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance` or `power-device`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device` or `safety`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
 With one of these cards installed (Room Lights left aside), every room opens on its tabs. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
@@ -314,7 +317,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | The rank of an opening in the drawing, from left to right |

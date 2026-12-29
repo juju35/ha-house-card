@@ -5,6 +5,8 @@
 ### Features
 
 - **The remote of the televisions** in an open room: an Apple TV, a Philips TV or an Android TV has it on its Media card (1.14.1 or later for the overview). `show_remote: false` leaves it out, for the house, in the visual editor too, or for one room (`media: { show_remote: false }`).
+- **The air, the noise and the light of an open room** in its header, beside the temperature and the humidity: CO₂, fine particles and volatile compounds in green, amber or red by the limits of the room, the noise in dB, the light in lux.
+- **The detectors of a room** (smoke, carbon monoxide, gas, water leak) are in *Devices*, on the Safety card when it is installed, with their battery, else on lines. Until now a room only said them when they rang.
 
 ### Fixes
 

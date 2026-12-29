@@ -190,6 +190,7 @@ export default {
   fam_robots: "Robots",
   fam_appliances: "Appliances",
   fam_plugs: "Smart plugs",
+  fam_safety: "Safety detectors",
   op_roof: "Roof window",
   op_venetian: "Venetian blind",
   fan_ceiling: "Ceiling fan",

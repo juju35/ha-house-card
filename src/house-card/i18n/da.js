@@ -189,6 +189,7 @@ export default {
   fam_robots: "Robotter",
   fam_appliances: "Husholdningsapparater",
   fam_plugs: "Stikkontakter",
+  fam_safety: "Alarmsensorer",
   op_roof: "Ovenlysvindue",
   op_venetian: "Persienne",
   fan_ceiling: "Loftsventilator",

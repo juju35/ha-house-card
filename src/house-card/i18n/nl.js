@@ -189,6 +189,7 @@ export default {
   fam_robots: "Robots",
   fam_appliances: "Huishoudelijke apparaten",
   fam_plugs: "Stopcontacten",
+  fam_safety: "Melders",
   op_roof: "Dakraam",
   op_venetian: "Jaloezie",
   fan_ceiling: "Plafondventilator",

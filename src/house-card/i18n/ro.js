@@ -189,6 +189,7 @@ export default {
   fam_robots: "Roboți",
   fam_appliances: "Electrocasnice",
   fam_plugs: "Prize",
+  fam_safety: "Detectoare",
   op_roof: "Fereastră de mansardă",
   op_venetian: "Jaluzea",
   fan_ceiling: "Ventilator de tavan",

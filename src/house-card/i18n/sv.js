@@ -189,6 +189,7 @@ export default {
   fam_robots: "Robotar",
   fam_appliances: "Hushållsapparater",
   fam_plugs: "Eluttag",
+  fam_safety: "Larmsensorer",
   op_roof: "Takfönster",
   op_venetian: "Persienn",
   fan_ceiling: "Takfläkt",

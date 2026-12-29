@@ -189,6 +189,7 @@ export default {
   fam_robots: "Роботы",
   fam_appliances: "Бытовая техника",
   fam_plugs: "Розетки",
+  fam_safety: "Датчики безопасности",
   op_roof: "Мансардное окно",
   op_venetian: "Жалюзи",
   fan_ceiling: "Потолочный вентилятор",

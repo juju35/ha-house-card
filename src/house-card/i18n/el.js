@@ -189,6 +189,7 @@ export default {
   fam_robots: "Ρομπότ",
   fam_appliances: "Οικιακές συσκευές",
   fam_plugs: "Πρίζες",
+  fam_safety: "Ανιχνευτές",
   op_roof: "Παράθυρο στέγης",
   op_venetian: "Περσίδες",
   fan_ceiling: "Ανεμιστήρας οροφής",

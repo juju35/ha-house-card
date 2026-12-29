@@ -1499,3 +1499,66 @@ for (const [name, setup] of [["overview", overviews("media")], ["mini card", ""]
     assert.deepEqual(r, name === "overview" ? [null, false, null, false] : [true, null, true, null]);
   });
 }
+
+live("an open room says its air, its noise and its light; the light is heard in that room alone", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    const add = (id, state, device_class, unit_of_measurement, area_id = "kids") => {
+      states[id] = { entity_id: id, state, attributes: { friendly_name: id, device_class, unit_of_measurement } };
+      entities[id] = { entity_id: id, area_id };
+    };
+    add("sensor.k_pm25", "36", "pm25", "µg/m³");
+    add("sensor.k_pm10", "40", "pm10", "µg/m³");
+    add("sensor.k_aqi", "12", "aqi", undefined);
+    add("sensor.k_noise", "42.4", "sound_pressure", "dB");
+    add("sensor.k_lux", "1234", "illuminance", "lx");
+    add("sensor.shed_lux", "3", "illuminance", "lx", "shed");
+    card().hass = { ...h, states, entities, areas: { ...h.areas, shed: { area_id: "shed", name: "Shed" } } };
+    await frame();
+    let renders = 0;
+    const render = card()._render;
+    card()._render = function (...a) { renders++; return render.apply(this, a); };
+    set({ "sensor.k_lux": { state: "1300" } });
+    const closed = renders;
+    $('.room[data-id="kids"]').click();
+    await frame();
+    const facts = () => [...card().shadowRoot.querySelectorAll(".facts span")].slice(1).map((el) => [el.className, el.textContent]);
+    const seen = facts();
+    set({ "sensor.k_lux": { state: "8" } });
+    await frame();
+    return { closed, seen, pill: $(".roomhead .pill").textContent, light: facts().find(([, text]) => text.endsWith(" lx")), shed: !!$('.room[data-id="shed"]') };
+  });
+  assert.equal(r.closed, 0);
+  assert.equal(r.pill, "PM2.5 36", "said once, beside the name of the room");
+  assert.deepEqual(r.seen.filter(([level, text]) => !text.includes("%") && text !== "Charlie" && level), [["green", "CO₂ 640"], ["grey", "42 dB"], ["amber", "1,300 lx"]]);
+  assert.deepEqual(r.light, ["amber", "8 lx"]);
+  assert.equal(r.shed, false);
+});
+
+live("the detectors of a room: on the Safety card, whole, else on lines; one named in the config keeps its name", { setup: minis() }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    for (const [id, state, device_class] of [["binary_sensor.k_smoke", "off", "smoke"], ["binary_sensor.k_leak", "on", "moisture"]]) {
+      states[id] = { entity_id: id, state, last_changed: h.states["person.alex"].last_changed, attributes: { friendly_name: id, device_class } };
+      entities[id] = { entity_id: id, area_id: "terrace" };
+    }
+    card().hass = { ...h, states, entities };
+    await frame();
+    $('.room[data-id="terrace"]').click();
+    $('.tab[data-id="devices"]').click();
+    await frame();
+    const lines = [...card().shadowRoot.querySelectorAll('.lines .row[data-id*="k_"]')].map((el) => el.className);
+    const hint = $(".hint")?.textContent;
+    customElements.define("safety-card", class extends HTMLElement { setConfig(c) { this.config = c; } set hass(h) {} });
+    card().setConfig({ entities: { "binary_sensor.k_leak": { name: "Tap" } } });
+    await frame();
+    return { lines, hint, card: $("safety-card").config };
+  });
+  assert.deepEqual(r.lines, ["row green", "row red"]);
+  assert.match(r.hint, /Safety/);
+  assert.deepEqual(r.card, { type: "custom:safety-card", title: "Safety detectors", area: "terrace", entities: ["binary_sensor.k_smoke", { entity: "binary_sensor.k_leak", name: "Tap" }], illustration: false });
+});

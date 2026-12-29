@@ -4,7 +4,7 @@ import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_STYLES } from "./styles.js";
 import { hcCall, hcEsc, hcLang, hcList, hcMoreInfo, hcName, hcPluralKey, hcT } from "./helpers.js";
 import { hcDetail } from "./families.js";
-import { hcChanged, hcInventory, hcRead } from "./model.js";
+import { hcChanged, hcInventory, hcMeasures, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { HA_TURNING } from "../house-art/fans.js";
@@ -107,7 +107,7 @@ export class HouseCard extends HTMLElement {
       this._inventory = null;
       return true;
     }
-    const what = hcChanged(this._inventory, before.states, h.states, this._view);
+    const what = hcChanged(this._inventory, before.states, h.states, this._view, this._open);
     if (what === "inventory") this._inventory = null;
     // Left alone on the wall, it dims when the night falls
     if (this._resting && before.states["sun.sun"]?.state !== h.states["sun.sun"]?.state) return true;
@@ -294,6 +294,7 @@ export class HouseCard extends HTMLElement {
     this._model.folds = [this._unfoldedLists, [...this._spared]];
     this._model.own = this._own().map((a) => a.name || (a.entity ? hcName(h.states[a.entity], a.entity) : a.action));
     this._model.detail = this._open ? this._detail(t) : null;
+    this._model.measures = this._open ? hcMeasures(h, this._inventory, this._open, this._lang) : null;
     const sun = h.states["sun.sun"];
     this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
@@ -531,8 +532,8 @@ export class HouseCard extends HTMLElement {
   // ── A room, open ──
   _about(m, r) {
     const outside = r.place === "outside";
-    const fact = (level, icon, text) => (text ? `<span class="${level}">${hcIcon(icon)}${hcEsc(text)}</span>` : "");
-    const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
+    const fact = (level, icon, text, title) => (text ? `<span class="${level}"${title ? ` title="${hcEsc(title)}"` : ""}>${hcIcon(icon)}${hcEsc(text)}</span>` : "");
+    const facts = fact("amber", "mdi:thermometer", r.temp) + fact("cyan", "mdi:water-percent", r.humidity) + m.measures.filter((x) => x.text !== r.alert?.text).map((x) => fact(x.level, x.icon, x.text, x.title)).join("") + m.people.filter((p) => p.room === r.id).map((p) => fact("green", "mdi:account", p.name)).join("");
     // The Room card has no section for the robots: they are shown here. The tabs have it all, but for what is wrong
     const rows = m.detail ? m.see.filter((s) => s.kind !== "open").map((s) => ({ ...s, act: false })) : [...m.see.map((s) => ({ ...s, act: false })), ...m.running.filter((s) => s.kind !== "media")];
     const own = rows.filter((s) => s.room === r.id);
