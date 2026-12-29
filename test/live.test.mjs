@@ -1409,3 +1409,18 @@ live("on a phone the day again opens on the house, its slider in the screen", { 
   });
   assert.deepEqual(r, { above: true, slider: true, house: true });
 });
+
+live("after a long press whose finger leaves the room, the next press of a key is heard", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const room = $('.room[data-id="living"]');
+    room.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, button: 0 }));
+    await new Promise((done) => setTimeout(done, 600));
+    room.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, composed: true }));
+    await new Promise((done) => setTimeout(done, 50));
+    // Enter on a focused button: a click without a pointer
+    room.click();
+    await frame();
+    return $(".sheet").hidden;
+  });
+  assert.equal(r, false);
+});

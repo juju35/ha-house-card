@@ -17,6 +17,7 @@
 - **A washing machine that rests between two phases** is no longer said to be finished when an area or a device changes in Home Assistant at that moment.
 - **On a wall tablet**: the house takes the new size of the screen when it goes full screen or is turned, and a card left alone since the day is dimmed when the night falls.
 - **The mini card**: folded during a replay, it is back on the house of now; its full screen button works.
+- **After a long press** given up on a room, the next press of a key is no longer ignored.
 - **The visual editor**: the list of the devices without a room stays open while you settle them, and the search of the drawings starts empty.
 
 ## 1.8.1 - 2026-12-29

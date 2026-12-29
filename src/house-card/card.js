@@ -745,6 +745,9 @@ export class HouseCard extends HTMLElement {
   }
 
   _release(ev) {
+    // The click of a long press comes just after the finger leaves, never after a gesture given up: the next one is another press
+    if (this._held && ev.type === "pointercancel") this._held = false;
+    else if (this._held && ev.type === "pointerup") setTimeout(() => (this._held = false), HC_HOLD - 100);
     if (!this._pressed || (ev.type === "pointermove" && Math.hypot(ev.clientX - this._from[0], ev.clientY - this._from[1]) < HC_SLIP)) return;
     clearTimeout(this._holding);
     this._unpress();
