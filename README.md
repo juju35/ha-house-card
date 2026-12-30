@@ -186,6 +186,8 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `unfold` | | The cards unfolded as a room opens, by the same names: `lights: true` always, `plugs: false` never. The others are `auto`: unfolded when something in them is on, open, playing, running or wrong, folded when all is quiet. A room has its own with `rooms.<area ID>.unfold` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `recordings_admin_only` | `false` | In an open room, the recordings of the cameras for the administrators only, in the Home Camera and Baby Monitor cards. For one room: `cameras: { recordings_admin_only: true }`. It hides them here, it is not an access right: Home Assistant's media browser still lists them for every user, unless the integration of the camera refuses them |
+| `cameras` | | The settings of the cameras of the open rooms: see [The settings of the cameras](#the-settings-of-the-cameras) |
+| `camera_wall` | | Those of [all the cameras](#all-the-cameras) on the whole screen, when they differ |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
 | `group_lights`, `group_covers` | `true` | One card for all the lights, for all the shutters of a room |
 | `language` | Home Assistant's | The language of the card |
@@ -263,6 +265,39 @@ Under the lists, [Starter](https://github.com/juju35/ha-starter) names the proje
 The round button beside the bell shows every camera of the house on the whole screen, side by side and live, in as many columns as make them the largest. A tap on one shows it alone, with its controls; the button at the top, or Escape, comes back to the house. On an iPhone, which gives its screen to no page, the cameras cover the page.
 
 It is the wall of [Home Camera](https://github.com/juju35/ha-camera) (4.33 or later), in the order of your rooms. The cameras in privacy mode are left out. The button shows when Home Camera is installed and the rooms have two cameras or more, unless all are in privacy mode; `show_cameras: false` takes it away.
+
+### The settings of the cameras
+
+They go to the cards that show the cameras, under the names they have there. `cameras` is for every open room; a room has its own in `rooms.<area ID>.cameras`, and all the cameras on the whole screen in `camera_wall`. Both take from `cameras` what they do not say. All are in the visual editor, but those marked YAML.
+
+```yaml
+type: custom:house-card
+cameras:
+  quality_entity: input_select.camera_quality
+  fullscreen_quality: hd
+  overlay_timeout: 5
+rooms:
+  terrace:
+    cameras:
+      columns: 1
+      hide_overlay: [siren, light]
+camera_wall:
+  overlay_timeout: 3
+```
+
+| Option | Default | | Baby Monitor too |
+|---|---|---|---|
+| `quality_entity`, `hd_option`, `sd_option` | none, `HD`, `SD` | The quality selector: an `input_select` or a `select`, and its two options. Without it, the HD / SD switch of the card | |
+| `fullscreen_quality` | `hd` | `hd`, `sd` or `same`: the stream of a camera alone in fullscreen | yes |
+| `overlay_timeout` | `0` | Seconds without a touch before the name and the buttons fade out (`0`: never) | yes |
+| `columns` | `2` | The columns of an open room; the whole screen chooses its own | |
+| `aspect_ratio` | `16:9` | The shape of the images | |
+| `show_badges`, `show_motion` | `true` | The privacy badges, the motion badge | |
+| `hide_overlay` | | YAML: what to leave out of the images, as a list (`quality`, `sound`, `pip`, `ptz`, `talk`, `light`, `track`, `siren`…) | yes |
+| `show_summary`, `snapshot_interval` | `true`, `10` | YAML: the line under the title; the seconds between two pictures of a second lens | |
+| `recordings`, `frigate` | | YAML: as in the card | yes |
+
+Each is explained in [Home Camera](https://github.com/juju35/ha-camera#options-reference) and in [Baby Monitor](https://github.com/juju35/ha-baby-monitor-card#configuration).
 
 ### The Info view
 

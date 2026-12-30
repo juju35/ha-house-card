@@ -5,6 +5,7 @@
 ### Features
 - **On a phone, a swipe from the left edge of the screen leaves an open room for the house**, as in any app: in the app of Home Assistant, where it no longer opens the sidebar while a room is open, and in the browser. The back button of Android does the same. On the house, nothing changes.
 - **Back on the house on a phone, the page is at its top**, however far the room was read.
+- **The settings of the cameras**, for the house (`cameras`), for one room (`rooms.<area ID>.cameras`) and for all the cameras on the whole screen (`camera_wall`), in the visual editor too: the quality selector, the quality in fullscreen, the seconds before the buttons fade out, the shape of the images, the columns, the badges. In YAML, also the buttons to leave out (`hide_overlay`), the recordings and Frigate.
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.

@@ -1,6 +1,8 @@
 // ── Every camera of the house on the whole screen ──
 // The wall of the Cameras panel (ha-camera): it knows how many columns fit, leaves out the cameras in privacy mode, and has its
 // own button and Escape to leave. It is made on the press, over the card, and goes away with its streams once left.
+import { hcCameraSets } from "./cameras.js";
+
 export const HC_WALL = "hc-camera-wall";
 
 /** An older ha-camera has the wall, without its whole screen. */
@@ -30,8 +32,9 @@ export const hcWallCameras = ({ rooms, fixes }, read) => {
   return list.length > 1 && read.some((r) => r.cameras.some((state) => state !== "hidden")) ? list : [];
 };
 
-export const hcWallConfig = (cameras, { recordings_admin_only: admins, rooms, language }) => ({
+export const hcWallConfig = (cameras, { recordings_admin_only: admins, rooms, language, cameras: house, camera_wall: own }) => ({
   cameras,
+  ...hcCameraSets("home", house, own),
   ...((admins || Object.values(rooms || {}).some((r) => r?.cameras?.recordings_admin_only)) && { recordings_admin_only: true }),
   ...(language && { language }),
 });
