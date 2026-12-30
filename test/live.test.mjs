@@ -2077,9 +2077,20 @@ live("under the wall of the cameras the house stops: no drawing, no size of its 
     seen.back = [getComputedStyle(frameOf).contentVisibility, $(".title").textContent, frameOf.getAttribute("style") || ""];
     await new Promise((done) => setTimeout(done, 400));
     seen.sized = sized > 0;
+    // A browser without content-visibility: the house is out of the screen, the page as high as before
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...x) => !String(x[0]).includes("content-visibility") && supports(...x);
+    const page = document.documentElement.scrollHeight;
+    $('[data-act="cameras"]').click();
+    await frame();
+    const away = frameOf.getBoundingClientRect().bottom < 0 && document.documentElement.scrollHeight === page;
+    $("hc-camera-wall").toggleWall();
+    await frame();
+    seen.old = [away, frameOf.style.transform];
+    CSS.supports = supports;
     return seen;
   });
-  assert.deepEqual(r, { older: false, covered: ["hidden", true], still: [true, 0], escape: ["x:y", true], back: ["visible", "Later", ""], sized: true });
+  assert.deepEqual(r, { old: [true, ""], older: false, covered: ["hidden", true], still: [true, 0], escape: ["x:y", true], back: ["visible", "Later", ""], sized: true });
 });
 
 live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {

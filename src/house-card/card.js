@@ -1000,6 +1000,8 @@ export class HouseCard extends HTMLElement {
     if (on) this._frame.style.setProperty("contain-intrinsic-height", `${this._frame.clientHeight}px`);
     else this._frame.style.removeProperty("contain-intrinsic-height");
     this._frame.style.contentVisibility = on ? "hidden" : "";
+    // Before Safari 18: out of the screen, where the cameras stop too, without moving the page
+    if (!globalThis.CSS?.supports?.("content-visibility", "hidden")) this._frame.style.transform = on ? "translateY(-99999px)" : "";
   }
 
   // Left alone: back on the house, dimmed by night
