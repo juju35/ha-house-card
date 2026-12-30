@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { after, test } from "node:test";
+import { tokenizer } from "acorn";
 import { makeHass, NOW } from "../scripts/screenshots/mock.mjs";
 import * as harness from "../scripts/screenshots/harness.mjs";
 
@@ -23,9 +24,18 @@ const open = async (config = {}, before = async () => {}) => {
 
 test("no part is in the card, and each says its version", { skip: !built && "no bundle" }, () => {
   const read = (part) => readFileSync(`${dist}ha-house-card${part}.js`, "utf8");
-  assert.doesNotMatch(read(""), /class (HouseCardEditor|HouseRoomsEditor|CcCarPicker)|haChristmasTree = |HA_SHELL = |haLookPicture = /);
+  // The files are minified: a part is recognised by its longest text, not by the names of its classes.
+  const longest = (code) =>
+    [...tokenizer(code, { ecmaVersion: "latest", sourceType: "module" })]
+      .filter((t) => ["string", "template"].includes(t.type.label))
+      .map((t) => t.value)
+      .sort((a, b) => b.length - a.length)[0];
   const { version } = JSON.parse(readFileSync(`${harness.root}package.json`, "utf8"));
-  for (const part of [".editor", ".houses", ".tree"]) assert.ok(read(part).includes(`export const version = "${version}";`), part);
+  for (const part of [".editor", ".houses", ".tree"]) {
+    const code = read(part);
+    assert.ok(!read("").includes(longest(code)), `${part} is not in the card`);
+    assert.match(code, new RegExp(`"${version.replaceAll(".", "\\.")}"`), part);
+  }
   assert.deepEqual(readdirSync(dist).filter((f) => !f.includes(".i18n.")).sort(), ["ha-house-card.editor.js", "ha-house-card.houses.js", "ha-house-card.js", "ha-house-card.tree.js"]);
 });
 
