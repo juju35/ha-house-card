@@ -1,7 +1,9 @@
 // Every room of the house, in every state, is a picture that parses: an <img> shows nothing at all of a broken SVG.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { HA_OTHERS } from "../src/house-art/kinds.js";
 import { hmOutsidePicture, hmPlan, hmRoomPicture, hmShellPicture, hmYardPicture } from "../src/house-art/house.js";
+import * as looks from "../src/house-art/looks.js";
 import { HC_ROOM_TYPES } from "../src/house-card/room-types.js";
 
 const check = (svg, what) => {
@@ -21,6 +23,9 @@ const check = (svg, what) => {
   for (const [, id] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.has(id), `${what}: #${id} is not defined`);
   assert.equal(ids.size, [...svg.matchAll(/ id="/g)].length, `${what}: an id is used twice`);
 };
+
+// The kinds of houses loaded on demand by the card
+Object.assign(HA_OTHERS, looks);
 
 test("every room, day and night, its light on and off, its shutter and its window", () => {
   for (const type of HC_ROOM_TYPES) {

@@ -4,7 +4,7 @@ import { haPuff, haR } from "./scenery.js";
 import { haHeavens, haSkyOf } from "./weather.js";
 import { haEffect } from "./effects.js";
 import { haLamps } from "./lamps.js";
-import { haN } from "./look-shells.js";
+import { haN } from "./kinds.js";
 import { hrC, hrG, hrGrain, hrL, hrP, hrR, hrU } from "./house-kit.js";
 import { hrBloom, hrBush, hrFence, hrHills, hrSun, hrTree } from "./rooms-outdoors.js";
 import { haDraw, haWall } from "./rooms.js";

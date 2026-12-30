@@ -3,7 +3,7 @@
 // corrected in them. The buttons (`actions`) stay in YAML. The mini card has the same options: those
 // of the card it unfolds into.
 import { HC_I18N } from "./i18n/hc-i18n.js";
-import { HA_LOOKS } from "../house-art/looks.js";
+import { HA_LOOKS } from "../house-art/kinds.js";
 import { HouseCard } from "./card.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
 import { HC_STYLES_OF } from "./families.js";

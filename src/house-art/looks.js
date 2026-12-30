@@ -3,14 +3,13 @@
 // style. The walls are left plain: the rooms laid over them bring their own. From the house of ha-starter's panel, copied;
 // here it follows the weather, and the chalet is white only when it snows.
 import { haPuff, haR, haRng } from "./scenery.js";
-import { HA_SHELL, HA_STYLE, haFir, haLawn, haMountains, haN } from "./look-shells.js";
+import { haN } from "./kinds.js";
+import { HA_SHELL, HA_STYLE, haFir, haLawn, haMountains } from "./look-shells.js";
 import { hrPaint } from "./house-kit.js";
 import { hrSun } from "./rooms-outdoors.js";
 import { haLg, haRad } from "./rooms.js";
 import { haAir, haHeavens, haSkyOf } from "./weather.js";
 
-/** The kinds of houses; the first is the one of shell.js, with its loft. */
-export const HA_LOOKS = ["juju35", "country", "modern", "apartment", "chalet", "coastal", "cabin"];
 const HA_LEVEL_SLAB = 11;
 const haLookOf = (look) => ({ ...HA_STYLE.chalet, ...HA_STYLE[look] });
 /** Nothing is dug under a pool, a shop or wheels: the basement is then the lowest level. */
@@ -53,7 +52,6 @@ const HA_ROOFS = {
 /** The line of the roof, in the measures of the plan, for what is hung from it. */
 export const haLookOutline = ({ look, x0, x1, top: topAt, short = false, air = 0 }) => {
   const c = (x0 + x1) / 2;
-  if (!look) return [[x0 - 34, topAt + 2], [c, 34 + air], [x1 + 34, topAt + 2]];
   const sky = haLookOf(look).sky + air;
   const top = topAt - sky;
   const lines = {

@@ -8,7 +8,7 @@ import { hcChanged, hcInventory, hcRead } from "./model.js";
 import { hcGlassed } from "./opening-kinds.js";
 import { hcFill, hcFillParts } from "./redraw.js";
 import { HA_TURNING } from "../house-art/fans.js";
-import { HA_LOOKS } from "../house-art/looks.js";
+import { HA_LOOKS } from "../house-art/kinds.js";
 import { ccCarKey } from "./catalogue.js";
 import { hcLayout } from "./layout.js";
 import { HC_GLAZED } from "./room-types.js";
@@ -24,6 +24,7 @@ import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
 import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
+import { hcArt, hcArtComing, hcAwaitArt, hcPart } from "./parts.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
 // More than so many inventories in so long is a start of Home Assistant: then one at each pause
@@ -72,6 +73,12 @@ const hcHide = (el, hidden) => {
 };
 const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
+// Is there anything in it? Without listing thousands of states
+const hcAny = (o) => {
+  for (const _ in o) return true;
+  return false;
+};
+
 export class HouseCard extends HTMLElement {
   _spared = new Set();
   // The cards of the open room: `{ node, card }`, by their config
@@ -97,9 +104,13 @@ export class HouseCard extends HTMLElement {
     return {};
   }
 
-  static getConfigElement() {
+  // The editor is a file of its own, fetched as it opens
+  static async getConfigElement() {
+    await hcPart("editor");
     // biome-ignore lint/complexity/noThisInStatic: the mini card opens its own editor.
-    return document.createElement(`${this.tag}-editor`);
+    const tag = `${this.tag}-editor`;
+    await customElements.whenDefined(tag);
+    return document.createElement(tag);
   }
 
   setConfig(config) {
@@ -135,6 +146,7 @@ export class HouseCard extends HTMLElement {
     const h = this._hass;
     if (!this._config || !h) return false;
     if (!before || !this._inventory) return true;
+    if (!hcAny(h.states)) return false;
     if (["entities", "devices", "areas", "floors", "panels"].some((k) => before[k] !== h[k])) return this._recount();
     const what = hcChanged(this._inventory, before.states, h.states, this._view, this._open);
     if (what === "inventory") return this._recount();
@@ -228,6 +240,12 @@ export class HouseCard extends HTMLElement {
     setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
     this._noWall = hcAwaitWall(this._redraw);
+    // Another kind of house may be higher: its plan and its room on the screen too
+    this._noArt = hcAwaitArt((name) => {
+      if (name === "houses" ? !this._config || this._askedLook === HA_LOOKS[0] : this._model?.season !== "christmas" || !hcArt(name)) return;
+      if (name === "houses") this._inventory = null;
+      this._redraw();
+    });
     this._render();
   }
 
@@ -237,6 +255,7 @@ export class HouseCard extends HTMLElement {
     clearTimeout(this._recounting);
     this._recounting = null;
     this._noWall?.();
+    this._noArt?.();
     this._wall?.remove();
     this._wall = null;
     this._cover(false);
@@ -365,9 +384,13 @@ export class HouseCard extends HTMLElement {
     return forced === "night" || (forced !== "day" && this._dark);
   }
 
-  // The kind of house
-  get _look() {
+  // The kind of house asked for, and the one to draw: the first until the drawings of the others are in
+  get _askedLook() {
     return HA_LOOKS.includes(this._config.house_style) ? this._config.house_style : HA_LOOKS[0];
+  }
+
+  get _look() {
+    return this._askedLook === HA_LOOKS[0] || hcArt("houses") ? this._askedLook : HA_LOOKS[0];
   }
 
   // The weather outside, null under a clear sky
@@ -386,10 +409,17 @@ export class HouseCard extends HTMLElement {
   _render() {
     const h = this._hass;
     if (!this._config || !h?.states || this._covered) return;
+    // Home Assistant has lost all its states for a moment: what is shown stays, the room open too
+    if (this._drawn && this._inventory && !hcAny(h.states)) return;
     if (!this._drawn) {
       // The first drawing waits for the page, and so for the width of the card: Home Assistant gives the states before,
       // and the house would be drawn once for a phone, then again for a wide screen
       if (!this.isConnected) return;
+      // Never the wrong house first
+      if (this._askedLook !== HA_LOOKS[0] && hcArtComing("houses")) {
+        this._waited = true;
+        return;
+      }
       this._wide = this.clientWidth >= HC_WIDE;
       this._broad = this.clientWidth >= HC_BROAD;
     }
@@ -510,9 +540,12 @@ export class HouseCard extends HTMLElement {
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
   // (overflow-anchor), but not every Safari: there the page is moved by as much. What a press changes is left as it falls.
   _still(draw) {
-    if (HouseCard.anchored || this._acting || !this._el) return draw();
+    // The first drawing moves nothing, unless it had to wait: the page was there before it
+    const late = !this._el && this._waited;
+    this._waited = false;
+    if (HouseCard.anchored || this._acting || (!this._el && !late)) return draw();
     // The column of a card as high as the screen scrolls by itself
-    const column = [this._el.lists, this._el.sheet].find((x) => x.scrollTop > 0);
+    const column = [this._el?.lists, this._el?.sheet].find((x) => x?.scrollTop > 0);
     if (!column && !(this.getBoundingClientRect().top < 0)) return draw();
     const top = column?.getBoundingClientRect().top ?? 0;
     const seen = [...(column ?? this.shadowRoot).querySelectorAll(".views, .person, .action, .list, .row, .extra, .fam, .info-tile")].map((el) => [el, el.getBoundingClientRect()]);
@@ -553,7 +586,7 @@ export class HouseCard extends HTMLElement {
 
   // ── The house ──
   _plan(mode, short = false, rise = 0) {
-    return (this._layouts[`${mode}${short ? " short" : ""}${rise ? ` ${rise}` : ""}`] ||= hcLayout(this._inventory.rooms, mode, this._look, short, rise));
+    return (this._layouts[`${this._look} ${mode}${short ? " short" : ""}${rise ? ` ${rise}` : ""}`] ||= hcLayout(this._inventory.rooms, mode, this._look, short, rise));
   }
 
   _picture(room, pw, ph, outside, low = 0) {

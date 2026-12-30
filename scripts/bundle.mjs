@@ -69,6 +69,23 @@ const moduleCode = (path) => {
   return out.replace(/^\n+/, "");
 };
 
+/** What the modules of an entry file take from the modules outside it: the names of their imports, in order. */
+export const outsideNames = (entry) => {
+  const path = `${root}${entry}`;
+  const files = [...readFileSync(path, "utf8").matchAll(SIDE)].map((m) => join(dirname(path), m[1]));
+  const names = new Set();
+  for (const file of files) {
+    for (const n of parse(readFileSync(file, "utf8"), { ecmaVersion: "latest", sourceType: "module" }).body) {
+      if (n.type !== "ImportDeclaration" || files.includes(join(dirname(file), n.source.value))) continue;
+      for (const s of n.specifiers) {
+        if (s.type !== "ImportSpecifier" || s.imported.name !== s.local.name) throw new Error(`${file}: import { ${s.local.name} } by its own name`);
+        names.add(s.local.name);
+      }
+    }
+  }
+  return [...names].sort();
+};
+
 export const bundle = (entry = "src/index.js") => {
   const path = `${root}${entry}`;
   const parts = [...readFileSync(path, "utf8").matchAll(SIDE)].map((m) => moduleCode(join(dirname(path), m[1])));

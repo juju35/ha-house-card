@@ -84,6 +84,10 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   the order is the one `hcRead` calls `draw()` in. What the card guesses lives in `room-types.js`, `lamp-kinds.js`,
   `appliances.js` and `hcRole` (`model.js`), and each guess has its correction in the config (`rooms`, `entities`).
 - The shutters button moves covers all at once: a cover whose name may be a door or a gate must never get in (`HC_NO_SHADE`).
+- `parts.js` loads what few pages need, files of their own next to the card (`PARTS` in `scripts/build.mjs`): the visual editor (`index-editor.js`), awaited by
+  `getConfigElement`, the Christmas tree (`src/house-art/index-tree.js`) and the kinds of houses but the first (`index-houses.js`): `HA_OTHERS`
+  (`kinds.js`) is empty until they are in, and the first drawing waits for them, so that the wrong house never shows. A part takes the names of the card it imports, listed by the build: import them by their own name,
+  and never import a module of a part from the card. An element of a part is defined by `hcDefine`.
 - `model.js` reads the states in two steps: the inventory (which entity is what, made again only when the registries or a
   device class change) and the reading. What it returns is rounded and worded: comparing two readings is comparing what is
   seen. Keep it so, and never return a raw number.

@@ -3,7 +3,7 @@
 // These cards are other projects: their released bundles are fetched, at a set version, for the captures alone. ROOM_CARD: a
 // local file instead; CARDS: a folder with the others.
 import { mkdirSync, readFileSync } from "node:fs";
-import { cardClip, iconsFor, launch, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
+import { cardClip, iconsFor, launch, loadEditor, mountCard, openPage, pair, root, writeIfChanged } from "./harness.mjs";
 import { mine } from "./shard.mjs";
 import { ACTIONS, FEEDS, makeHass, NOW, PEOPLE } from "./mock.mjs";
 
@@ -86,7 +86,12 @@ for (const { file, theme, width, tag = "house-card", press, mock = {}, config = 
   const page = await openPage(browser, { theme, width, icons, label: file, now: NOW, ws: FEEDS });
   for (const content of cards ? [...minis, HELPERS] : editor ? [HELPERS] : [roomCard]) await page.addScriptTag({ content });
   await mountCard(page, { tag, hass: makeHass({ ...(dark ? NIGHT : {}), ...mock }), config: { people: PEOPLE, actions: ACTIONS, ...config }, dark });
-  if (editor) await edit(page, editor);
+  if (editor) {
+    await loadEditor(page);
+    await edit(page, editor);
+  }
+  // Its drawing is fetched the first time it is wanted
+  if (config.season === "christmas") await page.waitForFunction(() => document.querySelector("#root > *").shadowRoot.querySelector(".season image"));
   if (view) await page.evaluate((id) => document.querySelector("#root > *").shadowRoot.querySelector(`[data-act="view"][data-id="${id}"]`).click(), view);
   if (press) await page.evaluate((s) => document.querySelector("#root > *").shadowRoot.querySelector(s).click(), press);
   // The day again, stopped in the evening
@@ -98,6 +103,8 @@ for (const { file, theme, width, tag = "house-card", press, mock = {}, config = 
       slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     }, at);
   }
+  // Another kind of house is drawn once its file is in
+  if (!editor) await page.waitForFunction(() => document.querySelector("#root > *").shadowRoot.querySelector("img"));
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {
     const el = document.querySelector("#root > *");

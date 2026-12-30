@@ -1,10 +1,10 @@
 // Entry point: lists the card's modules, in the order scripts/bundle.mjs concatenates them.
 import "./core.js";
+import "./parts.js";
 import "./i18n/hc-i18n.js";
 import "./helpers.js";
 import "./redraw.js";
 import "./catalogue.js";
-import "./car-picker.js";
 import "./pictures.js";
 import "./people.js";
 import "./room-types.js";
@@ -33,9 +33,4 @@ import "./replay.js";
 import "./tablet.js";
 import "./card.js";
 import "./mini-card.js";
-import "./editor-drag.js";
-import "./editor-styles.js";
-import "./editor-cards.js";
-import "./editor-rooms.js";
-import "./editor.js";
 import "./picker.js";
