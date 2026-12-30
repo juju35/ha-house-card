@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hcChanged, hcRead } from "../src/house-card/model.js";
+import { hcMeasures, hcMeasureLevel, hcChanged, hcRead } from "../src/house-card/model.js";
 import { hcLayout } from "../src/house-card/layout.js";
 import { hcRoomPlace, hcRoomType } from "../src/house-card/room-types.js";
 import { makeHass, now, read, update } from "./home.mjs";
@@ -179,6 +179,15 @@ test("the air: the worst kind shows, VOC in their unit, nothing outside", () => 
   assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppm", 0.5)), "kids").alert.text, "VOC 0.5");
   assert.equal(room(air(reading("sensor.a", "volatile_organic_compounds_parts", "ppb", 200)), "kids").fx, null);
   assert.equal(room(air(reading("sensor.a", "pm25", "µg/m³", 90, "terrace")), "terrace").alert, null);
+});
+
+test("two sensors of one kind: the worst speaks for the room, each keeps its own colour", () => {
+  const h = reading("sensor.kids_station_co2", "carbon_dioxide", "ppm", 1700)(update(makeHass({ quiet: true }), { "sensor.kids_co2": { state: "860" } }));
+  const { inventory, ...m } = read(h);
+  assert.deepEqual([m.see[0].state, m.see[0].id, m.see[0].level], ["CO₂ 1,700 ppm", "sensor.kids_station_co2", "red"]);
+  const kids = inventory.rooms.find((r) => r.id === "kids");
+  assert.deepEqual(["sensor.kids_co2", "sensor.kids_station_co2"].map((id) => hcMeasureLevel(inventory, kids, h.states[id])), ["green", "red"]);
+  assert.deepEqual(hcMeasures(h, inventory, "kids", "en")[0], { level: "red", text: "CO₂ 1,700 ppm" });
 });
 
 test("around its limit, the air does not come and go", () => {

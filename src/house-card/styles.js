@@ -94,8 +94,9 @@ export const HC_STYLES = `
   .over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
   .roams { animation: hc-roam 16s ease-in-out infinite; }
   @keyframes hc-roam { 0%, 100% { transform: translateX(0); } 46% { transform: translateX(var(--far)); } 50% { transform: translateX(var(--far)) scaleX(-1); } 96% { transform: translateX(0) scaleX(-1); } }
-  .bulb { animation: hc-bulb 2.4s ease-in-out infinite; } .b1 { animation-delay: -.8s; } .b2 { animation-delay: -1.6s; }
-  @keyframes hc-bulb { 50% { opacity: .45; } }
+  /* On, then off: some fifty bulbs that fade would paint the house again sixty times a second, all day long */
+  .bulb { animation: hc-bulb 3s steps(1) infinite; } .b1 { animation-delay: -1s; } .b2 { animation-delay: -2s; }
+  @keyframes hc-bulb { 0% { opacity: .45; } 33.33% { opacity: 1; } }
   .rail, .wire, .flow, .charge { fill: none; stroke-linejoin: round; stroke-linecap: round; }
   .rail { stroke: #2b1a08; stroke-opacity: .55; }
   .wire { stroke: #ffb21a; }
