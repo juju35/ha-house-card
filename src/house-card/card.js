@@ -73,6 +73,12 @@ const hcHide = (el, hidden) => {
 };
 const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
+// Is there anything in it? Without listing thousands of states
+const hcAny = (o) => {
+  for (const _ in o) return true;
+  return false;
+};
+
 export class HouseCard extends HTMLElement {
   _spared = new Set();
   // The cards of the open room: `{ node, card }`, by their config
@@ -140,6 +146,7 @@ export class HouseCard extends HTMLElement {
     const h = this._hass;
     if (!this._config || !h) return false;
     if (!before || !this._inventory) return true;
+    if (!hcAny(h.states)) return false;
     if (["entities", "devices", "areas", "floors", "panels"].some((k) => before[k] !== h[k])) return this._recount();
     const what = hcChanged(this._inventory, before.states, h.states, this._view, this._open);
     if (what === "inventory") return this._recount();
@@ -234,8 +241,9 @@ export class HouseCard extends HTMLElement {
     this._watchTablet();
     this._noWall = hcAwaitWall(this._redraw);
     // Another kind of house may be higher: its plan and its room on the screen too
-    this._noArt = hcAwaitArt(() => {
-      this._inventory = null;
+    this._noArt = hcAwaitArt((name) => {
+      if (name === "houses" ? !this._config || this._askedLook === HA_LOOKS[0] : this._model?.season !== "christmas" || !hcArt(name)) return;
+      if (name === "houses") this._inventory = null;
       this._redraw();
     });
     this._render();
@@ -401,12 +409,17 @@ export class HouseCard extends HTMLElement {
   _render() {
     const h = this._hass;
     if (!this._config || !h?.states || this._covered) return;
+    // Home Assistant has lost all its states for a moment: what is shown stays, the room open too
+    if (this._drawn && this._inventory && !hcAny(h.states)) return;
     if (!this._drawn) {
       // The first drawing waits for the page, and so for the width of the card: Home Assistant gives the states before,
       // and the house would be drawn once for a phone, then again for a wide screen
       if (!this.isConnected) return;
       // Never the wrong house first
-      if (this._askedLook !== HA_LOOKS[0] && hcArtComing("houses")) return;
+      if (this._askedLook !== HA_LOOKS[0] && hcArtComing("houses")) {
+        this._waited = true;
+        return;
+      }
       this._wide = this.clientWidth >= HC_WIDE;
       this._broad = this.clientWidth >= HC_BROAD;
     }
@@ -527,9 +540,12 @@ export class HouseCard extends HTMLElement {
   // A line comes or goes above what is read, in the card or under it: what is read must not move. Browsers hold it themselves
   // (overflow-anchor), but not every Safari: there the page is moved by as much. What a press changes is left as it falls.
   _still(draw) {
-    if (HouseCard.anchored || this._acting || !this._el) return draw();
+    // The first drawing moves nothing, unless it had to wait: the page was there before it
+    const late = !this._el && this._waited;
+    this._waited = false;
+    if (HouseCard.anchored || this._acting || (!this._el && !late)) return draw();
     // The column of a card as high as the screen scrolls by itself
-    const column = [this._el.lists, this._el.sheet].find((x) => x.scrollTop > 0);
+    const column = [this._el?.lists, this._el?.sheet].find((x) => x?.scrollTop > 0);
     if (!column && !(this.getBoundingClientRect().top < 0)) return draw();
     const top = column?.getBoundingClientRect().top ?? 0;
     const seen = [...(column ?? this.shadowRoot).querySelectorAll(".views, .person, .action, .list, .row, .extra, .fam, .info-tile")].map((el) => [el, el.getBoundingClientRect()]);

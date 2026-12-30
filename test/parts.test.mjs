@@ -105,3 +105,76 @@ test("a part that fails is asked for again, and one of another version is refuse
   assert.equal(await editor(), "house-card-editor");
   await page.close();
 });
+
+test("a file too slow leaves no empty card: the first house after a second, then the one chosen, and the page read under it stays", { skip }, async () => {
+  const page = await open({ house_style: "chalet" }, async (p) => {
+    // As a browser that does not keep the page in place by itself
+    await p.addStyleTag({ content: "html { overflow-anchor: none }" });
+    await p.evaluate(() => {
+      const mark = Object.assign(document.createElement("p"), { id: "mark", textContent: "read" });
+      const page = document.createElement("div");
+      page.style.cssText = "height: 4000px; padding-top: 1000px";
+      page.append(mark);
+      document.body.append(page);
+      for (const tag of ["house-card", "house-mini-card"]) {
+        let c = customElements.get(tag);
+        while (c && !Object.hasOwn(c, "anchored")) c = Object.getPrototypeOf(c);
+        if (c) c.anchored = false;
+      }
+    });
+    await p.route("**/ha-house-card.houses.js*", async (route) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.fallback();
+    });
+  });
+  const at = () => page.evaluate(() => Math.round(document.getElementById("mark").getBoundingClientRect().top));
+  await page.evaluate(() => scrollTo(0, 700));
+  const read = await at();
+  assert.equal(await page.locator("house-card .shell").count(), 0);
+  await page.locator("house-card .shell").waitFor({ timeout: 1500 });
+  const first = await page.locator("house-card .shell").getAttribute("src");
+  assert.ok(Math.abs((await at()) - read) < 2, `moved by ${(await at()) - read}`);
+  await page.waitForFunction((src) => document.querySelector("house-card").shadowRoot.querySelector(".shell").src !== src, first);
+  await page.waitForTimeout(100);
+  assert.ok(Math.abs((await at()) - read) < 2, `moved by ${(await at()) - read}`);
+  await page.close();
+});
+
+test("drawings that come in are drawn by the cards that show them alone", { skip }, async () => {
+  const page = await open({ season: "none" });
+  const draws = await page.evaluate(async () => {
+    const card = document.querySelector("house-card");
+    let n = 0;
+    const own = card._render;
+    card._render = function () {
+      n++;
+      return own.call(this);
+    };
+    const other = document.createElement("house-card");
+    other.setConfig({ type: "custom:house-card", season: "christmas", house_style: "chalet" });
+    other.hass = card.hass;
+    document.body.append(other);
+    await new Promise((r) => setTimeout(r, 800));
+    return [n, !!other.shadowRoot.querySelector(".season image")];
+  });
+  assert.deepEqual(draws, [0, true]);
+  await page.close();
+});
+
+test("a room stays open while Home Assistant has no states at all", { skip }, async () => {
+  const page = await open();
+  await page.locator('house-card .room[data-id="living"]').click();
+  const seen = await page.evaluate(async () => {
+    const card = document.querySelector("house-card");
+    const { hass } = card;
+    const out = [card._open];
+    card.hass = { ...hass, states: {} };
+    out.push(card._open);
+    card.hass = { ...hass, states: { ...hass.states } };
+    await new Promise((r) => setTimeout(r, 1200));
+    out.push(card._open);
+    return out;
+  });
+  assert.deepEqual(seen, ["living", "living", "living"]);
+  await page.close();
+});
