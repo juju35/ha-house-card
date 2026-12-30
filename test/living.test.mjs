@@ -1,7 +1,8 @@
 // The house that lives: the robots in the rooms, the machines to empty, the limits, the seasons, the devices without a room,
 // what is left before leaving.
 import { haChristmasTree } from "../src/house-art/christmas-tree.js";
-import { hcPlant } from "../src/house-card/parts.js";
+import * as looks from "../src/house-art/looks.js";
+import { hcArtIn } from "../src/house-card/parts.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hcToEmpty } from "../src/house-card/appliances.js";
@@ -169,9 +170,10 @@ test("a wet and dry vacuum tells what is wrong with it", () => {
 test("the Christmas tree stands beside the house, whole, one picture whatever the number of cards", () => {
   const plan = { w: 640, height: 400, x0: 120, x1: 520, grass: 330, top: 40, levels: [], look: "cabin" };
   const tree = (more) => hcSeasonOver({ ...plan, ...more }, "christmas", { bins: false, night: true }).match(/<image href="([^"]+)" x="([^"]+)" y="[^"]+" width="([^"]+)"/).slice(1);
+  hcArtIn("houses", looks);
   const waits = hcSeasonOver(plan, "christmas", { bins: false, night: true });
   assert.equal(waits.includes("<image") || /undefined|null/.test(waits), false, "nothing in its place until it is in");
-  hcPlant(haChristmasTree);
+  hcArtIn("tree", { haChristmasTree });
   const [url, x, width] = tree();
   assert.deepEqual([url === tree()[0], Number(x) >= 520 - 10, Number(x) + Number(width) <= 640], [true, true, true]);
   const [, left, small] = tree({ w: 360, x0: 20, x1: 340 });

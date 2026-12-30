@@ -3,7 +3,7 @@
 // number of cards. In the page a room is then one <img>, not five hundred SVG nodes.
 import { ccCarIn } from "./catalogue.js";
 import { hmOutsidePicture, hmRoomPicture, hmShellPicture, hmYardPicture } from "../house-art/house.js";
-import { hcTreeDrawing } from "./parts.js";
+import { hcArt } from "./parts.js";
 
 const HC_KEPT = 240;
 const hcPictures = new Map();
@@ -35,8 +35,8 @@ export const hcOutsidePicture = (params) => hcPicture("outside", hcWithCar(hmOut
 export const hcYardPicture = (params) => hcPicture("yard", hmYardPicture, params);
 /** null until the tree is in (parts.js). */
 export const hcTreePicture = () => {
-  const draw = hcTreeDrawing();
-  return draw && hcPicture("tree", draw, {});
+  const art = hcArt("tree");
+  return art && hcPicture("tree", art.haChristmasTree, {});
 };
 /** `plan.key` tells one plan from another. */
 export const hcShellPicture = (plan, params) => hcPicture(`shell${plan.key}`, hmShellPicture, params, plan);

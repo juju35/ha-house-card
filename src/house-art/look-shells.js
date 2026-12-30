@@ -1,10 +1,10 @@
 // ── The other kinds of houses ──
 // What stands behind the rooms, the roof and the walls, the garden, the landscape. From the house of ha-starter's panel, copied.
+import { haN } from "./kinds.js";
 import { haPuff, haR, haRng } from "./scenery.js";
 
 export const haLeafy = (x, y, s, seed, C = ["#3f7a3c", "#4f8f45", "#64a653", "#7dbb63"], trunk = "#6b4a30") => { const r = haRng(seed); let b = ""; for (let k = 0; k < 46; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 34, px = Math.cos(a) * d, py = -76 + Math.sin(a) * d * 0.86; b += `<ellipse cx="${haR(px)}" cy="${haR(py)}" rx="${haR(8 + r() * 6)}" ry="${haR(7 + r() * 4)}" fill="${C[Math.min(3, Math.max(0, Math.floor(((-py - 44) / 66) * 3 + r())))]}"/>`; } return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="1" rx="30" ry="4" fill="#1d3a1a" opacity=".22"/><path d="M-5 2Q-3 -26 -4 -52L4 -52Q3 -24 6 2Z" fill="${trunk}"/><path d="M-2 -36L-17 -58M2 -40L16 -62" stroke="${trunk}" stroke-width="3.500"/><circle cy="-76" r="34" fill="${C[0]}"/>${b}</g>`; };
 
-export const haN = (n, f) => Array.from({ length: n }, (_, k) => f(k)).join("");
 export const haPick = (r, a) => a[Math.floor(r() * a.length)];
 export const HA_STYLE = {
   chalet: { x0: 84, top: 208, wall: 11, sky: 28, foot: 40, boards: 1, paper: ["#f3dfc1", "#e6c79e"], view: "mountain", air: ["#a9c8e8", "#eaf3fb"] },

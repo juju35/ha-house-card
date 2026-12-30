@@ -3,7 +3,7 @@
 ## 1.17.1 - 2026-12-30
 
 ### Performance
-- **The dashboards load a lighter card**: 45 KB less over the network, out of 265. The visual editor and the Christmas tree are now files of their own, loaded when the editor opens or when the tree is shown.
+- **The dashboards load a lighter card**: 60 KB less over the network, out of 265. The visual editor, the Christmas tree and the kinds of houses but the first are now files of their own, loaded when they are needed.
 
 ## 1.17.0 - 2026-12-30
 

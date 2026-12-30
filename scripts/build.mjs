@@ -13,6 +13,7 @@ const { version } = JSON.parse(readFileSync(`${root}package.json`, "utf8"));
 const src = (name) => bundle(`src/${name}/index.js`).replaceAll("__VERSION__", version);
 const PARTS = {
   editor: { entry: "src/house-card/index-editor.js", gives: [] },
+  houses: { entry: "src/house-art/index-houses.js", gives: ["haLookOutline", "haLookPicture", "haLookPlan"] },
   tree: { entry: "src/house-art/index-tree.js", gives: ["haChristmasTree"] },
 };
 const taken = [...new Set(Object.values(PARTS).flatMap(({ entry }) => outsideNames(entry)))].sort();

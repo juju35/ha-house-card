@@ -494,11 +494,14 @@ live("another kind of house, an unknown one: the house changes, its rooms stay",
     const seen = () => [$(".shell").src, card().shadowRoot.querySelectorAll(".room").length];
     const [first, rooms] = seen();
     card().setConfig({ house_style: "chalet" });
+    // The other houses come in a file of their own: the one shown stays meanwhile
+    const kept = seen()[0] === first;
+    for (let i = 0; i < 100 && seen()[0] === first; i++) await frame();
     const [chalet, same] = seen();
     card().setConfig({ house_style: "castle" });
-    return { rooms: rooms === same, changed: first !== chalet, back: seen()[0] === first };
+    return { kept, rooms: rooms === same, changed: first !== chalet, back: seen()[0] === first };
   });
-  assert.deepEqual(r, { rooms: true, changed: true, back: true });
+  assert.deepEqual(r, { kept: true, rooms: true, changed: true, back: true });
 });
 
 // ── An open room ──
@@ -1141,9 +1144,9 @@ for (const [name, width, per] of [["held sideways", 645, 5], ["held upright", 37
   live(`on a phone ${name}, the building loses its other floors too, and keeps so when the bars of the browser leave`, { config: { house_style: "apartment" }, width, height: 470 }, async (page) => {
     const read = () => page.evaluate(async () => (await frame(), await frame(), { house: $(".house").getBoundingClientRect().height, w: card()._layouts, bottom: $(".home").getBoundingClientRect().bottom + scrollY, stacked: $(".lists").getBoundingClientRect().top > $(".home").getBoundingClientRect().bottom - 1 }));
     const short = await read();
-    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["wide", "wide short"] : ["narrow", "narrow short"]);
+    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["apartment wide", "apartment wide short"] : ["apartment narrow", "apartment narrow short"]);
     assert.ok(short.stacked);
-    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "wide" : "narrow");
+    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "apartment wide" : "apartment narrow");
     assert.ok(whole > 100, String(whole));
     await page.setViewportSize({ width: width + 32, height: Math.round(short.bottom + whole + 90) });
     await page.waitForTimeout(200);

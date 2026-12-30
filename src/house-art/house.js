@@ -10,7 +10,7 @@ import { haAir, haOutside, haSkyOf } from "./weather.js";
 import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
 import { haLg, haRad, haRoom, haView } from "./rooms.js";
 import { hrTree } from "./rooms-outdoors.js";
-import { haLookPicture, haLookPlan } from "./looks.js";
+import { HA_OTHERS } from "./kinds.js";
 import { haShell } from "./shell.js";
 
 const HA_WALL = 13;
@@ -66,7 +66,7 @@ export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x
   const placed = (boxes, height) => boxes.map((b) => ({ id: b.id, loft: !!b.loft, yard: !!b.yard, pw: haR(b.w), ph: haR(b.h), left: (b.x / w) * 100, top: (b.y / height) * 100, width: (b.w / w) * 100, height: (b.h / height) * 100 }));
   const beside = (grass) => (yard ? [{ id: yard.id, yard: true, x: yard.x, y: grass - yard.h + 6, w: yard.w, h: yard.h }] : []);
   if (look !== "juju35") {
-    const { boxes, ...rest } = haLookPlan({ look, floors, x0, x1, rh, short, air });
+    const { boxes, ...rest } = HA_OTHERS.haLookPlan({ look, floors, x0, x1, rh, short, air });
     return { ...rest, look, w, x0, x1, beside: !!yard, ratio: w / rest.height, places: placed([...boxes, ...beside(rest.grass)], rest.height) };
   }
   const bw = x1 - x0;
@@ -115,7 +115,7 @@ export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x
 export const hmShellPicture = (plan, { loft = null, night = false, solar = false, weather = null }) => {
   const { w, x0, x1, top, levels, bottom, ground, grass, height } = plan;
   if (plan.look) {
-    const { defs, art } = haLookPicture({ ...plan, night, solar, weather });
+    const { defs, art } = HA_OTHERS.haLookPicture({ ...plan, night, solar, weather });
     return haPicture(w, height, defs, art);
   }
   const bw = x1 - x0;

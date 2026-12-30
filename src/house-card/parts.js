@@ -1,6 +1,8 @@
 // ── The parts of the card loaded on demand ──
 // What few pages need is a file of its own next to the card, as the translations are: the visual editor
-// (ha-house-card.editor.js) and the Christmas tree (ha-house-card.tree.js), see scripts/build.mjs.
+// (ha-house-card.editor.js), the kinds of houses but the first (ha-house-card.houses.js) and the Christmas tree
+// (ha-house-card.tree.js), see scripts/build.mjs.
+import { HA_OTHERS } from "../house-art/kinds.js";
 import { HC_VERSION } from "./core.js";
 
 /** What the parts take from the card, by name: filled at the end of the bundle by scripts/build.mjs. */
@@ -38,32 +40,43 @@ export const hcDefine = (tag, Element) => {
   if (!customElements.get(tag)) customElements.define(tag, Element);
 };
 
-let hcTree = null;
-let hcTreeAsked = false;
-const HC_TREE_WAITS = new Set();
-/** The tree has come: the cards that show it are drawn again. */
-export const hcPlant = (draw) => {
-  hcTree = draw;
-  for (const tell of HC_TREE_WAITS) tell();
-  HC_TREE_WAITS.clear();
+// The drawings loaded as parts: null until they are in
+const HC_ART = { tree: null, houses: null };
+const HC_LATE_ART = new Set();
+const HC_ART_WAITS = new Set();
+const hcTell = () => {
+  for (const tell of HC_ART_WAITS) tell();
 };
-/** The drawing of the tree, or null until its file is in: asked for the first time it is wanted. */
-export const hcTreeDrawing = () => {
-  if (hcTree || hcTreeAsked) return hcTree;
-  hcTreeAsked = true;
+/** A part of the drawings is in: the cards are drawn again. */
+export const hcArtIn = (name, part) => {
+  HC_ART[name] = part;
+  if (name === "houses") Object.assign(HA_OTHERS, part);
+  hcTell();
+};
+const hcAsked = new Set();
+/** The drawings `name`, or null until they are in: asked for the first time they are wanted. */
+export const hcArt = (name) => {
+  if (HC_ART[name] || hcAsked.has(name)) return HC_ART[name];
+  hcAsked.add(name);
   const ask = (n) =>
-    hcPart("tree").then(
-      (part) => hcPlant(part.haChristmasTree),
+    hcPart(name).then(
+      (part) => hcArtIn(name, part),
       (err) => {
+        if (!n) {
+          HC_LATE_ART.add(name);
+          hcTell();
+        }
         if (HC_FILE && n < HC_RETRIES) setTimeout(ask, 1000 * 2 ** n, n + 1);
-        else console.warn(`ha-house-card: no Christmas tree (${err?.message ?? err})`);
+        else console.warn(`ha-house-card: ha-house-card.${name}.js not loaded (${err?.message ?? err})`);
       },
     );
   ask(0);
   return null;
 };
-/** Calls `tell` once the tree is there; the function returned gives up. */
-export const hcAwaitTree = (tell) => {
-  if (!hcTree) HC_TREE_WAITS.add(tell);
-  return () => HC_TREE_WAITS.delete(tell);
+/** Is it worth waiting for them? Not after a failure: the card is drawn without them, then again if they come. */
+export const hcArtComing = (name) => !hcArt(name) && !HC_LATE_ART.has(name);
+/** Calls `tell` as drawings come in; the function returned gives up. */
+export const hcAwaitArt = (tell) => {
+  HC_ART_WAITS.add(tell);
+  return () => HC_ART_WAITS.delete(tell);
 };

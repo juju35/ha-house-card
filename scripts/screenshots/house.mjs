@@ -103,6 +103,8 @@ for (const { file, theme, width, tag = "house-card", press, mock = {}, config = 
       slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     }, at);
   }
+  // Another kind of house is drawn once its file is in
+  if (!editor) await page.waitForFunction(() => document.querySelector("#root > *").shadowRoot.querySelector("img"));
   // Every picture drawn, and no ring of focus left by the press
   await page.evaluate(async () => {
     const el = document.querySelector("#root > *");

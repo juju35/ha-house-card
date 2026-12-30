@@ -1,7 +1,7 @@
 // ── The decorations of the season ──
 // Over the house, in the measures of its plan: garlands and a fir tree at Christmas, pumpkins and bats at Halloween, tulips in
 // spring. By the date (`season: auto`), the other way round in the southern hemisphere for the spring.
-import { haLookOutline } from "../house-art/looks.js";
+import { haOutline } from "../house-art/kinds.js";
 import { hcTreePicture } from "./pictures.js";
 
 export const HC_SEASONS = ["auto", "none", "christmas", "halloween", "spring"];
@@ -55,7 +55,7 @@ export const hcSeasonOver = (plan, season, { bins, night }) => {
     const left = x0;
     const right = beside ? 0 : w - x1;
     if (season === "christmas") {
-      art.push(hcGarland(haLookOutline(plan), k));
+      art.push(hcGarland(haOutline(plan), k));
       // Where there is room beside the walls, the side of the bins last
       const [side, room] = right >= left && !beside ? [x1 + right / 2, right] : [x0 / 2, left];
       // On a phone it leans over the wall a little, or it would be a twig

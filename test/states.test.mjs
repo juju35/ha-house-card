@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HA_EFFECT_KINDS } from "../src/house-art/effects.js";
 import { hmOutsidePicture, hmRoomPicture, hmShellPicture, hmYardPicture } from "../src/house-art/house.js";
-import { HA_LOOKS } from "../src/house-art/looks.js";
+import { HA_OTHERS, HA_LOOKS } from "../src/house-art/kinds.js";
+import * as looks from "../src/house-art/looks.js";
 import { HA_FANS } from "../src/house-art/fans.js";
 import { HA_LAMPS } from "../src/house-art/lamps.js";
 import { HA_MACHINES } from "../src/house-art/machines.js";
@@ -244,6 +245,7 @@ test("the drawn faces have their eyes: nothing but SVG elements", () => {
 });
 
 test("every kind of house: a sound drawing, every room in its walls, none over another", () => {
+  Object.assign(HA_OTHERS, looks);
   const { rooms } = read(makeHass());
   for (const look of HA_LOOKS) {
     for (const mode of ["wide", "narrow", "mini"]) {

@@ -547,7 +547,7 @@ npm test             # the tests; those of the scroll position and the redraws n
 npm run screenshots  # renders the captures with mock data into screenshots/
 ```
 
-`src/house-art/` holds the drawings, `src/house-card/` the card; the build assembles them into the file the Marketplace installs, with the visual editor, the Christmas tree and the languages in files of their own next to it, loaded when they are needed. `dist/` is not committed: CI builds it, and the release workflow attaches it to the release. The **Screenshots** workflow renders the captures on each pull request and commits them.
+`src/house-art/` holds the drawings, `src/house-card/` the card; the build assembles them into the file the Marketplace installs, with the visual editor, the other kinds of houses, the Christmas tree and the languages in files of their own next to it, loaded when they are needed. `dist/` is not committed: CI builds it, and the release workflow attaches it to the release. The **Screenshots** workflow renders the captures on each pull request and commits them.
 
 ### Releasing
 

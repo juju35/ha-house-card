@@ -21,15 +21,15 @@ const open = async (config = {}, before = async () => {}) => {
   return page;
 };
 
-test("neither the editor nor the tree is in the card, and each says its version", { skip: !built && "no bundle" }, () => {
+test("no part is in the card, and each says its version", { skip: !built && "no bundle" }, () => {
   const read = (part) => readFileSync(`${dist}ha-house-card${part}.js`, "utf8");
-  assert.doesNotMatch(read(""), /class (HouseCardEditor|HouseRoomsEditor|CcCarPicker)|haChristmasTree = /);
+  assert.doesNotMatch(read(""), /class (HouseCardEditor|HouseRoomsEditor|CcCarPicker)|haChristmasTree = |HA_SHELL = |haLookPicture = /);
   const { version } = JSON.parse(readFileSync(`${harness.root}package.json`, "utf8"));
-  for (const part of [".editor", ".tree"]) assert.ok(read(part).includes(`export const version = "${version}";`), part);
-  assert.deepEqual(readdirSync(dist).filter((f) => !f.includes(".i18n.")).sort(), ["ha-house-card.editor.js", "ha-house-card.js", "ha-house-card.tree.js"]);
+  for (const part of [".editor", ".houses", ".tree"]) assert.ok(read(part).includes(`export const version = "${version}";`), part);
+  assert.deepEqual(readdirSync(dist).filter((f) => !f.includes(".i18n.")).sort(), ["ha-house-card.editor.js", "ha-house-card.houses.js", "ha-house-card.js", "ha-house-card.tree.js"]);
 });
 
-test("the card fetches neither before they are wanted; the editor once, for both cards", { skip }, async () => {
+test("the card fetches no part before it is wanted; the editor once, for both cards", { skip }, async () => {
   const page = await open();
   assert.deepEqual(page.asked, []);
   const tags = await page.evaluate(async () => {
@@ -57,6 +57,40 @@ test("at Christmas the tree comes in the house already drawn, which stays as it 
   assert.equal(await page.evaluate(() => window.room.isConnected), true);
   assert.deepEqual(page.asked.filter((f) => f.endsWith(".js")), ["ha-house-card.tree.js"]);
   await page.close();
+});
+
+test("another kind of house is never shown as the first one meanwhile, unless its file fails", { skip }, async () => {
+  const slow = async (p) => {
+    // The shells drawn, one after the other
+    await p.evaluate(() => {
+      window.shells = new Set();
+      const look = () => {
+        const src = document.querySelector("house-card")?.shadowRoot?.querySelector(".shell")?.src;
+        if (src) window.shells.add(src);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await p.route("**/ha-house-card.houses.js*", async (route) => {
+      await new Promise((r) => setTimeout(r, 500));
+      await route.fallback();
+    });
+  };
+  const page = await open({ house_style: "chalet" }, slow);
+  assert.equal(await page.locator("house-card .shell").count(), 0);
+  await page.locator("house-card .shell").waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => window.shells.size), 1);
+  assert.deepEqual(page.asked, ["ha-house-card.houses.js"]);
+  await page.close();
+
+  let n = 0;
+  const failing = await open({ house_style: "chalet" }, (p) => p.route("**/ha-house-card.houses.js*", (route) => (n++ ? route.fallback() : route.fulfill({ status: 503, body: "" }))));
+  const shell = () => failing.locator("house-card .shell").getAttribute("src");
+  const first = await shell();
+  await failing.waitForTimeout(1500);
+  assert.notEqual(await shell(), first);
+  await failing.close();
 });
 
 test("a part that fails is asked for again, and one of another version is refused", { skip }, async () => {
