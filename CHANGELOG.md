@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.0 - 2026-12-30
+
+### Features
+- **The recordings of the cameras for the administrators only** (`recordings_admin_only`, also in the visual editor): the other users no longer see them in an open room. For the whole house or for one room.
+
+### Fixes
+- **The walls of the rooms no longer turn black by themselves** when a page has been open for a while: the wallpapers, the tiles of the walls and those of the roof are drawn another way.
+
+### Performance
+- **A restart of Home Assistant no longer holds the page**: its entities come back by hundreds, and the card took stock of the whole home at each of them. It now does so once they pause.
+
 ## 1.15.0 - 2026-12-30
 
 ### Features

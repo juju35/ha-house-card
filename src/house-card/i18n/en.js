@@ -236,6 +236,8 @@ export default {
   ed_use_cards: "Use my installed cards",
   ed_use_cards_helper: "Otherwise, simple lines",
   ed_show_remote: "Show the remote of the televisions",
+  ed_recordings_admin_only: "Recordings for administrators only",
+  ed_recordings_admin_only_helper: "Home Assistant's media browser still lists them for every user.",
   ed_sections: "Cards of an open room",
   ed_sections_help: "Their order. Automatic unfolds a card when something in it is on, open, running or wrong. A room can have its own, in its settings.",
   ed_unfolded: "Unfolded",

@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Używaj moich zainstalowanych kart",
   ed_use_cards_helper: "W przeciwnym razie proste wiersze",
   ed_show_remote: "Pokaż pilota telewizorów",
+  ed_recordings_admin_only: "Nagrania tylko dla administratorów",
+  ed_recordings_admin_only_helper: "Przeglądarka multimediów Home Assistant nadal pokazuje je wszystkim użytkownikom.",
   ed_sections: "Karty otwartego pokoju",
   ed_sections_help: "Ich kolejność. Automatycznie rozwija kartę, gdy coś w niej jest włączone, otwarte, działa lub wymaga uwagi. Pokój może mieć własne, w swoich ustawieniach.",
   ed_unfolded: "Rozwinięta",

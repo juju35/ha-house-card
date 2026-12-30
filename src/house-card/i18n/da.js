@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Brug mine installerede kort",
   ed_use_cards_helper: "Ellers enkle linjer",
   ed_show_remote: "Vis fjernbetjeningen til tv'erne",
+  ed_recordings_admin_only: "Optagelser kun for administratorer",
+  ed_recordings_admin_only_helper: "Home Assistants mediebrowser viser dem stadig for alle brugere.",
   ed_sections: "Kort i et åbent rum",
   ed_sections_help: "Deres rækkefølge. Automatisk folder et kort ud, når noget i det er tændt, åbent, i gang eller galt. Et rum kan have sine egne i sine indstillinger.",
   ed_unfolded: "Foldet ud",

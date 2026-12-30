@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Usa le mie schede installate",
   ed_use_cards_helper: "Altrimenti, righe semplici",
   ed_show_remote: "Mostra il telecomando dei televisori",
+  ed_recordings_admin_only: "Registrazioni solo per gli amministratori",
+  ed_recordings_admin_only_helper: "Il browser multimediale di Home Assistant le mostra comunque a tutti gli utenti.",
   ed_sections: "Schede di una stanza aperta",
   ed_sections_help: "Il loro ordine. Automatico apre una scheda quando qualcosa è acceso, aperto, in funzione o in allerta. Una stanza può avere i propri, nelle sue impostazioni.",
   ed_unfolded: "Aperta",

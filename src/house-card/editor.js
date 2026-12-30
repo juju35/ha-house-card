@@ -71,7 +71,7 @@ export class HouseCardEditor extends HTMLElement {
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),
-        ...["use_cards", "show_remote", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
+        ...["use_cards", "show_remote", "recordings_admin_only", "group_lights", "group_covers"].map((name) => ({ name, selector: { boolean: {} } })),
         hcGrid(hcSelect("illustration_theme", texts("theme_", "auto", "day", "night")), hcSelect("solar", texts("solar_", "auto", "yes", "no"))),
         hcSelect("season", HC_SEASONS.map((value) => ({ value, label: t(value === "auto" ? "solar_auto" : `season_${value}`) }))),
         { name: "tablet", selector: { boolean: {} } },

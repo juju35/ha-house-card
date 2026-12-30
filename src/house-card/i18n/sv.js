@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Använd mina installerade kort",
   ed_use_cards_helper: "Annars enkla rader",
   ed_show_remote: "Visa tv-apparaternas fjärrkontroll",
+  ed_recordings_admin_only: "Inspelningar endast för administratörer",
+  ed_recordings_admin_only_helper: "Home Assistants mediebläddrare visar dem fortfarande för alla användare.",
   ed_sections: "Kort i ett öppet rum",
   ed_sections_help: "Deras ordning. Automatiskt fäller ut ett kort när något i det är på, öppet, igång eller fel. Ett rum kan ha egna, i sina inställningar.",
   ed_unfolded: "Utfällt",

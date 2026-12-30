@@ -182,6 +182,7 @@ export const hcChoice = (config, room, family) => {
     scene: known(own.scene, HC_ROOM_TYPES) ?? known(of.scene, HC_ROOM_TYPES) ?? room.type,
     group: own.group ?? config[`group_${family}`] ?? true,
     remote: own.show_remote ?? config.show_remote ?? true,
+    admins: own.recordings_admin_only ?? config.recordings_admin_only ?? false,
   };
 };
 const hcStyled = (mini, { style, scene }) => {
@@ -192,8 +193,8 @@ const hcStyled = (mini, { style, scene }) => {
   const name = HC_SCENES[scene] || scene;
   return mini.scenes === true || mini.scenes.has(name) ? { room_type: name } : {};
 };
-// The remote of a television: its overview has it unless told otherwise, its mini card only when asked to
-const hcRemote = (family, { remote }, c) => (family !== "media" ? {} : !c ? (remote ? {} : { show_remote: false }) : c.sort === "tv" && remote ? { show_remote: true } : {});
+// The recordings of the cameras, for the administrators only when asked to; the remote of a television: its overview has it unless told otherwise, its mini card only when asked to
+const hcExtras = (family, { remote, admins }, c) => (family === "cameras" ? (admins ? { recordings_admin_only: true } : {}) : family !== "media" ? {} : !c ? (remote ? {} : { show_remote: false }) : c.sort === "tv" && remote ? { show_remote: true } : {});
 /** Can a card be shown in this style? */
 export const hcCan = (mini, style) => (style === "none" ? !!mini.plain : style === "neutral" ? !!mini.scenes : true);
 
@@ -389,7 +390,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
       }
       const left = list.filter((c) => {
         const mini = hcSuits(family, choice, c, false);
-        if (mini) make(mini, { ...mini.config(c), ...hcRemote(family, choice, c) });
+        if (mini) make(mini, { ...mini.config(c), ...hcExtras(family, choice, c) });
         return !mini;
       });
       if (choice.card === "auto") for (const c of left) missing.add(hcAdvised(family, c));
@@ -414,7 +415,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
     show();
     if (cards.length || lines.length) blocks.push({ id, cards, lines });
   }
-  for (const o of overs.values()) o.cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcRemote(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...(o.mini.folds === false ? {} : o.fold), ...language };
+  for (const o of overs.values()) o.cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcExtras(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...(o.mini.folds === false ? {} : o.fold), ...language };
   const rich = blocks.length > 0 && Object.values(HC_MINIS).flat().some((m) => !m.card.startsWith("room-") && hcInstalled(m.card));
   return { rich, blocks, missing: [...missing].filter(Boolean) };
 };

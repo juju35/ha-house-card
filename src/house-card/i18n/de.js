@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Meine installierten Karten verwenden",
   ed_use_cards_helper: "Sonst einfache Zeilen",
   ed_show_remote: "Fernbedienung der Fernseher anzeigen",
+  ed_recordings_admin_only: "Aufnahmen nur für Administratoren",
+  ed_recordings_admin_only_helper: "Der Medienbrowser von Home Assistant zeigt sie weiterhin allen Benutzern.",
   ed_sections: "Karten eines offenen Raums",
   ed_sections_help: "Ihre Reihenfolge. Automatisch klappt eine Karte auf, wenn darin etwas an, offen, in Betrieb oder auffällig ist. Ein Raum kann in seinen Einstellungen eigene haben.",
   ed_unfolded: "Aufgeklappt",

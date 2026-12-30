@@ -6,6 +6,7 @@ import { HC_ROOM_TYPES } from "../src/house-card/room-types.js";
 
 const check = (svg, what) => {
   assert.ok(!/NaN|undefined|null|Infinity|@@/.test(svg), `${what}: a value is missing`);
+  assert.ok(!svg.includes("<pattern"), `${what}: a browser can lose a pattern, and the wall is then black`);
   const stack = [];
   for (const [, close, tag, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) {
     if (close) assert.equal(stack.pop(), tag, what);

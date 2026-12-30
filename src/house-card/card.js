@@ -25,7 +25,11 @@ import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+// More than so many inventories in so long is a start of Home Assistant: then one at each pause
+const HC_RECOUNTS = 4;
+const HC_BURST = 3000;
+const HC_PAUSE = 800;
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -128,15 +132,31 @@ export class HouseCard extends HTMLElement {
     const h = this._hass;
     if (!this._config || !h) return false;
     if (!before || !this._inventory) return true;
-    if (["entities", "devices", "areas", "floors", "panels"].some((k) => before[k] !== h[k])) {
-      this._inventory = null;
-      return true;
-    }
+    if (["entities", "devices", "areas", "floors", "panels"].some((k) => before[k] !== h[k])) return this._recount();
     const what = hcChanged(this._inventory, before.states, h.states, this._view, this._open);
-    if (what === "inventory") this._inventory = null;
+    if (what === "inventory") return this._recount();
     // Left alone on the wall, it dims when the night falls
     if (this._resting && before.states["sun.sun"]?.state !== h.states["sun.sun"]?.state) return true;
     return !!what || before.locale !== h.locale || before.language !== h.language || before.themes !== h.themes || before.formatEntityState !== h.formatEntityState;
+  }
+
+  // The inventory is to be made again: at once, or, when Home Assistant starts and its entities come back by hundreds, once they
+  // pause. Made at each of them, it would hold the page for seconds
+  _recount() {
+    const now = Date.now();
+    this._recounts = (this._recounts || []).filter((at) => now - at < HC_BURST);
+    if (this._recounting || this._recounts.length >= HC_RECOUNTS) {
+      this._recounting ??= setTimeout(() => {
+        this._recounting = null;
+        this._recounts.push(Date.now());
+        this._inventory = null;
+        this._render();
+      }, HC_PAUSE);
+      return false;
+    }
+    this._recounts.push(now);
+    this._inventory = null;
+    return true;
   }
 
   // The shadow root and its listeners, once: they read what the card shows at the time of the click.
@@ -209,6 +229,9 @@ export class HouseCard extends HTMLElement {
 
   // Left: the timer stops, and the card comes back on the house.
   disconnectedCallback() {
+    if (this._recounting) this._inventory = null;
+    clearTimeout(this._recounting);
+    this._recounting = null;
     this._sizes?.disconnect();
     globalThis.removeEventListener?.("resize", this._onResize);
     clearInterval(this._timer);

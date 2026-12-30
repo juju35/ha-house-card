@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Uporabi moje nameščene kartice",
   ed_use_cards_helper: "Sicer preproste vrstice",
   ed_show_remote: "Prikaži daljinski upravljalnik televizorjev",
+  ed_recordings_admin_only: "Posnetki samo za skrbnike",
+  ed_recordings_admin_only_helper: "Brskalnik medijev Home Assistanta jih še vedno prikazuje vsem uporabnikom.",
   ed_sections: "Kartice odprte sobe",
   ed_sections_help: "Njihov vrstni red. Samodejno razpre kartico, ko je v njej kaj prižgano, odprto, v teku ali narobe. Soba ima lahko svoje, v svojih nastavitvah.",
   ed_unfolded: "Razprta",
