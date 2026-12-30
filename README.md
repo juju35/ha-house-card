@@ -42,7 +42,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
 - **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
-- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), and the doors and windows open for more than ten minutes, the fridge included.
+- **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), the alerts of Smart Comfort, and the doors and windows open for more than ten minutes, the fridge included.
 - **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.

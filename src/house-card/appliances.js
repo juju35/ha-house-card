@@ -85,6 +85,8 @@ export const hcToEmpty = (memory, id, st, work, door, now) => {
 // A wet-dry vacuum (Roborock's F25, Dyad…) has no entity of its kind, only sensors: it is known by the one of its state, and what that one can say
 const HC_WET_AT_WORK = /^(washing|mop_washing|dusting_mode|self_clean_\w+)$/;
 export const hcWetVacuum = (id, st) => id.startsWith("sensor.") && !!st?.attributes.options?.includes?.("self_clean_cleaning");
+/** The sensor of what is wrong with it, known the same way. */
+export const hcWetFault = (id, st) => id.startsWith("sensor.") && !!st?.attributes.options?.includes?.("dirty_tank_full");
 /** Is this robot, or this wet-dry vacuum, at work? */
 export const hcRobotAtWork = (id, st) => (hcWetVacuum(id, st) ? HC_WET_AT_WORK.test(st.state) : ["cleaning", "returning", "mowing"].includes(st.state));
 export const hcRobotIcon = (id) => (id.startsWith("lawn_mower.") ? "mdi:robot-mower" : id.startsWith("sensor.") ? "mdi:vacuum" : "mdi:robot-vacuum");

@@ -135,3 +135,30 @@ test("what Smart Comfort is warning of shows here too, just under the limit incl
   const past = hcRead(warned(["co2_high"]), { ...inventory, past: true, levels: new Map(), marks: new Map() }, {}, { lang: "en", t: (k) => k, now });
   assert.equal(past.see.some((x) => x.kind === "air"), false);
 });
+
+test("every alert of Smart Comfort is to see to, in its words: once, unless it is snoozed there, or a window is told already", () => {
+  const with_ = (alerts, details = [], more = {}) => update(makeHass({ quiet: true, projects: true }), { "sensor.smart_comfort_kids_comfort": { state: alerts[0], attributes: { alerts } }, "sensor.smart_comfort_active_alerts": { attributes: { alerts: details.map((d) => ({ room: "kids", ...d })) } }, ...more });
+  const lines = (hass, config) => read(hass, config).see.filter((x) => x.kind.startsWith("comfort") && x.sub === "Kids").map((x) => [x.level, x.title, x.state, x.sub]);
+  assert.deepEqual(lines(with_(["condensation_risk", "too_hot"], [{ kind: "condensation_risk", severity: "info" }])), [["amber", "Comfort", "too_hot", "Kids"], ["blue", "Comfort", "condensation_risk", "Kids"]]);
+  assert.equal(room(read(with_(["heating_fault"], [{ kind: "heating_fault", severity: "critical" }])), "kids").alert.level, "red");
+  assert.deepEqual(lines(with_(["tank_full", "polluted_air"], [{ kind: "tank_full", snoozed: true }, { kind: "polluted_air", acknowledged: true }])), []);
+  assert.deepEqual(lines(with_(["too_hot"]), { thresholds: { temperature: [10, 40] } }), [], "limits of one's own");
+  assert.deepEqual(lines(with_(["co2_high"], [], { "sensor.kids_co2": { state: "1700" } })), [], "the air has its line");
+});
+
+test("a wet and dry vacuum tells what is wrong with it", () => {
+  const h = makeHass({ quiet: true });
+  const add = (id, state, options) => {
+    h.states[id] = { entity_id: id, state, attributes: { friendly_name: id, device_class: "enum", options } };
+    h.entities[id] = { entity_id: id, device_id: "wet", entity_category: "diagnostic" };
+  };
+  h.devices = { ...h.devices, wet: { id: "wet", name: "F25", area_id: "bathroom" } };
+  add("sensor.wet_state", "charging", ["charging", "self_clean_cleaning"]);
+  add("sensor.wet_error", "none", ["none", "dirty_tank_full"]);
+  const robots = (hass) => read(hass).see.filter((x) => x.kind === "robot").map((x) => [x.id, x.title, x.state, x.sub]);
+  assert.deepEqual(robots(h), []);
+  assert.deepEqual(robots(update(h, { "sensor.wet_error": { state: "unavailable" } })), []);
+  const full = update(h, { "sensor.wet_error": { state: "dirty_tank_full" } });
+  assert.deepEqual(robots(full), [["sensor.wet_error", "F25", "dirty_tank_full", "Bathroom"]]);
+  assert.ok(read(h).inventory.watched.has("sensor.wet_error"));
+});
