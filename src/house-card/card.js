@@ -23,7 +23,7 @@ import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
 import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
-import { HC_WALL, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
+import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
 // More than so many inventories in so long is a start of Home Assistant: then one at each pause
@@ -48,6 +48,7 @@ const HC_SINK = -28;
 // Then the house is narrower, down to this share of the card: its rooms are still read
 const HC_LEAST = 0.4;
 const HC_LATE = 1500;
+const HC_WALL_LEFT = 300;
 // The borders of the card
 const HC_EDGES = 2;
 // What must be left over on a phone for a building to have its other floors back: the bars of its browser come and go with a scroll
@@ -180,7 +181,7 @@ export class HouseCard extends HTMLElement {
     });
     root.addEventListener("keydown", (ev) => {
       // A card may have an Escape of its own
-      if (ev.key !== "Escape" || !this._tile || this._code.open || ev.composedPath().some((n) => n.classList?.contains("host"))) return;
+      if (ev.key !== "Escape" || this._wall || !this._tile || this._code.open || ev.composedPath().some((n) => n.classList?.contains("host"))) return;
       ev.stopPropagation();
       this._act("untile", {});
     });
@@ -213,8 +214,6 @@ export class HouseCard extends HTMLElement {
       this._replay.move(Number(ev.target.value));
       this._render();
     });
-    // The cards load in any order
-    if (!customElements.get(HC_WALL)) customElements.whenDefined?.(HC_WALL).then(this._redraw);
     if (typeof ResizeObserver === "function") {
       this._sizes = new ResizeObserver((entries) => this._sized(entries.at(-1).contentRect.width));
       if (this.isConnected) this._sizes.observe(this);
@@ -228,6 +227,7 @@ export class HouseCard extends HTMLElement {
     // What hides the bar of Home Assistant does it once the page is there
     setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
+    this._noWall = hcAwaitWall(this._redraw);
     this._render();
   }
 
@@ -236,8 +236,10 @@ export class HouseCard extends HTMLElement {
     if (this._recounting) this._inventory = null;
     clearTimeout(this._recounting);
     this._recounting = null;
+    this._noWall?.();
     this._wall?.remove();
     this._wall = null;
+    this._cover(false);
     this._sizes?.disconnect();
     globalThis.removeEventListener?.("resize", this._onResize);
     clearInterval(this._timer);
@@ -256,7 +258,8 @@ export class HouseCard extends HTMLElement {
 
   _sized(width) {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
-    if (!width) return;
+    // The screen given to the cameras is not the one of the house
+    if (!width || this._wall) return;
     const was = [!!this._wide, !!this._broad, !!this._short, this._rise].join();
     this._wide = wide;
     this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
@@ -382,7 +385,7 @@ export class HouseCard extends HTMLElement {
 
   _render() {
     const h = this._hass;
-    if (!this._config || !h?.states) return;
+    if (!this._config || !h?.states || this._covered) return;
     if (!this._drawn) {
       // The first drawing waits for the page, and so for the width of the card: Home Assistant gives the states before,
       // and the house would be drawn once for a phone, then again for a wide screen
@@ -978,10 +981,25 @@ export class HouseCard extends HTMLElement {
   _openWall() {
     const cameras = hcWallCameras(this._inventory, this._model.rooms);
     if (this._wall || !cameras.length) return;
-    this._wall = hcOpenWall(this.shadowRoot, hcWallConfig(cameras, this._config), this._hass, () => {
-      this._wall = null;
+    this._wall = hcOpenWall(this.shadowRoot, hcWallConfig(cameras, this._config), this._hass, (on) => {
+      if (!on) this._wall = null;
+      this._cover(on);
+      if (on) return;
+      this._render();
+      // The window has its size back a little later
+      setTimeout(this._onResize, HC_WALL_LEFT);
       this._el?.head.querySelector('[data-act="cameras"]')?.focus({ preventScroll: true });
     });
+  }
+
+  // Under the wall the house is not drawn, moves nothing, and its own cameras stop: one stream a camera. It keeps its place in
+  // the page, which must not move
+  _cover(on) {
+    this._covered = on;
+    if (!this._frame) return;
+    if (on) this._frame.style.setProperty("contain-intrinsic-height", `${this._frame.clientHeight}px`);
+    else this._frame.style.removeProperty("contain-intrinsic-height");
+    this._frame.style.contentVisibility = on ? "hidden" : "";
   }
 
   // Left alone: back on the house, dimmed by night

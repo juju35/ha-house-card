@@ -2036,6 +2036,52 @@ live("all the cameras: a button beside the bell opens their wall within the pres
   });
 });
 
+live("under the wall of the cameras the house stops: no drawing, no size of its own, no Escape, the page still", { width: 390, height: 700 }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    for (const [id, area_id] of [["camera.k_door", "terrace"], ["camera.k_living", "living"]]) {
+      states[id] = { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes: {} };
+      entities[id] = { entity_id: id, area_id };
+    }
+    const Wall = class extends HTMLElement { setConfig() {} set hass(x) {} };
+    customElements.define("hc-camera-wall", Wall);
+    card().hass = { ...h, states, entities };
+    await frame();
+    const seen = { older: !!$('[data-act="cameras"]') };
+    Wall.prototype.toggleWall = function () { this.toggleAttribute("full", !this.hasAttribute("full")); };
+    card()._redraw();
+    await frame();
+    const frameOf = card().shadowRoot.querySelector("ha-card");
+    const height = card().offsetHeight;
+    let sized = 0;
+    const tooTall = card()._tooTall.bind(card());
+    card()._tooTall = (w) => { sized++; return tooTall(w); };
+    $('[data-act="cameras"]').click();
+    await frame();
+    seen.covered = [getComputedStyle(frameOf).contentVisibility, card().offsetHeight === height];
+    const drawn = $(".title").textContent;
+    card().setConfig({ title: "Later" });
+    dispatchEvent(new Event("resize"));
+    await frame();
+    seen.still = [$(".title").textContent === drawn, sized];
+    card()._tile = "x:y";
+    let heard = false;
+    addEventListener("keydown", () => { heard = true; }, { once: true });
+    frameOf.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    seen.escape = [card()._tile, heard];
+    card()._tile = null;
+    $("hc-camera-wall").toggleWall();
+    await frame();
+    seen.back = [getComputedStyle(frameOf).contentVisibility, $(".title").textContent, frameOf.getAttribute("style") || ""];
+    await new Promise((done) => setTimeout(done, 400));
+    seen.sized = sized > 0;
+    return seen;
+  });
+  assert.deepEqual(r, { older: false, covered: ["hidden", true], still: [true, 0], escape: ["x:y", true], back: ["visible", "Later", ""], sized: true });
+});
+
 live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {
   await page.evaluate(async () => {
     const el = card(), config = { type: "custom:house-card" }, hass = el.hass;
