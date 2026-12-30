@@ -23,6 +23,7 @@ import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
 import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
+import { HcWayBack } from "./way-back.js";
 import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
 import { hcArt, hcArtComing, hcAwaitArt, hcPart } from "./parts.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
@@ -92,6 +93,7 @@ export class HouseCard extends HTMLElement {
   _infoAt = 0;
   _tile = null;
   _infoSlots = new Map();
+  _wayBack = new HcWayBack(() => this._go(null), () => !this._wall);
   // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
   _levels = new Map();
 
@@ -233,6 +235,7 @@ export class HouseCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._wayBack.start();
     this._sizes?.observe(this);
     this._onResize ||= () => this._sized(this.clientWidth);
     globalThis.addEventListener?.("resize", this._onResize);
@@ -251,6 +254,7 @@ export class HouseCard extends HTMLElement {
 
   // Left: the timer stops, and the card comes back on the house.
   disconnectedCallback() {
+    this._wayBack.stop();
     if (this._recounting) this._inventory = null;
     clearTimeout(this._recounting);
     this._recounting = null;
@@ -445,7 +449,10 @@ export class HouseCard extends HTMLElement {
     // A moment of the day replayed is a home like the one of now
     this._pastHass = this._replay?.hass(h) ?? null;
     this._model = this._pastHass ? hcRead(this._pastHass, this._replay.inventory, this._config, { lang: this._lang, t, now: this._replay.at }) : hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now(), family: family && this._feeds.family });
-    if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
+    if (this._open && !this._model.rooms.some((r) => r.id === this._open)) {
+      this._open = null;
+      this._wayBack.drop();
+    }
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
     this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, language: this._config.language, tile: this._tile, feed: this._feeds?.read(this._view) }) : null;
@@ -1048,6 +1055,11 @@ export class HouseCard extends HTMLElement {
     else this._render();
   }
 
+  // Where an open room takes the place of the house, under a finger
+  get _handheld() {
+    return !this._wide && !this.preview && !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+  }
+
   // ── What a press does ──
   _show(id) {
     if (id) this._leaving = false;
@@ -1055,6 +1067,7 @@ export class HouseCard extends HTMLElement {
       this._folds = new Map();
     }
     this._open = id;
+    if (this.isConnected) this._wayBack.follow(!!id && this._handheld);
     this._render();
     // The column of a wide card scrolls by itself: what comes is read from its top
     if (this._drawn) for (const el of [this._el.lists, this._el.sheet]) if (el.scrollTop) el.scrollTop = 0;
@@ -1212,7 +1225,9 @@ export class HouseCard extends HTMLElement {
   _go(id) {
     const left = this._open;
     this._show(id);
-    this._toTop();
+    // Back on the house: from the top of the page, when the card is on its first screen
+    if (!id && !this._wide && this.getBoundingClientRect().top + scrollY < innerHeight / 2) scrollTo({ top: 0 });
+    else this._toTop();
     // The focus goes in the room, then back to it
     const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
     to?.focus({ preventScroll: true });

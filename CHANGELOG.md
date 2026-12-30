@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.19.0 - 2026-12-30
+
+### Features
+- **On a phone, a swipe from the left edge of the screen leaves an open room for the house**, as in any app: in the app of Home Assistant, where it no longer opens the sidebar while a room is open, and in the browser. The back button of Android does the same. On the house, nothing changes.
+- **Back on the house on a phone, the page is at its top**, however far the room was read.
+
 ## 1.18.0 - 2026-12-30
 
 ### Features

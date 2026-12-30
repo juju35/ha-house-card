@@ -1183,6 +1183,108 @@ live("a long press on a room turns its lights on or off, and does not open it; a
   assert.deepEqual(await press("bedroom", 50), [[], "bedroom"]);
 });
 
+// A phone: a finger, and Home Assistant which hears of its sidebar
+const PHONE = `
+const media = window.matchMedia.bind(window);
+window.matchMedia = (q) => (q === "(pointer: coarse)" ? { matches: true, addEventListener() {}, removeEventListener() {} } : media(q));
+history.scrollRestoration = "manual";
+window.heard = [];
+addEventListener("hass-toggle-menu", () => heard.push("menu"));
+window.swipe = (detail) => document.body.dispatchEvent(new CustomEvent("hass-toggle-menu", { detail, bubbles: true, composed: true }));
+window.wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
+window.room = () => $('.room[aria-expanded="true"]')?.dataset.id ?? null;
+window.go = async (id) => { $('.room[data-id="' + id + '"]').click(); await wait(); };
+`;
+
+for (const tag of ["house-card", "house-mini-card"]) {
+  live(`${tag}: on a phone, the gesture back leaves an open room, and only that`, { tag, setup: PHONE }, async (page) => {
+    const r = await page.evaluate(async () => {
+      if ($(".mini")) $(".mini").click();
+      await wait();
+      const out = {};
+      const before = history.length;
+      swipe({ open: true });
+      out.house = heard.splice(0);
+      // The app asks for its sidebar
+      await go("kitchen");
+      out.open = [room(), history.length - before];
+      swipe({ open: true });
+      await wait();
+      out.app = [room(), heard.splice(0), history.state?.houseRoom ?? null];
+      swipe({ open: true });
+      out.houseAgain = heard.splice(0);
+      // The browser goes back
+      await go("living");
+      history.back();
+      await wait();
+      out.browser = [room(), heard.splice(0), history.length - before];
+      // The menu button still opens the menu
+      await go("living");
+      swipe(null);
+      out.button = [room(), heard.splice(0)];
+      // The arrow, then another room at once
+      $('[data-act="back"]').click();
+      $('.room[data-id="kitchen"]').click();
+      await wait();
+      out.quick = [room(), history.state?.houseRoom ?? null, heard.splice(0)];
+      // A dialog over the room: back closes it alone
+      history.pushState({ dialog: "more-info", open: true }, "");
+      history.back();
+      await wait();
+      out.dialog = [room(), heard.splice(0)];
+      $('[data-act="back"]').click();
+      await wait();
+      out.end = [room(), heard.splice(0), history.state?.houseRoom ?? null];
+      return out;
+    });
+    assert.deepEqual(r, {
+      house: ["menu"],
+      open: ["kitchen", 1],
+      app: [null, [], null],
+      houseAgain: ["menu"],
+      browser: [null, [], 1],
+      button: ["living", ["menu"]],
+      quick: ["kitchen", true, []],
+      dialog: ["kitchen", []],
+      end: [null, [], null],
+    });
+  });
+}
+
+live("on a phone, the house is back at the top of the page; a page left takes nothing along", { setup: PHONE }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const space = document.createElement("div");
+    space.style.height = "2000px";
+    document.body.append(space);
+    const out = {};
+    await go("kitchen");
+    scrollTo(0, 400);
+    history.back();
+    await wait();
+    out.top = [room(), scrollY];
+    await go("kitchen");
+    const el = card();
+    history.pushState(null, "", "#elsewhere");
+    el.remove();
+    await wait();
+    out.left = [location.hash, history.state];
+    swipe({ open: true });
+    out.menu = heard.splice(0);
+    return out;
+  });
+  assert.deepEqual(r, { top: [null, 0], left: ["#elsewhere", null], menu: ["menu"] });
+});
+
+live("with a mouse, an open room is no step of the history", {}, async (page) => {
+  const steps = await page.evaluate(async () => {
+    const before = history.length;
+    $('.room[data-id="kitchen"]').click();
+    await frame();
+    return history.length - before;
+  });
+  assert.equal(steps, 0);
+});
+
 live("before leaving: only what is ticked is done, and the lists come back", {}, async (page) => {
   const r = await page.evaluate(async () => {
     const calls = [];
