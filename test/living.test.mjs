@@ -122,3 +122,16 @@ test("a moment of the day: the states of then, and nothing said of what the hist
   assert.deepEqual(Object.keys(replay.hass(hass).states), ["light.living"]);
   assert.equal(inventory.done.size, 0, "the past does not change what is known now");
 });
+
+test("what Smart Comfort is warning of shows here too, just under the limit included; not in the past, nor over limits of one's own", () => {
+  const warned = (alerts, co2 = 1497) => update(makeHass({ quiet: true, projects: true }), { "sensor.kids_co2": { state: String(co2) }, "sensor.smart_comfort_kids_comfort": { state: alerts[0] || "ok", attributes: { alerts, limits: { co2: [1500, 1900] } } } });
+  const air = (hass, config) => read(hass, config).see.find((x) => x.kind === "air");
+  assert.equal(air(warned([])), undefined);
+  assert.deepEqual([air(warned(["co2_high"])).state, air(warned(["co2_high"])).level], ["CO₂ 1,500 ppm", "amber"]);
+  assert.equal(air(warned(["co2_high"], 1950)).level, "red");
+  assert.equal(air(warned(["co2_high"]), { thresholds: { co2: [1600, 2000] } }), undefined);
+  assert.equal(room(read(warned(["too_hot"], 600)), "kids").fx?.kind, "hot");
+  const { inventory } = read(warned(["co2_high"]));
+  const past = hcRead(warned(["co2_high"]), { ...inventory, past: true, levels: new Map(), marks: new Map() }, {}, { lang: "en", t: (k) => k, now });
+  assert.equal(past.see.some((x) => x.kind === "air"), false);
+});

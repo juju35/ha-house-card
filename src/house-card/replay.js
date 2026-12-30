@@ -29,7 +29,7 @@ export class HcReplay {
     this.step = HC_STEPS;
     this._redraw = redraw;
     // Its own memory: the machines and the limits of the past must not change what is known now
-    this.inventory = { ...inventory, levels: new Map(), done: new Map(), views: { found: {} }, signs: { car: null, bins: [], alarm: inventory.signs.alarm }, weather: null, loose: [] };
+    this.inventory = { ...inventory, past: true, levels: new Map(), marks: new Map(), done: new Map(), views: { found: {} }, signs: { car: null, bins: [], alarm: inventory.signs.alarm }, weather: null, loose: [] };
     const ids = hcReplayed(inventory).filter((id) => hass.states[id]);
     Promise.resolve(hass.callWS?.({ type: "history/history_during_period", start_time: new Date(this.start).toISOString(), end_time: new Date(now).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false })).then((found) => {
       this._past = new Map(Object.entries(found || {}).map(([id, list]) => [id, list.map((e) => ({ s: e.s, at: (e.lc ?? e.lu) * 1000 })).filter((e) => e.s != null && Number.isFinite(e.at))]).filter(([, list]) => list.length));

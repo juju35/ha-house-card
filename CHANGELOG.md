@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.14.1 - 2026-12-30
+
+### Fixes
+- **The air of a room with two sensors of one kind**: the worst speaks for the room. Their mean hid a high CO₂ behind the other sensor. Each sensor keeps its own colour in the open room.
+- **What Smart Comfort is warning of shows in the house too**, as long as it does, even when the measure is back just under its limit.
+
+### Performance
+- The Christmas bulbs go on and off instead of fading: the house was painted again sixty times a second all day long.
+
 ## 1.14.0 - 2026-12-29
 
 ### Features
