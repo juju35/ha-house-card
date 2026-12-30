@@ -6,7 +6,7 @@ import { hcToEmpty } from "../src/house-card/appliances.js";
 import { hcLeaving } from "../src/house-card/leaving.js";
 import { hcInventory, hcRead, hcStrays } from "../src/house-card/model.js";
 import { HcReplay } from "../src/house-card/replay.js";
-import { hcSeason } from "../src/house-card/seasons.js";
+import { hcSeason, hcSeasonOver } from "../src/house-card/seasons.js";
 import { makeHass, now, read, update } from "./home.mjs";
 
 const room = (m, id) => m.rooms.find((r) => r.id === id);
@@ -161,4 +161,14 @@ test("a wet and dry vacuum tells what is wrong with it", () => {
   const full = update(h, { "sensor.wet_error": { state: "dirty_tank_full" } });
   assert.deepEqual(robots(full), [["sensor.wet_error", "F25", "dirty_tank_full", "Bathroom"]]);
   assert.ok(read(h).inventory.watched.has("sensor.wet_error"));
+});
+
+test("the Christmas tree stands beside the house, whole, one picture whatever the number of cards", () => {
+  const plan = { w: 640, height: 400, x0: 120, x1: 520, grass: 330, top: 40, levels: [], look: "cabin" };
+  const tree = (more) => hcSeasonOver({ ...plan, ...more }, "christmas", { bins: false, night: true }).match(/<image href="([^"]+)" x="([^"]+)" y="[^"]+" width="([^"]+)"/).slice(1);
+  const [url, x, width] = tree();
+  assert.deepEqual([url === tree()[0], Number(x) >= 520 - 10, Number(x) + Number(width) <= 640], [true, true, true]);
+  const [, left, small] = tree({ w: 360, x0: 20, x1: 340 });
+  assert.ok(Number(left) + Number(small) <= 360 && Number(small) >= 36, "seen on a phone");
+  assert.equal(hcSeasonOver(plan, null, {}).includes("<image"), false);
 });

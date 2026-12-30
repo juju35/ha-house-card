@@ -95,7 +95,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   its `.host` elements (`_mountInfo`): they carry `data-keep`, which `hcFill` never writes in. The house under it stays as without a view.
 - `robots.js` finds and draws the robots in the rooms, `leaving.js` the list before leaving (never a garage door nor a gate, never a lock whose door
   is open), `replay.js` the last 24 hours: it rebuilds `hass.states` at a moment and gives it to `hcRead`, with an inventory of its own so that the past
-  changes nothing known now. `seasons.js` draws over the house, `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
+  changes nothing known now. `seasons.js` draws over the house (its tree, `src/house-art/christmas-tree.js`, is `tree_svg` of `ha-seasons`, copied and shrunk by a script), `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
 - The limits of the air and of the comfort: the room's (`rooms.<id>.thresholds`), the card's (`thresholds`), those Smart Comfort publishes for the room
   (`limits` of its sensor), then the card's own.
 - `src/house-card/families.js` sorts what an open room holds in cards (`HC_CARD_ORDER`; the overviews fold by themselves, `fold`, their button drawn as a chevron by the `--fold-…` properties of `.extra`; what the lines say folded is in `HC_SAYS`) and picks the installed mini card of each family: the options each of these cards

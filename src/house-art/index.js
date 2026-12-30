@@ -21,3 +21,4 @@ import "./look-shells.js";
 import "./looks.js";
 import "./shell.js";
 import "./house.js";
+import "./christmas-tree.js";

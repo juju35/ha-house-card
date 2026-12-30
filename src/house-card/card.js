@@ -552,7 +552,8 @@ export class HouseCard extends HTMLElement {
     }
     const shell = (src) => `<img class="shell" alt="" src="${src}">`;
     const boxes = [...this._el.scene.children];
-    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), hcSeasonOver(plan, m.season, { bins: m.signs.bins.length > 0 && !yards.length, night: this._night }), this._coming(m, !yards.length)]);
+    // The season first: the bins stand before the tree
+    if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcSeasonOver(plan, m.season, { bins: m.signs.bins.length > 0 && !yards.length, night: this._night }), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), this._coming(m, !yards.length)]);
     yards.forEach(({ w, h, ids }, i) => {
       const width = 100 / ids.length;
       hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs), this._coming(m, !i)]);
