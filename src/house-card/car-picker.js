@@ -3,6 +3,7 @@
 //   setup({ t, lang, name, value }): t translates, value is { car, paint } or {}
 // Fires "car-changed" with the new value.
 import { CC_CATALOGUE, ccCarFailed, ccCarFile, ccDrawing, ccPaint } from "./catalogue.js";
+import { hcDefine } from "./parts.js";
 
 // `el` brought in line with `html`: what stays keeps its node, so its scrolling, its focus and what is typed in it.
 const ccPatch = (from, to) => {
@@ -251,4 +252,4 @@ export class CcCarPicker extends HTMLElement {
     if (grid) grid.scrollTop = 0;
   }
 }
-if (!customElements.get("house-card-car-picker")) customElements.define("house-card-car-picker", CcCarPicker);
+hcDefine("house-card-car-picker", CcCarPicker);

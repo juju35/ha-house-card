@@ -36,8 +36,8 @@ const hcGarland = (points, k) => {
   });
   return `<path d="${d}" fill="none" stroke="#1d3a26" stroke-width="${hcRound(1.6 * k)}"/>${bulbs.map(([x, y, i]) => `<circle class="bulb b${i % 3}" cx="${hcRound(x)}" cy="${hcRound(y + 2.4 * k)}" r="${hcRound(3 * k)}" fill="${HC_BULBS[i % 5]}"/>`).join("")}`;
 };
-// Its foot at `y`, two thirds as wide as it is high
-const hcFir = (x, y, width) => `<image href="${hcTreePicture()}" x="${hcRound(x - width / 2)}" y="${hcRound(y - width * 1.5)}" width="${hcRound(width)}" height="${hcRound(width * 1.5)}"/>`;
+// Its foot at `y`, two thirds as wide as it is high; nothing until its drawing is in
+const hcFir = (x, y, width, tree = hcTreePicture()) => tree && `<image href="${tree}" x="${hcRound(x - width / 2)}" y="${hcRound(y - width * 1.5)}" width="${hcRound(width)}" height="${hcRound(width * 1.5)}"/>`;
 const hcPumpkin = (x, y, k, lit) => `<g transform="translate(${hcRound(x)} ${hcRound(y)}) scale(${k})"><ellipse cx="0" cy="0" rx="19" ry="2.600" opacity=".3"/><path d="M-1 -25q-1 -6 4 -8l2 2q-3 2 -2 6z" fill="#4c7a34"/><ellipse cx="-9" cy="-12" rx="9" ry="12" fill="#e0701a"/><ellipse cx="9" cy="-12" rx="9" ry="12" fill="#e0701a"/><ellipse cx="0" cy="-12.500" rx="9.500" ry="13" fill="#f5892b"/>${lit ? '<g class="bulb b1" fill="#ffe98a"><path d="M-9 -15l4 -5l3 5zM3 -15l4 -5l3 5zM-10 -9l3 2l3 -2l3 2.500l3 -2.500l3 2l4 -2q-3 7 -9 7t-10 -7z"/></g>' : ""}</g>`;
 const hcBat = (x, y, k, night) => `<path transform="translate(${hcRound(x)} ${hcRound(y)}) scale(${k})" d="M0 0q-3 -4 -3 -7l3 2.500l3 -2.500q0 3 -3 7zM-2 -2q-7 -7 -17 -5q5 2 5 7q4 -2 6 1q3 -2 6 2zM2 -2q7 -7 17 -5q-5 2 -5 7q-4 -2 -6 1q-3 -2 -6 2z" fill="${night ? "#9a8ad0" : "#2a2140"}"/>`;
 const HC_PETALS = ["#e8456b", "#ffc93c", "#c06be8", "#ff8a5c", "#ffffff"];

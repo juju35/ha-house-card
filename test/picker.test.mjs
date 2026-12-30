@@ -34,7 +34,7 @@ test("both cards are registered with a preview, drawn once it is seen, and at on
       const hidden = drawn(el);
       el.scrollIntoView();
       await wait();
-      out[type] = { hidden, visible: drawn(el), elsewhere: drawn(make(document.body)), editor: Card.getConfigElement().localName };
+      out[type] = { hidden, visible: drawn(el), elsewhere: drawn(make(document.body)), editor: (await Card.getConfigElement()).localName };
       scrollTo(0, 0);
       await wait();
     }

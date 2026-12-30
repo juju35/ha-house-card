@@ -24,6 +24,7 @@ import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
 import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
+import { hcAwaitTree, hcPart } from "./parts.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
 // More than so many inventories in so long is a start of Home Assistant: then one at each pause
@@ -97,9 +98,13 @@ export class HouseCard extends HTMLElement {
     return {};
   }
 
-  static getConfigElement() {
+  // The editor is a file of its own, fetched as it opens
+  static async getConfigElement() {
+    await hcPart("editor");
     // biome-ignore lint/complexity/noThisInStatic: the mini card opens its own editor.
-    return document.createElement(`${this.tag}-editor`);
+    const tag = `${this.tag}-editor`;
+    await customElements.whenDefined(tag);
+    return document.createElement(tag);
   }
 
   setConfig(config) {
@@ -228,6 +233,7 @@ export class HouseCard extends HTMLElement {
     setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
     this._noWall = hcAwaitWall(this._redraw);
+    this._noTree = hcAwaitTree(this._redraw);
     this._render();
   }
 
@@ -237,6 +243,7 @@ export class HouseCard extends HTMLElement {
     clearTimeout(this._recounting);
     this._recounting = null;
     this._noWall?.();
+    this._noTree?.();
     this._wall?.remove();
     this._wall = null;
     this._cover(false);

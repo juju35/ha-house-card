@@ -31,13 +31,14 @@ window.watch = () => {
 };
 window.$ = (s) => card().shadowRoot.querySelector(s);
 `;
-const open = async (config = {}, { tag = "house-card", width = 390, hass = makeHass(), setup = "", height = 700 } = {}) => {
+const open = async (config = {}, { tag = "house-card", width = 390, hass = makeHass(), setup = "", height = 700, editor = false } = {}) => {
   const page = await harness.openPage(browser, { theme: "light", width, icons: {}, lit: true, now: NOW });
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.message));
   await page.setViewportSize({ width: width + 32, height });
   await page.addStyleTag({ content: "html { overflow-anchor: none; }" });
   await page.addScriptTag({ content: TOOLS + setup });
+  if (editor) await harness.loadEditor(page);
   await harness.mountCard(page, { tag, hass, config: { people: PEOPLE, ...config } });
   await page.waitForTimeout(200);
   return page;
@@ -45,7 +46,8 @@ const open = async (config = {}, { tag = "house-card", width = 390, hass = makeH
 const live = (name, options, run) =>
   mine() &&
   test(name, { skip }, async () => {
-    const page = await open(options.config, options);
+    // A test that makes the editor by its name finds it there
+    const page = await open(options.config, { editor: /"house-card-editor"|\bedit(or)?\(/.test(`${run}${options.setup}`), ...options });
     try {
       await run(page);
       assert.deepEqual(page.errors, []);

@@ -6,9 +6,6 @@
 // visible. Anywhere else (a dashboard, the editor's preview) the card behaves as before.
 import { HC_URL, HC_VERSION } from "./core.js";
 import { HouseCard } from "./card.js";
-import { HouseCardsEditor } from "./editor-cards.js";
-import { HouseRoomsEditor } from "./editor-rooms.js";
-import { HouseCardEditor, HouseMiniCardEditor } from "./editor.js";
 import { HouseMiniCard } from "./mini-card.js";
 
 export const pickerLazy = (Card) => {
@@ -75,16 +72,13 @@ export const pickerLazy = (Card) => {
   };
 };
 
-const pickerDefine = (Card, Editor, name, description) => {
+const pickerDefine = (Card, name, description) => {
   if (customElements.get(Card.tag)) return;
   customElements.define(Card.tag, pickerLazy(Card));
-  customElements.define(`${Card.tag}-editor`, Editor);
   window.customCards = window.customCards || [];
   window.customCards.push({ type: Card.tag, name, description, preview: true, documentationURL: HC_URL });
 };
 
 if (!customElements.get(HouseCard.tag)) console.info(`%c HA-HOUSE-CARD %c v${HC_VERSION} `, "background:#e5531f;color:#fff;font-weight:700", "");
-if (!customElements.get("house-cards-editor")) customElements.define("house-cards-editor", HouseCardsEditor);
-if (!customElements.get("house-rooms-editor")) customElements.define("house-rooms-editor", HouseRoomsEditor);
-pickerDefine(HouseCard, HouseCardEditor, "House", "Your home cut in half, a room per area: lights, shutters, open windows, who is home, and a tap to open a room");
-pickerDefine(HouseMiniCard, HouseMiniCardEditor, "House mini", "The house in one header, which unfolds into the whole card");
+pickerDefine(HouseCard, "House", "Your home cut in half, a room per area: lights, shutters, open windows, who is home, and a tap to open a room");
+pickerDefine(HouseMiniCard, "House mini", "The house in one header, which unfolds into the whole card");

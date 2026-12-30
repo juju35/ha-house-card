@@ -8,11 +8,14 @@ export const root = fileURLToPath(new URL("../..", import.meta.url));
 // Read on first use: the tests import writeIfChanged without a built bundle.
 let bundle;
 const cardJs = () => (bundle ??= readFileSync(`${root}dist/ha-house-card.js`, "utf8"));
+const partJs = (file) => readFileSync(`${root}dist/${file}`, "utf8");
+// Where the card is served in the page: its parts (src/house-card/parts.js) are fetched next to it.
+const ORIGIN = "http://ha.test";
 
 // Every mdi:* icon the cards or the mock data can use, as SVG paths for the <ha-icon> stand-in.
 export const iconsFor = (extra) => {
   const icons = {};
-  for (const name of new Set([...cardJs().match(/mdi:[a-z0-9-]+/g), ...extra])) {
+  for (const name of new Set([...`${cardJs()}${partJs("ha-house-card.editor.js")}`.match(/mdi:[a-z0-9-]+/g), ...extra])) {
     const key = `mdi${name.slice(4).replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;
     if (mdi[key]) icons[name.slice(4)] = mdi[key];
   }
@@ -92,19 +95,26 @@ export const launch = () =>
 
 // A page ready to host a card: theme variables, the <ha-*> stand-ins and the card bundle loaded.
 // A new page per shot: the card's script declares top-level names, which cannot be evaluated twice in one page.
-// `ws`: a recorder mock, as script source defining window.__ws (the card's hass.callWS). `js`: another bundle (the
-// tests load one with every language inline).
+// `ws`: a recorder mock, as script source defining window.__ws (the card's hass.callWS).
 // `lit`: a <ha-card> that lays its content out a microtask late, as Home Assistant's.
-export const openPage = async (browser, { theme, width, icons = {}, label = "", ws = "", js = null, lit = false, now = null }) => {
+export const openPage = async (browser, { theme, width, icons = {}, label = "", ws = "", lit = false, now = null }) => {
   const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 }, reducedMotion: "reduce" });
   // `now`: a fixed clock, for what the card says of the hours gone by (the last night)
   if (now) await page.clock.setFixedTime(new Date(now));
   page.on("pageerror", (err) => console.error(`pageerror${label ? ` (${label})` : ""}: ${err.message}`));
-  await page.setContent(pageHtml(theme, width));
+  await page.route(`${ORIGIN}/**`, (route) => {
+    const file = new URL(route.request().url()).pathname.slice(1);
+    if (!file) return route.fulfill({ contentType: "text/html", body: pageHtml(theme, width) });
+    return /^ha-house-card[\w.-]*\.js$/.test(file) && existsSync(`${root}dist/${file}`) ? route.fulfill({ contentType: "text/javascript", body: file === "ha-house-card.js" ? cardJs() : partJs(file) }) : route.fulfill({ status: 404, body: "" });
+  });
+  await page.goto(`${ORIGIN}/`);
   await page.addScriptTag({ content: `window.__litCard = ${lit};${haElements(icons)}${ws}` });
-  await page.addScriptTag({ content: js ?? cardJs() });
+  await page.addScriptTag({ url: "/ha-house-card.js" });
   return page;
 };
+
+// The visual editor is a part loaded as it opens: in the page before `document.createElement("house-card-editor")`.
+export const loadEditor = (page) => page.evaluate(async () => void (await customElements.get("house-card").getConfigElement()));
 
 // Creates the card in the page, with `open` (a selector) clicked once rendered.
 export const mountCard = (page, { tag, hass, config, dark = false, open = null }) =>
