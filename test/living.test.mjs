@@ -181,6 +181,10 @@ test("the cameras: one a device, its main stream, never the map of a robot; a ba
   const ids = Object.keys(entities).filter((id) => id.startsWith("camera."));
   assert.deepEqual(hcCameras(hass, ids, () => false), ["camera.door_main", "camera.garden"]);
   assert.deepEqual(hcCameras(hass, ids, (id) => id === "camera.r_view"), ["camera.r_view", "camera.door_main", "camera.garden"]);
+  const pair = { "camera.room_3_sub": { device_id: "x" }, "camera.room_3": { device_id: "x" } };
+  const of = Object.fromEntries(Object.keys(pair).map((id) => [id, { state: "idle", attributes: {} }]));
+  assert.deepEqual(hcCameras({ entities: pair, states: of }, Object.keys(pair), () => false), ["camera.room_3"], "a number in the name of a room");
+  for (const [name, is] of [["Радионяня", "baby"], ["Бебефон", "baby"], ["Μωρό", "baby"], ["Ruby", "home"]]) assert.equal(hcCameraKind({ states: { "camera.x": { attributes: { friendly_name: name } } } }, "camera.x", {}), is, name);
   const kind = (id, room = {}) => hcCameraKind(hass, id, room);
   assert.deepEqual([kind("camera.door_main"), kind("camera.garden"), kind("camera.garden", { type: "baby" }), kind("camera.garden", { type: "baby", wanted: "home" })], ["baby", "home", "baby", "home"]);
   const own = { "camera.a": { device_id: "a" }, "switch.a_mode_confidentialite": { device_id: "a", translation_key: "privacy_mode" }, "switch.a_zones": { device_id: "a", translation_key: "privacy_zones" }, "camera.b": { device_id: "b" }, "switch.b_privacy": { device_id: "b" } };
