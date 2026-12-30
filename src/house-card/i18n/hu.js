@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "„{name}” kihagyása",
   ed_reset_all: "Minden vissza automatikusra",
   ed_pick: "„{name}” illusztrációja",
+  ed_model: "Modell: {name}",
+  ed_finish: "Szín",
   ed_search: "Illusztráció keresése",
   ed_told: "Felismerve: {kind}",
   ed_apply: "Alkalmaz",

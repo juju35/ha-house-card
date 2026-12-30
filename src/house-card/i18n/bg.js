@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Пропусни „{name}“",
   ed_reset_all: "Върни всички на автоматично",
   ed_pick: "Илюстрация на „{name}“",
+  ed_model: "Модел: {name}",
+  ed_finish: "Цвят",
   ed_search: "Търсене на илюстрация",
   ed_told: "Разпозната: {kind}",
   ed_apply: "Приложи",

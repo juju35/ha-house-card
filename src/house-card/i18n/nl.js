@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "‘{name}’ weglaten",
   ed_reset_all: "Alles terug op automatisch",
   ed_pick: "Illustratie van “{name}”",
+  ed_model: "Model: {name}",
+  ed_finish: "Kleur",
   ed_search: "Zoek een illustratie",
   ed_told: "Herkend: {kind}",
   ed_apply: "Toepassen",

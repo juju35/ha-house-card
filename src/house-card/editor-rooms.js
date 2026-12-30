@@ -6,9 +6,9 @@ import { HA_BLOWERS, HA_COOLERS } from "../house-art/fans.js";
 import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
-import { HC_EDITOR_STYLES } from "./editor-styles.js";
+import { HC_EDITOR_STYLES, HC_MODEL_STYLES } from "./editor-styles.js";
 import { HC_CAMERA_KINDS } from "./cameras.js";
-import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF, HC_TABS, hcCan, hcCardName, hcCardOrder, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcPlugPictures, hcUnfold } from "./families.js";
+import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF, HC_TABS, hcCan, hcCardName, hcCardOrder, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcModels, hcPlugPictures, hcUnfold } from "./families.js";
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
@@ -316,17 +316,19 @@ export class HouseRoomsEditor extends HTMLElement {
     const many = families.filter(([, list]) => list.length).length > 1;
     const parts = families.filter(([, list]) => list.length).map(([family, list]) => {
       const kinds = HC_KINDS_OF[family];
-      const plugs = family === "plugs" ? this._plugPictures() : null;
       const rows = list.map((c, i) => {
         const fix = hcFixOf(this._config, c.id);
         const [icon] = hcLook(family, c);
         const text = kinds ? (c.sort == null ? this._t("fan_none") : this._t(`${kinds.text}${c.sort}`)) : "";
-        const plug = family === "plugs" && plugs && (plugs.find((p) => p.value === fix.plug)?.label || this._t("solar_auto"));
-        const change = plug ? `<button class="link" data-do="plug" data-entity="${hcEsc(c.id)}" aria-haspopup="dialog">${hcEsc(plug)} · ${hcEsc(this._t("ed_change"))}</button>` : kinds ? `<button class="link" data-do="kind" data-entity="${hcEsc(c.id)}" data-family="${family}" aria-haspopup="dialog">${hcEsc(text)} · ${hcEsc(this._t("ed_change"))}</button>` : "";
-        const fixed = (kinds && fix[kinds.key] !== undefined) || (plug && fix.plug !== undefined) ? '<i class="dot"></i>' : "";
+        const known = hcModels(this._hass, this._config, room, family, c);
+        const plugs = known?.plug && this._plugPictures();
+        const model = plugs ? plugs.find((p) => p.value === fix.plug)?.label || this._t("solar_auto") : known?.read && this._modelName(known, c);
+        const picture = model ? `<button class="link" data-do="${plugs ? "plug" : "model"}" data-entity="${hcEsc(c.id)}" data-family="${family}" aria-haspopup="dialog">${hcEsc(kinds ? this._t("ed_model", { name: model }) : model)} · ${hcEsc(this._t("ed_change"))}</button>` : "";
+        const change = kinds ? `<button class="link" data-do="kind" data-entity="${hcEsc(c.id)}" data-family="${family}" aria-haspopup="dialog">${hcEsc(text)} · ${hcEsc(this._t("ed_change"))}</button>` : "";
+        const fixed = (kinds && fix[kinds.key] !== undefined) || (plugs && fix.plug !== undefined) || (known?.read && (fix.picture ?? fix.finish) !== undefined) ? '<i class="dot"></i>' : "";
         // Those two have an order of their own in their cards
         const grip = list.length > 1 && family !== "measures" && family !== "safety" ? this._grip(c.title) : "";
-        return `<div class="entity${fix.hidden ? " out" : ""}" data-drag="${family}" data-id="${hcEsc(c.id)}">${grip}<span class="ball">${hcIco(icon)}</span><div class="words"><b>${hcEsc(c.title)}</b>${change}${fixed}${family === "covers" ? this._windowOf(room, c.id) : ""}</div><span class="state">${hcEsc(fix.hidden ? this._t("ed_hidden") : c.state)}</span><button class="tool" data-do="${fix.hidden ? "unveil" : "veil"}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(fix.hidden ? "ed_show" : "ed_leave_out", { name: c.title }))}">${hcIco(fix.hidden ? "mdi:eye-outline" : "mdi:eye-off-outline")}</button></div>`;
+        return `<div class="entity${fix.hidden ? " out" : ""}" data-drag="${family}" data-id="${hcEsc(c.id)}">${grip}<span class="ball">${hcIco(icon)}</span><div class="words"><b>${hcEsc(c.title)}</b>${change}${picture}${fixed}${family === "covers" ? this._windowOf(room, c.id) : ""}</div><span class="state">${hcEsc(fix.hidden ? this._t("ed_hidden") : c.state)}</span><button class="tool" data-do="${fix.hidden ? "unveil" : "veil"}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(fix.hidden ? "ed_show" : "ed_leave_out", { name: c.title }))}">${hcIco(fix.hidden ? "mdi:eye-outline" : "mdi:eye-off-outline")}</button></div>`;
       });
       return `${many ? `<h4 data-id="h-${family}">${hcEsc(this._t(`fam_${family}`))}</h4>` : ""}<div class="group" data-id="e-${family}">${rows.join("")}</div>`;
     });
@@ -421,7 +423,9 @@ export class HouseRoomsEditor extends HTMLElement {
       case "kind":
         return this._kinds(entity, family, el);
       case "plug":
-        return this._plugs(entity, el);
+        return this._plugs(entity, family, el);
+      case "model":
+        return this._models(entity, family, el);
       case "window":
         return this._windows(entity, el);
       case "card":
@@ -620,8 +624,48 @@ export class HouseRoomsEditor extends HTMLElement {
     return this._plugged;
   }
 
-  _plugs(entity, el) {
-    const c = this._inventory.rooms.flatMap((room) => hcFamily(this._hass, this._inventory, room, "plugs")).find((x) => x.id === entity);
+  _held(entity, family) {
+    const room = this._inventory.rooms.find((r) => r.id === this._room);
+    return { room, c: hcFamily(this._hass, this._inventory, room, family).find((x) => x.id === entity) };
+  }
+
+  // What the card of a device says of its models: read when one is set, or its window opened, then kept
+  _read({ read, project }, c) {
+    const language = this._config.language || this._hass.locale?.language || this._hass.language;
+    const key = JSON.stringify([project, c.id, c.sort, language, !!this._hass.themes?.darkMode]);
+    this._modelled ||= new Map();
+    if (!this._modelled.has(key)) this._modelled.set(key, read(language));
+    return this._modelled.get(key);
+  }
+
+  _modelName(known, c) {
+    if (!c.picture && !c.finish) return this._t("solar_auto");
+    const { models, colours } = this._read(known, c);
+    const label = (list, value) => value && (list.find((x) => x.value === value)?.label || value);
+    return [label(models, c.picture), label(colours, c.finish)].filter(Boolean).join(" · ");
+  }
+
+  // The drawings of its card, each in a shadow root: their styles are those of another project
+  _models(entity, family, el) {
+    const { room, c } = this._held(entity, family);
+    const { auto, styles, models, colours } = this._read(hcModels(this._hass, this._config, room, family, c), c);
+    const tile = (act) => ({ value, label }) => `<button class="tile" data-id="${hcEsc(`${act}-${entity}-${value}`)}" data-do="${act}" data-value="${hcEsc(value)}">${value ? '<span class="art model"></span>' : hcIco("mdi:auto-fix")}<span>${hcEsc(label)}</span></button>`;
+    const search = `<input class="search" type="search" placeholder="${hcEsc(this._t("ed_search"))}" aria-label="${hcEsc(this._t("ed_search"))}">`;
+    const colour = colours.length ? `<h3>${hcEsc(this._t("ed_finish"))}</h3><div class="tiles pictures">${[{ value: "", label: this._t("solar_auto") }, ...colours].map(tile("dress")).join("")}</div>` : "";
+    const body = `${search}<div class="body">${this._auto(auto ? this._t("ed_told", { kind: auto }) : "")}${colour}<div class="family"><h3 hidden></h3><div class="tiles pictures">${models.map(tile("choose")).join("")}</div></div><p class="nothing" hidden>${hcEsc(this._t("ed_none"))}</p></div>`;
+    this._ask(el, this._t("ed_pick", { name: c.title }), body, {
+      picked: c.picture || "",
+      style: c.finish || "",
+      apply: (picture, finish) => this._send({ entities: this._entity(entity, { picture, finish }) }),
+    });
+    const arts = [...colours, ...models].map((x) => x.art);
+    this._window.querySelectorAll(".model").forEach((box, i) => {
+      (box.shadowRoot || box.attachShadow({ mode: "open" })).innerHTML = `<style>${styles}${HC_MODEL_STYLES}</style><div class="fit">${arts[i]}</div>`;
+    });
+  }
+
+  _plugs(entity, family, el) {
+    const { c } = this._held(entity, family);
     const tile = ({ value, label, art }) => `<button class="tile" data-do="choose" data-value="${hcEsc(value)}"><span class="art">${art}</span><span>${hcEsc(label)}</span></button>`;
     const body = `<input class="search" type="search" placeholder="${hcEsc(this._t("ed_search"))}" aria-label="${hcEsc(this._t("ed_search"))}"><div class="body">${this._auto("")}<div class="family"><h3 hidden></h3><div class="tiles pictures">${this._plugPictures().map(tile).join("")}</div></div><p class="nothing" hidden>${hcEsc(this._t("ed_none"))}</p></div>`;
     this._ask(el, this._t("ed_pick", { name: c.title }), body, { picked: hcFixOf(this._config, entity).plug || "", apply: (plug) => this._send({ entities: this._entity(entity, { plug }) }) });

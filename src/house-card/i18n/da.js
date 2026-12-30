@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Udelad “{name}”",
   ed_reset_all: "Sæt alle tilbage til automatisk",
   ed_pick: "Illustration af “{name}”",
+  ed_model: "Model: {name}",
+  ed_finish: "Farve",
   ed_search: "Søg efter en illustration",
   ed_told: "Genkendt: {kind}",
   ed_apply: "Anvend",
