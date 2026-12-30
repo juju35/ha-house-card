@@ -2,7 +2,7 @@
 // What a room holds, sorted in families and in sections, and the card each family is shown with: the mini cards that are
 // installed, else simple lines. `card`, `style` and `group` are set for the house, a room or a family of a room, the most precise winning.
 import { HC_APPLIANCES, hcRobotIcon, hcRobotName, hcWetVacuum } from "./appliances.js";
-import { hcCameraState } from "./cameras.js";
+import { hcCameraSets, hcCameraState } from "./cameras.js";
 import { hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
 import { HC_NIGHT_LIGHT } from "./lamp-kinds.js";
 import { HC_DANGERS, hcCardLimits, hcIsTv, hcMeasureLevel, hcMeasures } from "./model.js";
@@ -183,6 +183,7 @@ export const hcChoice = (config, room, family) => {
     group: own.group ?? config[`group_${family}`] ?? true,
     remote: own.show_remote ?? config.show_remote ?? true,
     admins: own.recordings_admin_only ?? config.recordings_admin_only ?? false,
+    ...(family === "cameras" && { sets: [config.cameras, own] }),
   };
 };
 const hcStyled = (mini, { style, scene }) => {
@@ -193,8 +194,8 @@ const hcStyled = (mini, { style, scene }) => {
   const name = HC_SCENES[scene] || scene;
   return mini.scenes === true || mini.scenes.has(name) ? { room_type: name } : {};
 };
-// The recordings of the cameras, for the administrators only when asked to; the remote of a television: its overview has it unless told otherwise, its mini card only when asked to
-const hcExtras = (family, { remote, admins }, c) => (family === "cameras" ? (admins ? { recordings_admin_only: true } : {}) : family !== "media" ? {} : !c ? (remote ? {} : { show_remote: false }) : c.sort === "tv" && remote ? { show_remote: true } : {});
+// The settings of the cameras (one alone: the card of a baby), their recordings for the administrators only when asked to; the remote of a television: its overview has it unless told otherwise, its mini card only when asked to
+const hcExtras = (family, { remote, admins, sets }, c) => (family === "cameras" ? { ...hcCameraSets(c ? "baby" : "home", ...sets), ...(admins && { recordings_admin_only: true }) } : family !== "media" ? {} : !c ? (remote ? {} : { show_remote: false }) : c.sort === "tv" && remote ? { show_remote: true } : {});
 /** Can a card be shown in this style? */
 export const hcCan = (mini, style) => (style === "none" ? !!mini.plain : style === "neutral" ? !!mini.scenes : true);
 

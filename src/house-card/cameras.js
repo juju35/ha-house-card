@@ -1,6 +1,6 @@
 // ── The cameras ──
 // One a device: the other streams of a camera (light, second lens) are its own, and the card of the cameras finds them.
-import { hcPlain } from "./helpers.js";
+import { hcList, hcPlain } from "./helpers.js";
 
 // The map of a robot is a camera for Home Assistant
 const HC_NO_CAMERA = /\b(map|carte|karte|mapa|mappa|kaart|harta|terkep)\b/;
@@ -54,4 +54,16 @@ export const hcCameraKind = (hass, id, { type, wanted }) => {
   const { name, name_by_user: own, model } = hass.devices?.[device] || {};
   const said = hcPlain([id.replace(/[._]/g, " "), hass.states[id]?.attributes.friendly_name, own, name, model].filter(Boolean).join(" "));
   return type === "baby" || HC_BABY_MAKERS.has(platform) || HC_BABY.test(said) ? "baby" : "home";
+};
+
+// What the cards of the cameras can be told, for the house (`cameras`), for a room (`rooms.<id>.cameras`) and on the whole screen (`camera_wall`)
+const HC_BOTH_SETS = ["fullscreen_quality", "overlay_timeout", "hide_overlay", "recordings", "frigate"];
+const HC_CAMERA_SETS = { baby: HC_BOTH_SETS, home: [...HC_BOTH_SETS, "quality_entity", "hd_option", "sd_option", "columns", "aspect_ratio", "show_badges", "show_motion", "show_summary", "snapshot_interval"] };
+/** The options of a card ("home" or "baby") in `sets`, the last one winning. */
+export const hcCameraSets = (kind, ...sets) => {
+  const all = Object.assign({}, ...sets.filter((s) => s && typeof s === "object" && !Array.isArray(s)));
+  const own = Object.fromEntries(HC_CAMERA_SETS[kind].filter((k) => all[k] != null && all[k] !== "").map((k) => [k, all[k]]));
+  // The badge of the live has another name there
+  if (kind === "baby" && own.hide_overlay) own.hide_overlay = hcList(own.hide_overlay).map((k) => (k === "stream" ? "live" : k));
+  return own;
 };

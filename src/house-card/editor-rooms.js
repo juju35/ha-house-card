@@ -6,6 +6,7 @@ import { HA_BLOWERS, HA_COOLERS } from "../house-art/fans.js";
 import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
+import { HC_CAMERA_HELPED, hcCameraFields, hcCameraShown, hcCameraWritten } from "./editor-cameras.js";
 import { HC_EDITOR_STYLES, HC_MODEL_STYLES } from "./editor-styles.js";
 import { HC_CAMERA_KINDS } from "./cameras.js";
 import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF, HC_TABS, hcCan, hcCardName, hcCardOrder, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcModels, hcPlugPictures, hcUnfold } from "./families.js";
@@ -335,9 +336,27 @@ export class HouseRoomsEditor extends HTMLElement {
     const shown = families.filter(([, list]) => list.length).map(([family, list]) => {
       const choice = hcChoice(this._config, room, family);
       const group = HC_GROUPED.includes(family) && list.length > 1 ? `<label class="field"><span>${hcEsc(this._t(`ed_group_${family}`))}</span><input type="checkbox" data-do="group" data-family="${family}"${choice.group ? " checked" : ""}></label>` : "";
-      return `${group}<div class="field" data-id="c-${family}"><span>${hcEsc(this._t(`fam_${family}`))}</span><button class="pick" data-do="card" data-family="${family}" aria-haspopup="dialog">${hcEsc(this._cardName(family, choice.card))}${hcIco("mdi:chevron-down")}</button></div>`;
+      return `${group}${family === "cameras" ? this._camerasForm(choice, list) : ""}<div class="field" data-id="c-${family}"><span>${hcEsc(this._t(`fam_${family}`))}</span><button class="pick" data-do="card" data-family="${family}" aria-haspopup="dialog">${hcEsc(this._cardName(family, choice.card))}${hcIco("mdi:chevron-down")}</button></div>`;
     });
     return `${parts.join("")}<ha-form data-id="f-add"></ha-form>${shown.length ? `<h4 data-id="h-shown">${hcEsc(this._t("ed_when_open"))}</h4>${shown.join("")}` : ""}`;
+  }
+
+  // Nothing to set on a line; a room with nothing but a baby monitor has fewer settings
+  _camerasOf({ card }, list) {
+    if (card === "lines" || card === "none") return null;
+    return !card.startsWith("home-camera") && hcInstalled("baby-monitor") && list.every((c) => c.sort === "baby") ? "baby" : "room";
+  }
+
+  _camerasForm(choice, list) {
+    return this._camerasOf(choice, list) ? '<ha-form data-id="f-cameras"></ha-form>' : "";
+  }
+
+  // The fields of the cameras of the open room, what it has set and what it has from the house
+  _cameras() {
+    const room = this._inventory.rooms.find((r) => r.id === this._room);
+    const of = this._camerasOf(hcChoice(this._config, room, "cameras"), hcFamily(this._hass, this._inventory, room, "cameras")) || "room";
+    const { cameras } = this._own(room.id);
+    return { schema: hcCameraFields(of, (key) => this._t(key)), own: typeof cameras === "string" ? { card: cameras } : hcObject(cameras), below: { ...hcObject(this._config.cameras), recordings_admin_only: !!this._config.recordings_admin_only } };
   }
 
   // The window a cover is drawn on
@@ -360,6 +379,7 @@ export class HouseRoomsEditor extends HTMLElement {
     const own = this._own(room.id);
     this._list.querySelector("house-card-car-picker")?.setup({ t: (key, vars) => this._t(key, vars), lang: this._lang, value: ccCarOf(own) });
     this._list.querySelector("house-cards-editor:not([data-of])")?.setup({ hass: this._hass, lovelace: this._lovelace, room: room.id, cards: hcList(own.cards), t: (key, vars) => this._t(key, vars) });
+    const cameras = this._cameras();
     const sensor = (name) => ({ name, selector: { entity: { filter: { domain: "sensor", device_class: name } } } });
     const forms = {
       "f-room": [[{ name: "", type: "grid", schema: [{ name: "name", selector: { text: {} } }, { name: "floor", selector: { number: { min: -5, max: 50, mode: "box" } } }, sensor("temperature"), sensor("humidity")] }, { name: "character", selector: { select: { mode: "dropdown", options: [["auto", "solar_auto"], ...HC_LOOKS.map((look) => [look, `look_${look}`]), ["none", "card_none"]].map(([value, key]) => ({ value, label: this._t(key) })) } } }, { name: "tv", selector: { boolean: {} } }, ...(this._mapNames().length ? [{ name: "map_name", selector: { select: { mode: "dropdown", custom_value: true, options: this._mapNames() } } }] : [])], { ...own, character: own.character === false ? "none" : own.character || "auto", tv: own.tv ?? this._usualTv(room), map_name: hcList(own.map_name)[0] }],
@@ -367,6 +387,7 @@ export class HouseRoomsEditor extends HTMLElement {
         [...((own.style ?? this._config.card_style) === "scene" ? [{ name: "scene", selector: { select: { mode: "dropdown", options: [{ value: "auto", label: this._t("solar_auto") }, ...Object.values(HC_DRAWINGS).flat().map((value) => ({ value, label: this._t(`room_${value}`) }))] } } }] : []), { name: "room_card", selector: { boolean: {} } }],
         { scene: own.scene || "auto", room_card: own.card != null && own.card !== false },
       ],
+      "f-cameras": [cameras.schema, hcCameraShown(cameras.below, cameras.own)],
       "f-add": [[{ name: "add", selector: { entity: {} } }], {}],
       "f-info": info,
     };
@@ -381,6 +402,7 @@ export class HouseRoomsEditor extends HTMLElement {
       if (el.hcKey === key) continue;
       el.hcKey = key;
       el.computeLabel = (s) => this._t(`ed_${s.name}`);
+      if (el.dataset.id === "f-cameras") el.computeHelper = (s) => (HC_CAMERA_HELPED.has(s.name) ? this._t(`ed_${s.name}_helper`) : undefined);
       el.schema = schema;
       el.data = { ...data };
     }
@@ -455,6 +477,11 @@ export class HouseRoomsEditor extends HTMLElement {
     if (form === "f-add") {
       if (value.add) this._add(value.add);
       return;
+    }
+    if (form === "f-cameras") {
+      const { schema, own, below } = this._cameras();
+      const cameras = hcCameraWritten(value, own, below, schema);
+      return this._send({ rooms: this._rooms(id, { cameras: Object.keys(cameras).length ? cameras : undefined }) });
     }
     if (form === "f-room") {
       const usual = this._usualTv(this._inventory.rooms.find((r) => r.id === id));

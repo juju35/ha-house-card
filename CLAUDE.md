@@ -97,12 +97,13 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   What it publishes is another's text: always through `hcEsc`. The same fact is counted in one view only.
 - `info.js` finds and reads the view « Info » (`HC_INFO`: one entry a family, one reader each, `info` in the config), `info-view.js` draws it, `card.js` puts the cards in
   its `.host` elements (`_mountInfo`): they carry `data-keep`, which `hcFill` never writes in. The house under it stays as without a view.
+- `way-back.js` gives the gesture back of a phone to an open room, and to nothing else: the sidebar the app asks for, and a step in the history at the same address, which Home Assistant ignores.
 - `robots.js` finds and draws the robots in the rooms, `leaving.js` the list before leaving (never a garage door nor a gate, never a lock whose door
   is open), `replay.js` the last 24 hours: it rebuilds `hass.states` at a moment and gives it to `hcRead`, with an inventory of its own so that the past
   changes nothing known now. `seasons.js` draws over the house (its tree, `src/house-art/christmas-tree.js`, is `tree_svg` of `ha-seasons`, copied and shrunk by a script), `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
 - The limits of the air and of the comfort: the room's (`rooms.<id>.thresholds`), the card's (`thresholds`), those Smart Comfort publishes for the room
   (`limits` of its sensor), then the card's own.
-- `cameras.js` tells the cameras (one a device, never the map of a robot), whose is a baby's, and what each one does.
+- `cameras.js` tells the cameras (one a device, never the map of a robot), whose is a baby's, what each one does, and which options its card takes (`HC_CAMERA_SETS`); `editor-cameras.js` holds their fields, the same for the house, a room and the whole screen.
 - `src/house-card/families.js` sorts what an open room holds in cards (`HC_CARD_ORDER`; the overviews fold by themselves, `fold`, their button drawn as a chevron by the `--fold-…` properties of `.extra`; what the lines say folded is in `HC_SAYS`) and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
 - `src/house-card/editor-cards.js` hosts the stack editor of Home Assistant for the other cards of a room (`rooms.<id>.cards`): nothing of its own to maintain, and a mere count without it.

@@ -23,6 +23,7 @@ import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
 import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
+import { HcWayBack } from "./way-back.js";
 import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
 import { hcArt, hcArtComing, hcAwaitArt, hcPart } from "./parts.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
@@ -73,6 +74,16 @@ const hcHide = (el, hidden) => {
 };
 const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
+// Does it stand in a window over the page, or in a part of it that scrolls by itself?
+const hcBoxed = (el) => {
+  for (let node = el.assignedSlot || el.parentNode; node && node !== document.body && node !== document.documentElement; node = node.assignedSlot || node.parentNode || node.host) {
+    if (!(node instanceof Element)) continue;
+    const { position, overflowY } = getComputedStyle(node);
+    if (position === "fixed" || node.localName === "dialog" || (/auto|scroll/.test(overflowY) && node.scrollHeight > node.clientHeight)) return true;
+  }
+  return false;
+};
+
 // Is there anything in it? Without listing thousands of states
 const hcAny = (o) => {
   for (const _ in o) return true;
@@ -92,6 +103,7 @@ export class HouseCard extends HTMLElement {
   _infoAt = 0;
   _tile = null;
   _infoSlots = new Map();
+  _wayBack = new HcWayBack(() => this._go(null), () => this._leaveWall());
   // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
   _levels = new Map();
 
@@ -233,6 +245,7 @@ export class HouseCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._wayBack.start();
     this._sizes?.observe(this);
     this._onResize ||= () => this._sized(this.clientWidth);
     globalThis.addEventListener?.("resize", this._onResize);
@@ -251,6 +264,7 @@ export class HouseCard extends HTMLElement {
 
   // Left: the timer stops, and the card comes back on the house.
   disconnectedCallback() {
+    this._wayBack.stop();
     if (this._recounting) this._inventory = null;
     clearTimeout(this._recounting);
     this._recounting = null;
@@ -287,7 +301,12 @@ export class HouseCard extends HTMLElement {
     // Over the whole screen, the house is as wide as the height of the screen lets it be
     if (was === [this._wide, this._broad, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
-    requestAnimationFrame(() => this.isConnected && this._render());
+    requestAnimationFrame(() => {
+      if (!this.isConnected) return;
+      // Beside the house, the open room leaves it the gesture
+      this._wayBack.follow(!!this._open && this._handheld);
+      this._render();
+    });
   }
 
   // A building whose other floors would push the bottom of the card out of the screen is drawn without them. From the top of
@@ -445,7 +464,10 @@ export class HouseCard extends HTMLElement {
     // A moment of the day replayed is a home like the one of now
     this._pastHass = this._replay?.hass(h) ?? null;
     this._model = this._pastHass ? hcRead(this._pastHass, this._replay.inventory, this._config, { lang: this._lang, t, now: this._replay.at }) : hcRead(h, this._inventory, this._config, { lang: this._lang, t, now: Date.now(), family: family && this._feeds.family });
-    if (this._open && !this._model.rooms.some((r) => r.id === this._open)) this._open = null;
+    if (this._open && !this._model.rooms.some((r) => r.id === this._open)) {
+      this._open = null;
+      this._wayBack.drop();
+    }
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
     this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, language: this._config.language, tile: this._tile, feed: this._feeds?.read(this._view) }) : null;
@@ -794,11 +816,25 @@ export class HouseCard extends HTMLElement {
     this._roomCard = null;
     clearTimeout(this._late);
     this._late = null;
+    const wanted = new Set(blocks.flatMap((b) => b.cards).map((c) => JSON.stringify(c)));
+    // The card of the cameras takes other options without starting its streams again
+    const told = (config) => {
+      if (config.type !== "custom:home-camera-card") return null;
+      const [id, slot] = [...before].find(([was, s]) => !wanted.has(was.trimEnd()) && ![...this._slots.values()].includes(s) && s.card?.localName === "home-camera-card") || [];
+      if (!slot) return null;
+      before.delete(id);
+      try {
+        slot.card.setConfig(config);
+        return slot;
+      } catch {
+        return null;
+      }
+    };
     const keep = (config, make) => {
       let id = JSON.stringify(config);
       // The same card written twice
       while (this._slots.has(id)) id += " ";
-      const slot = before.get(id) ?? make(config);
+      const slot = before.get(id) ?? told(config) ?? make(config);
       if (slot) this._slots.set(id, slot);
       return slot;
     };
@@ -1025,6 +1061,13 @@ export class HouseCard extends HTMLElement {
     });
   }
 
+  /** Was the wall on? It is left then. */
+  _leaveWall() {
+    if (!this._wall) return false;
+    this._wall.toggleWall();
+    return true;
+  }
+
   // Under the wall the house is not drawn, moves nothing, and its own cameras stop: one stream a camera. It keeps its place in
   // the page, which must not move
   _cover(on) {
@@ -1048,6 +1091,11 @@ export class HouseCard extends HTMLElement {
     else this._render();
   }
 
+  // Where an open room takes the place of the house, under a finger
+  get _handheld() {
+    return !this._wide && !this.preview && !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+  }
+
   // ── What a press does ──
   _show(id) {
     if (id) this._leaving = false;
@@ -1055,6 +1103,7 @@ export class HouseCard extends HTMLElement {
       this._folds = new Map();
     }
     this._open = id;
+    if (this.isConnected) this._wayBack.follow(!!id && this._handheld);
     this._render();
     // The column of a wide card scrolls by itself: what comes is read from its top
     if (this._drawn) for (const el of [this._el.lists, this._el.sheet]) if (el.scrollTop) el.scrollTop = 0;
@@ -1213,6 +1262,8 @@ export class HouseCard extends HTMLElement {
     const left = this._open;
     this._show(id);
     this._toTop();
+    // On a phone, back on the house: from the top of the page, when the card is on its first screen. Not from a window over the page
+    if (!id && this._handheld && scrollY && this.getBoundingClientRect().top + scrollY < innerHeight / 2 && !hcBoxed(this)) scrollTo({ top: 0 });
     // The focus goes in the room, then back to it
     const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
     to?.focus({ preventScroll: true });

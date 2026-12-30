@@ -323,6 +323,8 @@ const hcMembers = (st) => (Array.isArray(st?.attributes.entity_id) ? st.attribut
 
 // A sensor of a project that was not there: its attributes tell what it is
 const hcThere = (st) => !!st && !HC_GONE.has(st.state);
+// A camera has a new token every few minutes, which its own card alone needs
+const hcMoved = (id, a, b) => a !== b && !(a && b && id.startsWith("camera.") && a.state === b.state && ["friendly_name", "privacy_mode"].every((k) => a.attributes[k] === b.attributes[k]));
 /** What an update calls for: "inventory", "states" or nothing (null). `view`: the one shown, with its own sensors; `open`: the room open. */
 export const hcChanged = (inventory, before, after, view, open) => {
   if (before === after) return null;
@@ -332,11 +334,11 @@ export const hcChanged = (inventory, before, after, view, open) => {
     const b = after[id];
     if (a !== b && (!a !== !b || a.attributes.device_class !== b.attributes.device_class || hcMembers(a) !== hcMembers(b) || hcCools(a) !== hcCools(b))) return "inventory";
   }
-  for (const id of inventory.watched) if (before[id] !== after[id]) return "states";
-  for (const id of inventory.family || []) if (before[id] !== after[id]) return "states";
-  for (const id of (view === "network" && inventory.network) || []) if (before[id] !== after[id]) return "states";
-  for (const id of inventory.views.watched?.[view] || []) if (before[id] !== after[id]) return "states";
-  for (const id of (open && inventory.rooms.find((r) => r.id === open)?.lux) || []) if (before[id] !== after[id]) return "states";
+  for (const id of inventory.watched) if (hcMoved(id, before[id], after[id])) return "states";
+  for (const id of inventory.family || []) if (hcMoved(id, before[id], after[id])) return "states";
+  for (const id of (view === "network" && inventory.network) || []) if (hcMoved(id, before[id], after[id])) return "states";
+  for (const id of inventory.views.watched?.[view] || []) if (hcMoved(id, before[id], after[id])) return "states";
+  for (const id of (open && inventory.rooms.find((r) => r.id === open)?.lux) || []) if (hcMoved(id, before[id], after[id])) return "states";
   return null;
 };
 

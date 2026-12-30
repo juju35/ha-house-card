@@ -1,10 +1,11 @@
 // ── The visual editor ──
-// A short form: the title, the kind of house, and two folded sections; then the rooms (editor-rooms.js), with all that can be
+// A short form: the title, the kind of house, and folded sections; then the rooms (editor-rooms.js), with all that can be
 // corrected in them. The buttons (`actions`) stay in YAML. The mini card has the same options: those
 // of the card it unfolds into.
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HA_LOOKS } from "../house-art/kinds.js";
 import { HouseCard } from "./card.js";
+import { HC_CAMERA_HELPED, hcCameraFields, hcCameraShown, hcCameraWritten } from "./editor-cameras.js";
 import { hcLang, hcList, hcT } from "./helpers.js";
 import { HC_STYLES_OF } from "./families.js";
 import { hcUsualLimits } from "./model.js";
@@ -12,7 +13,7 @@ import { HC_SEASONS } from "./seasons.js";
 import { HC_VIEWS } from "./views.js";
 
 const HC_LANGUAGES = { en: "English", fr: "Français", de: "Deutsch", es: "Español", sr: "Српски", "sr-Latn": "Srpski (latinica)", it: "Italiano", nl: "Nederlands", pt: "Português (Portugal)", pl: "Polski", ro: "Română", da: "Dansk", sv: "Svenska", bg: "Български", ru: "Русский", uk: "Українська", hu: "Magyar", sk: "Slovenčina", cs: "Čeština", sl: "Slovenščina", lv: "Latviešu", el: "Ελληνικά" };
-const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car", "tablet"]);
+const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car", "tablet", ...HC_CAMERA_HELPED]);
 // The limits of the form: a measure, its two fields and their unit. The noise has one, the serious level follows it
 const HC_LIMITED = {
   co2: ["CO₂", ["warn", "alert"], "ppm"], pm25: ["PM2.5", ["warn", "alert"], "µg/m³"], pm10: ["PM10", ["warn", "alert"], "µg/m³"], voc: ["VOC", ["warn", "alert"], "µg/m³"],
@@ -54,6 +55,8 @@ export class HouseCardEditor extends HTMLElement {
       ...(alarm ? { alarm } : {}),
       ...Object.fromEntries([...HC_LIMIT_FIELDS].map(([name, { kind, i }]) => [name, hcPair(kind, thresholds?.[kind])[i] ?? undefined]).filter(([, v]) => Number.isFinite(v))),
       hide: Object.keys(entities).filter((id) => hcHidden(entities[id])),
+      cameras: hcCameraShown(config.cameras),
+      camera_wall: hcCameraShown(config.cameras, config.camera_wall),
     };
   }
 
@@ -76,6 +79,8 @@ export class HouseCardEditor extends HTMLElement {
         hcSelect("season", HC_SEASONS.map((value) => ({ value, label: t(value === "auto" ? "solar_auto" : `season_${value}`) }))),
         { name: "tablet", selector: { boolean: {} } },
       ),
+      { ...hcSection(t("fam_cameras"), "mdi:cctv", ...hcCameraFields("house", t)), name: "cameras" },
+      { ...hcSection(t("all_cameras"), "mdi:fullscreen", ...hcCameraFields("wall", t)), name: "camera_wall" },
       hcSection(
         t("ed_limits"),
         "mdi:gauge",
@@ -129,6 +134,12 @@ export class HouseCardEditor extends HTMLElement {
     const { solar, hide = [], rooms: _, ...all } = value;
     const config = Object.fromEntries(Object.entries(all).filter(([k]) => !HC_LIMIT_FIELDS.has(k)));
     config.thresholds = this._limits(value);
+    // What the whole screen had from the house goes on following it
+    const { cameras, camera_wall: wall } = this._config;
+    for (const [k, own, below, of] of [["cameras", cameras, {}, "house"], ["camera_wall", wall, cameras, "wall"]]) {
+      const set = value[k] ? hcCameraWritten(value[k], own, below, hcCameraFields(of, String)) : own;
+      config[k] = Object.keys(set || {}).length ? set : undefined;
+    }
     if (this._config.rooms) config.rooms = this._config.rooms;
     const others = Object.entries(this._config.entities || {}).filter(([, v]) => !hcHidden(v));
     config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, hcHidden(this._config.entities?.[id]) ? this._config.entities[id] : "hidden"])) };
