@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Скрыть «{name}»",
   ed_reset_all: "Вернуть всё к автоматическому выбору",
   ed_pick: "Иллюстрация для «{name}»",
+  ed_model: "Модель: {name}",
+  ed_finish: "Цвет",
   ed_search: "Поиск иллюстрации",
   ed_told: "Распознано: {kind}",
   ed_apply: "Применить",

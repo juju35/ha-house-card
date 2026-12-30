@@ -384,6 +384,8 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
 | `plug` | What is on a smart plug, as [Power Device Card](https://github.com/juju35/ha-power-device-card) names (`kind`) it: `tv`, `network_switch`, `coffee`…, with its model after a slash (`fridge/wine`). In the visual editor, among its pictures (1.18 or later); without it, found from the name |
+| `picture` | The model it is drawn as in the cards of its room, as its own card names it: the `illustration` of Climate & Air and of Heating (`portasplit`, `stove`…), the `image` of Vacuum and of Smart Lock (`roborock.vacuum.a72`, `keypad`…), the `opening_type` of Opening, the `device_class` of Cover, the `kind` of Light, the `picture` of Media and of Smart Appliance. In the visual editor, among the pictures of that card, from these versions on: Climate & Air 2.39, Heating 1.29, Vacuum 2.34, Opening 1.11, Cover 1.24, Light 1.10, Media 1.16, Smart Appliance 2.28, Smart Lock 1.16. The drawing of the house does not change |
+| `finish` | Its colour, for a vacuum (`white`, `dark`) or a lock (`white`, `black`, `steel`) |
 | `room` | The area ID of its room. An entity without an area, or hidden in Home Assistant, is then shown |
 | `name` | Another name |
 

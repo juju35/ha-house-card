@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Παράλειψη «{name}»",
   ed_reset_all: "Επαναφορά όλων στην αυτόματη επιλογή",
   ed_pick: "Εικονογράφηση για «{name}»",
+  ed_model: "Μοντέλο: {name}",
+  ed_finish: "Χρώμα",
   ed_search: "Αναζήτηση εικονογράφησης",
   ed_told: "Αναγνωρίστηκε: {kind}",
   ed_apply: "Εφαρμογή",

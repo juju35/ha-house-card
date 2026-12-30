@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **The model of each device is chosen in the visual editor**, among the pictures of its own card: robot vacuums, heating, air conditioners, purifiers, humidifiers and fans, openings, shutters, lights, media players, appliances and locks, as the smart plugs already were. In YAML, `picture` and `finish` of an entity. The cards have to be in these versions or later: Climate & Air 2.39, Heating 1.29, Vacuum 2.34, Opening 1.11, Cover 1.24, Light 1.10, Media 1.16, Smart Appliance 2.28, Smart Lock 1.16.
+
 ## 1.17.1 - 2026-12-30
 
 ### Fixes

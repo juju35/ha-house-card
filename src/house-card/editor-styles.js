@@ -83,6 +83,7 @@ export const HC_EDITOR_STYLES = `
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
   .tile { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; font-size: 13px; line-height: 16px; text-align: center; }
   .pictures .tile { align-content: start; padding: 4px 4px 8px; }
+  .tiles + .family { margin-top: 14px; }
   .tile .art { display: grid; place-items: center; width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; background: color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
   .tile .art svg { width: 76%; height: 88%; }
   .tile img { width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; }
@@ -92,4 +93,14 @@ export const HC_EDITOR_STYLES = `
   .line .link { display: inline-block; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
   @container (max-width: 460px) { .line { gap: 6px; } .line > img { width: 60px; } .tools { gap: 2px; } .tools .tool { width: 36px; height: 36px; } }
   .rooms { container-type: inline-size; }
+`;
+
+// Around the drawing of a model, whatever its card gives: an SVG, a picture or a box of its own. It holds still.
+export const HC_MODEL_STYLES = `
+  :host { display: grid; }
+  .fit { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
+  .fit > * { width: auto; height: 60px; max-width: 86%; }
+  .fit > div, .fit > span { width: 52px; }
+  .fit svg, .fit img { max-width: 100%; max-height: 100%; }
+  .fit * { animation: none !important; }
 `;

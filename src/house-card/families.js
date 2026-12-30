@@ -131,7 +131,7 @@ const HC_MINIS = {
     hcOverview("smart-appliance", "Smart Appliance", undefined, { needs: hcGearCard }),
     HC_PLUG_OVER,
     { card: "smart-appliance", name: "Smart Appliance", plain: true, scenes: true, needs: hcGearCard, config: (c) => ({ device_id: c.device.id, name: c.title }) },
-    { card: "power-device", name: "Power Device", plain: true, needs: hcMetered, config: (c) => ({ entity: c.id, title: c.title, kind: hcMeterKind(c) }) },
+    { card: "power-device", name: "Power Device", plain: true, needs: hcMetered, config: (c) => ({ entity: c.id, title: c.title, kind: hcMeterKind(c), ...hcPlugged(c) }) },
   ],
   // What is on a plug, the card tells it by its name
   plugs: [
@@ -208,7 +208,7 @@ const hcHeld = (hass, inventory, room, family) => {
   const about = (id, more = {}) => {
     const st = hass.states[id];
     const device = devices[entities[id]?.device_id];
-    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, plug: inventory.fixes.get(id)?.plug, order: inventory.fixes.get(id)?.order, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...(family === "cameras" && hcCameraLook(hass, id, inventory.privacy)), ...more };
+    return { id, st, platform: entities[id]?.platform, device: device && { id: entities[id].device_id, manufacturer: device.manufacturer }, sort: room.kinds[id], fixed: !!inventory.fixes.get(id)?.lamp, named: inventory.fixes.get(id)?.name, plug: inventory.fixes.get(id)?.plug, picture: inventory.fixes.get(id)?.picture, finish: inventory.fixes.get(id)?.finish, order: inventory.fixes.get(id)?.order, title: inventory.fixes.get(id)?.name || hcShortName(hcRobotName(hass, id, st, hcName(st, id)), room.name), state: hcStateText(hass, st), on: st.state === "on", ...(family === "cameras" && hcCameraLook(hass, id, inventory.privacy)), ...more };
   };
   if (family === "appliances") return room.appliances.filter((g) => hass.states[g.id]).map((g) => about(g.id, { sort: g.kind, ...(!inventory.fixes.get(g.id)?.name && g.name ? { title: hcShortName(g.name, room.name) } : {}) }));
   const sorts = family === "air" || family === "heating" ? new Map(room.blowers.map((f) => [f.id, f.k])) : family === "lights" ? new Map(room.lamps.map((l) => [l.id, l.k])) : family === "openings" && room.panels.length ? new Map([...Object.entries(room.kinds), ...room.panels.map((id) => [id, "panel"])]) : null;
@@ -266,6 +266,41 @@ const hcSuits = (family, choice, c, one) => {
 const hcAdvised = (family, c) => {
   const { card, name } = HC_MINIS[family].find((m) => (m.config || HC_WHOLE.has(m.card)) && (!m.needs || m.needs(c)) && (!m.when || m.when(c))) || {};
   return card?.startsWith("climate-air") ? "Climate & Air" : name;
+};
+
+// How a device is told its model in the cards of each project, and its colour where they have one: `picture` and `finish` of `entities.<id>`
+const HC_PICTURED = { opening: ["opening_type"], cover: ["device_class"], smartlock: ["image", "finish"], light: ["kind"], heating: ["illustration"], "climate-air": ["illustration"], media: ["picture"], vacuum: ["image", "color"], "smart-appliance": ["picture"] };
+const hcProject = (card) => Object.keys(HC_PICTURED).find((p) => card === p || card.startsWith(`${p}-`));
+/** The config of a card (`conf`) with the models chosen for its devices, over what the house guessed. */
+const hcModelled = (card, conf, list) => {
+  const [model, colour] = HC_PICTURED[hcProject(card)] || [];
+  const own = (c) => ({ ...(c?.picture && { [model]: c.picture }), ...(colour && c?.finish && { [colour]: c.finish }) });
+  if (!model || !list.some((c) => c.picture || c.finish)) return conf;
+  const key = conf.entities ? "entities" : conf.zones ? "zones" : null;
+  return key ? { ...conf, [key]: conf[key].map((e) => ({ ...e, ...own(list.find((c) => c.id === e.entity)) })) } : { ...conf, ...own(list[0]) };
+};
+/**
+ * The models a device can be given, those of the card it is shown with, or null: that card draws none, or is a version that does
+ * not say them. `plug`: they are those of the plugs (hcPlugPictures); else `read(language)` gives `auto`, the name of the one it has
+ * by itself, `models` and `colours` ({ value, label, art }), and `styles`, those of the drawings.
+ */
+export const hcModels = (hass, config, room, family, c) => {
+  const choice = hcChoice(config, room, family);
+  const { card } = hcSuits(family, choice, c, "over") || hcSuits(family, choice, c, false) || {};
+  if (card?.startsWith("power-device")) return { plug: true };
+  const project = card && hcProject(card);
+  const drawn = project && customElements.get(`${project}-overview-card`);
+  if (typeof drawn?.pictures !== "function") return null;
+  const read = (language) => {
+    const { over } = HC_MINIS[family].find((m) => m.over && hcProject(m.card) === project);
+    const { entities, zones } = over([c], "");
+    const [entry] = entities || zones;
+    const { options, auto, styles, list } = drawn.pictures({ hass, entry, language });
+    const of = (option) => list.filter((x) => option && x.option === option);
+    const models = of(options[0]);
+    return { styles, models, colours: of(options[1]), auto: models.find((x) => x.value === entry[options[0]])?.label || auto };
+  };
+  return { read };
 };
 
 // The cards of an open room, in the order they come: what the air and the detectors say, then what is open, lit, warm, and what runs.
@@ -367,8 +402,8 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
       const choice = hcChoice(config, room, family);
       const all = choice.card === "none" || (family === "measures" && !hcSenses(room)) ? [] : hcFamily(hass, inventory, room, family);
       if (!all.length) return;
-      const make = (mini, c) => {
-        cards.push({ type: `custom:${hcTag(mini.card)}`, ...c, ...hcStyled(mini, choice), ...(mini.folds && fold), ...language });
+      const make = (mini, c, of) => {
+        cards.push({ type: `custom:${hcTag(mini.card)}`, ...hcModelled(mini.card, c, of), ...hcStyled(mini, choice), ...(mini.folds && fold), ...language });
       };
       const list = all.filter((c) => {
         const mini = hcSuits(family, choice, c, "over");
@@ -385,12 +420,12 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
       const together = list.length > 1 && choice.group && HC_GROUPED.includes(family);
       const one = together || (list.length > 1 && choice.card === "room-lights") ? hcSuits(family, choice, list[0], true) : null;
       if (one) {
-        make(one, one.all(list, t(`fam_${family}`), hass.areas?.[room.id] ? room.id : undefined));
+        make(one, one.all(list, t(`fam_${family}`), hass.areas?.[room.id] ? room.id : undefined), list);
         return;
       }
       const left = list.filter((c) => {
         const mini = hcSuits(family, choice, c, false);
-        if (mini) make(mini, { ...mini.config(c), ...hcExtras(family, choice, c) });
+        if (mini) make(mini, { ...mini.config(c), ...hcExtras(family, choice, c) }, [c]);
         return !mini;
       });
       if (choice.card === "auto") for (const c of left) missing.add(hcAdvised(family, c));
@@ -415,7 +450,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
     show();
     if (cards.length || lines.length) blocks.push({ id, cards, lines });
   }
-  for (const o of overs.values()) o.cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), ...hcExtras(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...(o.mini.folds === false ? {} : o.fold), ...language };
+  for (const o of overs.values()) o.cards[o.at] = { type: `custom:${hcTag(o.mini.card)}`, ...hcModelled(o.mini.card, o.mini.over(o.list, t(`fam_${o.mini.titled ?? o.family}`), hass.areas?.[room.id] ? room.id : undefined, o.family === "measures" ? hcCardLimits(hass, inventory, config, room) : null), o.list), ...hcExtras(o.family, o.choice), ...hcStyled(o.mini, o.choice), ...(o.mini.folds === false ? {} : o.fold), ...language };
   const rich = blocks.length > 0 && Object.values(HC_MINIS).flat().some((m) => !m.card.startsWith("room-") && hcInstalled(m.card));
   return { rich, blocks, missing: [...missing].filter(Boolean) };
 };

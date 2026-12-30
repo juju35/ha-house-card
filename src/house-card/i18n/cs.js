@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Vynechat „{name}“",
   ed_reset_all: "Vrátit vše na automatický výběr",
   ed_pick: "Ilustrace místnosti „{name}“",
+  ed_model: "Model: {name}",
+  ed_finish: "Barva",
   ed_search: "Hledat ilustraci",
   ed_told: "Rozpoznáno: {kind}",
   ed_apply: "Použít",

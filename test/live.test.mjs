@@ -1546,6 +1546,59 @@ live("the picture of a plug is chosen in the editor, among those of its card", {
   assert.deepEqual(r.entity, { entity: "switch.tv_plug", name: "Box", kind: "fridge", model: "wine" });
 });
 
+const MODELS = (card, options, values) => `customElements.get("${card}-overview-card").pictures = ({ hass, entry, language }) => { (window.asked ||= []).push(entry); return { options: ${JSON.stringify(options)}, auto: "Guess", styles: ".x { color: red; }", list: ${JSON.stringify(values)}.map(([option, value]) => ({ option, value, label: value + " " + language, art: '<svg class="x"></svg>' })) }; };`;
+live("the model of a device is chosen in the editor, among those of its card, with its colour", { setup: EDITOR + minis() + overviews("climate-air", "heating", "smartlock") + AIR + MODELS("climate-air", ["illustration"], [["illustration", "split"], ["illustration", "portasplit"]]) + MODELS("smartlock", ["image", "finish"], [["image", "knob"], ["finish", "black"]]) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    air();
+    const h = card().hass;
+    card().hass = { ...h, states: { ...h.states, "lock.front": { entity_id: "lock.front", state: "locked", attributes: { friendly_name: "Front" }, last_changed: new Date().toISOString() } }, entities: { ...h.entities, "lock.front": { entity_id: "lock.front", area_id: "living", platform: "x" } } };
+    await frame();
+    edit({});
+    at('[data-do="room"][data-room="living"]').click();
+    at('[data-tab="devices"]').click();
+    const link = (id) => at('[data-do="model"][data-entity="' + id + '"]');
+    // The version of Heating installed there says none
+    const out = { heating: !!link("climate.living"), before: link("climate.ac").textContent, asked: window.asked?.length || 0 };
+    link("climate.ac").click();
+    out.tiles = all("dialog .family .tile").map((b) => [b.dataset.value, b.textContent, !!b.querySelector(".model").shadowRoot.querySelector("svg.x")]);
+    out.auto = at("dialog .wide").textContent;
+    at('dialog [data-value="portasplit"]').click();
+    at('[data-do="apply"]').click();
+    out.after = link("climate.ac").textContent;
+    at('[data-tab="openings"]').click();
+    link("lock.front").click();
+    out.window = all("dialog .tile").map((b) => [b.dataset.do, b.dataset.value, !!b.querySelector(".model")?.shadowRoot]);
+    at('dialog [data-do="dress"][data-value="black"]').click();
+    at('dialog [data-do="choose"][data-value="knob"]').click();
+    at('[data-do="apply"]').click();
+    out.lock = link("lock.front").textContent;
+    out.config = last().entities;
+    card().setConfig(last());
+    await frame();
+    out.shown = [...(await shown("air")), ...(await shown("openings"))].flatMap((c) => c.entities || []).filter((e) => ["climate.ac", "lock.front", "fan.stand"].includes(e.entity));
+    at('[data-tab="devices"]').click();
+    link("climate.ac").click();
+    at('dialog .wide').click();
+    at('[data-do="apply"]').click();
+    out.reset = last().entities;
+    return out;
+  });
+  assert.equal(r.heating, false);
+  assert.equal(r.asked, 0, "nothing is drawn before a window opens");
+  assert.match(r.before, /^Model: Automatic · /);
+  assert.deepEqual(r.tiles, [["split", "split en", true], ["portasplit", "portasplit en", true]]);
+  assert.match(r.auto, /Guess/);
+  assert.match(r.after, /^Model: portasplit en · /);
+  assert.deepEqual(r.window, [["dress", "", false], ["dress", "black", true], ["choose", "knob", true]]);
+  assert.match(r.lock, /^knob en · black en · /);
+  assert.deepEqual(r.config, { "climate.ac": { picture: "portasplit" }, "lock.front": { picture: "knob", finish: "black" } });
+  assert.deepEqual(r.shown.find((e) => e.entity === "climate.ac").illustration, "portasplit");
+  assert.equal(r.shown.find((e) => e.entity === "fan.stand").illustration, undefined);
+  const { image, finish } = r.shown.find((e) => e.entity === "lock.front");
+  assert.deepEqual([image, finish], ["knob", "black"]);
+  assert.deepEqual(r.reset, { "lock.front": { picture: "knob", finish: "black" } });
+});
+
 live("a plug without any card: a line with its button", { setup: minis() }, async (page) => {
   const r = await page.evaluate(async () => {
     const h = card().hass;
