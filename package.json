@@ -1,6 +1,6 @@
 {
   "name": "ha-house-card",
-  "version": "1.17.1",
+  "version": "1.17.2",
   "description": "Lovelace card for your whole home in Home Assistant: a house cut in half, one room per area, with live lights, shutters and windows",
   "repository": {
     "type": "git",

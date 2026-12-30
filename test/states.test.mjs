@@ -273,3 +273,19 @@ test("a living room has a television even when Home Assistant knows none; `tv` a
 test("the name of a room left out takes with it what stood between the two", () => {
   assert.deepEqual(["Apple TV - Kitchen", "Kitchen - Lamp", "Kitchen Ceiling", "Spot - left", "Kitchen", "Kitchen -"].map((n) => hcShortName(n, "Kitchen")), ["Apple TV", "Lamp", "Ceiling", "Spot - left", "Kitchen", "Kitchen -"]);
 });
+
+test("the sensor of a thermostat counts only in a room without another", () => {
+  const h = makeHass();
+  const add = (id, state, device) => {
+    h.states[id] = { entity_id: id, state, attributes: id.startsWith("climate.") ? { current_temperature: 16.5 } : { device_class: "temperature", friendly_name: id, unit_of_measurement: "°C" } };
+    h.entities[id] = { entity_id: id, area_id: "kids", device_id: device };
+  };
+  add("climate.valve", "heat", "valve");
+  add("sensor.valve_temperature", "16.5", "valve");
+  h.states["sensor.kids_temperature"].state = "20.3";
+  const temp = (hass, config) => room(read(hass, config), "kids").temp;
+  assert.equal(temp(h), "20.3°");
+  assert.equal(temp(update(h, { "sensor.kids_temperature": { state: "unavailable" } })), null, "silent for a while, it does not give way to the valve");
+  assert.equal(temp(h, { rooms: { kids: { temperature: "sensor.valve_temperature" } } }), "16.5°", "the one chosen wins");
+  assert.equal(temp(h, { entities: { "sensor.kids_temperature": "hidden" } }), "16.5°", "alone, it is the one of the room");
+});

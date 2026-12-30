@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.2 - 2026-12-30
+
+### Fixes
+- **The temperature of a room is no longer the one of its radiator valve**: a room with a sensor of its own and a thermostat showed the lowest of the two, and could be said cold when it was not. The sensor of a thermostat now counts only in a room that has no other.
+
 ## 1.17.1 - 2026-12-30
 
 ### Fixes

@@ -360,7 +360,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 | `place` | `house`, `attic`, `basement` or `outside` |
 | `floor` | Its floor: `0` for the ground floor, `1` above, `-1` below |
 | `order` | Its rank among the rooms of its floor, from left to right |
-| `temperature`, `humidity` | The sensor to show |
+| `temperature`, `humidity` | The sensor to show. By itself, the card leaves out the temperature of a thermostat when the room has another sensor |
 | `character` | Who is drawn there when a sensor sees motion: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`, or `false` for nobody. Not set: the one of the kind of room |
 | `tv` | A television in the drawing: `true` or `false`. Not set: the ones of Home Assistant, and one turned off in a living room without any |
 | `map_name` | The name of this room on the map of the robot, when it is another one |
