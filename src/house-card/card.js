@@ -74,6 +74,16 @@ const hcHide = (el, hidden) => {
 };
 const hcIcon = (name) => `<ha-icon icon="${hcEsc(name)}"></ha-icon>`;
 
+// Does it stand in a window over the page, or in a part of it that scrolls by itself?
+const hcBoxed = (el) => {
+  for (let node = el.assignedSlot || el.parentNode; node && node !== document.body && node !== document.documentElement; node = node.assignedSlot || node.parentNode || node.host) {
+    if (!(node instanceof Element)) continue;
+    const { position, overflowY } = getComputedStyle(node);
+    if (position === "fixed" || node.localName === "dialog" || (/auto|scroll/.test(overflowY) && node.scrollHeight > node.clientHeight)) return true;
+  }
+  return false;
+};
+
 // Is there anything in it? Without listing thousands of states
 const hcAny = (o) => {
   for (const _ in o) return true;
@@ -93,7 +103,7 @@ export class HouseCard extends HTMLElement {
   _infoAt = 0;
   _tile = null;
   _infoSlots = new Map();
-  _wayBack = new HcWayBack(() => this._go(null), () => !this._wall);
+  _wayBack = new HcWayBack(() => this._go(null), () => this._leaveWall());
   // The levels reached and the machines at work: they outlive the inventory, made again whenever an area or a device changes
   _levels = new Map();
 
@@ -291,7 +301,12 @@ export class HouseCard extends HTMLElement {
     // Over the whole screen, the house is as wide as the height of the screen lets it be
     if (was === [this._wide, this._broad, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
-    requestAnimationFrame(() => this.isConnected && this._render());
+    requestAnimationFrame(() => {
+      if (!this.isConnected) return;
+      // Beside the house, the open room leaves it the gesture
+      this._wayBack.follow(!!this._open && this._handheld);
+      this._render();
+    });
   }
 
   // A building whose other floors would push the bottom of the card out of the screen is drawn without them. From the top of
@@ -801,11 +816,25 @@ export class HouseCard extends HTMLElement {
     this._roomCard = null;
     clearTimeout(this._late);
     this._late = null;
+    const wanted = new Set(blocks.flatMap((b) => b.cards).map((c) => JSON.stringify(c)));
+    // The card of the cameras takes other options without starting its streams again
+    const told = (config) => {
+      if (config.type !== "custom:home-camera-card") return null;
+      const [id, slot] = [...before].find(([was, s]) => !wanted.has(was.trimEnd()) && ![...this._slots.values()].includes(s) && s.card?.localName === "home-camera-card") || [];
+      if (!slot) return null;
+      before.delete(id);
+      try {
+        slot.card.setConfig(config);
+        return slot;
+      } catch {
+        return null;
+      }
+    };
     const keep = (config, make) => {
       let id = JSON.stringify(config);
       // The same card written twice
       while (this._slots.has(id)) id += " ";
-      const slot = before.get(id) ?? make(config);
+      const slot = before.get(id) ?? told(config) ?? make(config);
       if (slot) this._slots.set(id, slot);
       return slot;
     };
@@ -1032,6 +1061,13 @@ export class HouseCard extends HTMLElement {
     });
   }
 
+  /** Was the wall on? It is left then. */
+  _leaveWall() {
+    if (!this._wall) return false;
+    this._wall.toggleWall();
+    return true;
+  }
+
   // Under the wall the house is not drawn, moves nothing, and its own cameras stop: one stream a camera. It keeps its place in
   // the page, which must not move
   _cover(on) {
@@ -1225,9 +1261,9 @@ export class HouseCard extends HTMLElement {
   _go(id) {
     const left = this._open;
     this._show(id);
-    // Back on the house: from the top of the page, when the card is on its first screen
-    if (!id && !this._wide && this.getBoundingClientRect().top + scrollY < innerHeight / 2) scrollTo({ top: 0 });
-    else this._toTop();
+    this._toTop();
+    // On a phone, back on the house: from the top of the page, when the card is on its first screen. Not from a window over the page
+    if (!id && this._handheld && scrollY && this.getBoundingClientRect().top + scrollY < innerHeight / 2 && !hcBoxed(this)) scrollTo({ top: 0 });
     // The focus goes in the room, then back to it
     const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
     to?.focus({ preventScroll: true });

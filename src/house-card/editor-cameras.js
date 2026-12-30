@@ -24,9 +24,9 @@ export const hcCameraFields = (of, t) => {
 };
 /** What a form shows: what is set, from the least precise to the most. */
 export const hcCameraShown = (...sets) => Object.assign({}, HC_CAMERA_USUAL, ...sets);
-/** `own` with what the form says, without what it has already from `below`. What only YAML says stays. */
+/** `own` with what the form says, without what it has already from `below`. What only YAML says stays, and what was not touched. */
 export const hcCameraWritten = (value, own, below, schema) => {
   const usual = hcCameraShown(below);
   const names = schema.flatMap((s) => s.schema || [s]).map((s) => s.name);
-  return Object.fromEntries(Object.entries({ ...own, ...Object.fromEntries(names.map((k) => [k, value[k] === usual[k] ? undefined : value[k]])) }).filter(([, v]) => v != null && v !== ""));
+  return Object.fromEntries(Object.entries({ ...own, ...Object.fromEntries(names.map((k) => [k, value[k] === (own?.[k] ?? usual[k]) ? own?.[k] : value[k] === usual[k] ? undefined : value[k]])) }).filter(([, v]) => v != null && v !== ""));
 };

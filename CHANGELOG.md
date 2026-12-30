@@ -9,6 +9,7 @@
 
 ### Performance
 - The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
+- A camera that renews its token no longer has the whole house read again, and the card of the cameras keeps its streams while its options are changed.
 
 ## 1.18.0 - 2026-12-30
 

@@ -1183,6 +1183,21 @@ live("a long press on a room turns its lights on or off, and does not open it; a
   assert.deepEqual(await press("bedroom", 50), [[], "bedroom"]);
 });
 
+// Two cameras on the terrace, one of a baby
+const CAMERAS = `
+window.film = async () => {
+  const h = card().hass;
+  const states = { ...h.states }, entities = { ...h.entities };
+  for (const [id, area_id] of [["camera.k_door", "terrace"], ["camera.k_nursery", "terrace"], ["camera.k_living", "living"]]) {
+    states[id] = { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes: {} };
+    entities[id] = { entity_id: id, area_id };
+  }
+  card().hass = { ...h, states, entities };
+  await frame();
+};
+for (const tag of ["home-camera-card", "baby-monitor-mini-card", "hc-camera-wall"]) customElements.define(tag, class extends HTMLElement { setConfig(c) { this.config = c; } set hass(_) {} toggleWall() { this.toggleAttribute("full"); } });
+`;
+
 // A phone: a finger, and Home Assistant which hears of its sidebar
 const PHONE = `
 const media = window.matchMedia.bind(window);
@@ -1273,6 +1288,97 @@ live("on a phone, the house is back at the top of the page; a page left takes no
     return out;
   });
   assert.deepEqual(r, { top: [null, 0], left: ["#elsewhere", null], menu: ["menu"] });
+});
+
+live("on a phone, the gesture leaves the wall before the room, and a wide screen has its own back", { setup: PHONE + CAMERAS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    await film();
+    customElements.get("hc-camera-wall").prototype.toggleWall = function () { this.toggleAttribute("full"); };
+    const out = {};
+    for (const [name, back] of [["browser", () => history.back()], ["app", () => swipe({ open: true })]]) {
+      await go("kitchen");
+      $('[data-act="cameras"]').click();
+      await wait();
+      const on = !!$("hc-camera-wall");
+      back();
+      await wait();
+      const left = [on, !!$("hc-camera-wall"), room()];
+      back();
+      await wait();
+      out[name] = [...left, room()];
+    }
+    // The room now stands beside the house
+    const steps = history.length;
+    await go("kitchen");
+    document.body.style.width = "1100px";
+    await wait(300);
+    swipe({ open: true });
+    out.wide = [room(), heard.splice(0), history.state?.houseRoom ?? null];
+    document.body.style.width = "390px";
+    await wait(300);
+    swipe({ open: true });
+    await wait();
+    out.narrow = [room(), heard.splice(0), history.length - steps];
+    return out;
+  });
+  assert.deepEqual(r, { browser: [true, false, "kitchen", null], app: [true, false, "kitchen", null], wide: ["kitchen", ["menu"], null], narrow: [null, [], 0] });
+});
+
+live("on a phone, back from another page on a room left open: no step that leads nowhere", { setup: PHONE }, async (page) => {
+  const r = await page.evaluate(async () => {
+    history.replaceState({ house: true }, "");
+    await go("kitchen");
+    const el = card();
+    const parent = el.parentNode;
+    history.pushState(null, "", "/other");
+    el.remove();
+    history.back();
+    await wait();
+    parent.append(el);
+    await wait();
+    const back = [history.state, room()];
+    // Moved in the page, the room closes and leaves no step either
+    await go("kitchen");
+    parent.append(el);
+    await wait();
+    return { back, moved: [history.state, room()] };
+  });
+  assert.deepEqual(r, { back: [{ house: true }, null], moved: [{ house: true }, null] });
+});
+
+for (const [name, options, wanted] of [["on a phone", { setup: PHONE }, 0], ["with a mouse", {}, 150]]) {
+  live(`${name}, a card lower in the page: ${wanted ? "the page stays" : "the house is back at its top"}`, { height: 900, ...options }, async (page) => {
+    const y = await page.evaluate(async () => {
+      const space = (px) => Object.assign(document.createElement("div"), { style: `height: ${px}px` });
+      document.body.prepend(space(300));
+      document.body.append(space(2000));
+      scrollTo(0, 150);
+      $('.room[data-id="kitchen"]').click();
+      await frame();
+      $('[data-act="back"]').click();
+      await frame();
+      return scrollY;
+    });
+    assert.equal(y, wanted);
+  });
+}
+
+live("on a phone, in a window over the page that scrolls by itself: the house is seen, the page under it stays", { setup: PHONE }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const root = document.getElementById("root");
+    const box = Object.assign(document.createElement("div"), { style: "position: fixed; inset: 50px 0; overflow: auto" });
+    root.before(box);
+    box.append(root, Object.assign(document.createElement("div"), { style: "height: 2000px" }));
+    document.body.append(Object.assign(document.createElement("div"), { style: "height: 3000px" }));
+    scrollTo(0, 200);
+    await wait();
+    await go("kitchen");
+    box.scrollTop = 400;
+    $('[data-act="back"]').click();
+    await wait();
+    return [scrollY, card().getBoundingClientRect().top >= 50];
+  });
+  assert.deepEqual(r, [200, true]);
 });
 
 live("with a mouse, an open room is no step of the history", {}, async (page) => {
@@ -2163,21 +2269,6 @@ live("the recordings of the cameras: told to the cards when they are for the adm
   assert.deepEqual(r, [undefined, true, undefined]);
 });
 
-// Two cameras on the terrace, one of a baby
-const CAMERAS = `
-window.film = async () => {
-  const h = card().hass;
-  const states = { ...h.states }, entities = { ...h.entities };
-  for (const [id, area_id] of [["camera.k_door", "terrace"], ["camera.k_nursery", "terrace"], ["camera.k_living", "living"]]) {
-    states[id] = { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes: {} };
-    entities[id] = { entity_id: id, area_id };
-  }
-  card().hass = { ...h, states, entities };
-  await frame();
-};
-for (const tag of ["home-camera-card", "baby-monitor-mini-card", "hc-camera-wall"]) customElements.define(tag, class extends HTMLElement { setConfig(c) { this.config = c; } set hass(_) {} toggleWall() { this.toggleAttribute("full"); } });
-`;
-
 live("the settings of the cameras: for the house, for a room, on the whole screen, each card its own", { setup: minis() + CAMERAS }, async (page) => {
   const r = await page.evaluate(async () => {
     await film();
@@ -2202,6 +2293,26 @@ live("the settings of the cameras: for the house, for a room, on the whole scree
   });
 });
 
+live("the card of the cameras stays while its options change; a new token of a camera draws nothing", { setup: minis() + CAMERAS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    await film();
+    card().setConfig({ cameras: { aspect_ratio: "1" } });
+    $('.room[data-id="terrace"]').click();
+    await frame();
+    const was = $("home-camera-card");
+    for (const aspect_ratio of ["16", "16:", "16:9"]) card().setConfig({ cameras: { aspect_ratio } });
+    await frame();
+    let renders = 0;
+    const el = card(), render = el._render;
+    el._render = function (...a) { renders++; return render.apply(this, a); };
+    for (let i = 0; i < 20; i++) set({ "camera.k_door": { attributes: { access_token: `${i}`, entity_picture: `/x?token=${i}` } } });
+    const token = renders;
+    set({ "camera.k_door": { state: "streaming" } });
+    return { same: was === $("home-camera-card"), ratio: was.config.aspect_ratio, one: card().shadowRoot.querySelectorAll("home-camera-card").length, token, state: renders };
+  });
+  assert.deepEqual(r, { same: true, ratio: "16:9", one: 1, token: 0, state: 1 });
+});
+
 live("the settings of the cameras in the editor: only what differs is written, what YAML says stays", { setup: EDITOR + minis() + CAMERAS }, async (page) => {
   const r = await page.evaluate(async () => {
     await film();
@@ -2216,6 +2327,12 @@ live("the settings of the cameras in the editor: only what differs is written, w
     out.house = [last().cameras, last().camera_wall ?? null, form.data.camera_wall.overlay_timeout];
     send(form, { ...form.data, camera_wall: { ...form.data.camera_wall, fullscreen_quality: "sd", overlay_timeout: 0 } });
     out.own = last().camera_wall;
+    // What was written stays, even what is usual
+    const other = edit({ camera_wall: { overlay_timeout: 0 } });
+    send(other.querySelector("ha-form"), { ...other.querySelector("ha-form").data, title: "Home" });
+    out.usual = last().camera_wall;
+    other.remove();
+    edit(ed._config);
     at('[data-do="room"][data-room="terrace"]').click();
     at('[data-tab="devices"]').click();
     const room = () => at('[data-id="f-cameras"]');
@@ -2232,6 +2349,7 @@ live("the settings of the cameras in the editor: only what differs is written, w
     same: [{ hide_overlay: ["siren"], overlay_timeout: 5 }, null],
     house: [{ hide_overlay: ["siren"], overlay_timeout: 8, quality_entity: "input_select.q" }, null, 8],
     own: { fullscreen_quality: "sd", overlay_timeout: 0 },
+    usual: { overlay_timeout: 0 },
     labels: false,
     shown: 8,
     room: { card: "home-camera", snapshot_interval: 3, overlay_timeout: 0, columns: 1 },
