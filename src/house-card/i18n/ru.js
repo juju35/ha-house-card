@@ -348,6 +348,8 @@ export default {
   season_spring: "Весна",
   ed_show_leaving: "Показывать «Я ухожу»",
   ed_show_replay: "Показывать «Просмотреть день»",
+  ed_show_cameras: "Показывать «Все камеры»",
+  all_cameras: "Все камеры на весь экран",
   ed_tablet: "Настенный планшет",
   ed_tablet_helper: "Кнопка полного экрана, возврат к дому через минуту, затемнение ночью",
   full_screen: "Полный экран",

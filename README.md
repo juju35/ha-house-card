@@ -46,6 +46,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
+- **All the cameras on the whole screen**: [a button beside the bell](#all-the-cameras) shows them side by side, live.
 - **What comes from outside**: the [Info view](#the-info-view) gathers the weather and its alerts, the school, the calendars, the parcels, the next buses and trains, the bins, the lists and the codes for a guest, and opens your installed card for each.
 - **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
 - **Today**: the bins to take out and the next move of the shutters.
@@ -166,6 +167,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_actions` | `true` | Show the buttons |
 | `show_leaving` | `true` | Show the button *I'm leaving* |
 | `show_replay` | `true` | Show the button *Replay the day* (it needs the history of Home Assistant) |
+| `show_cameras` | `true` | Show the button of [all the cameras](#all-the-cameras), beside the bell |
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
 | `thresholds` | see below | Limits of the air and of the comfort of the rooms |
@@ -255,6 +257,12 @@ Under the house, a bar shows it from another side, one for each of these project
 What is urgent stays on the house itself, once: a task late or due within the week, a school note to sign, an alarm that rings.
 
 Under the lists, [Starter](https://github.com/juju35/ha-starter) names the projects that would suit your home.
+
+### All the cameras
+
+The round button beside the bell shows every camera of the house on the whole screen, side by side and live, in as many columns as make them the largest. A tap on one shows it alone, with its controls; the button at the top, or Escape, comes back to the house. On an iPhone, which gives its screen to no page, the cameras cover the page.
+
+It is the wall of [Home Camera](https://github.com/juju35/ha-camera) (4.33 or later), in the order of your rooms. The cameras in privacy mode are left out. The button shows when Home Camera is installed and the rooms have two cameras or more, unless all are in privacy mode; `show_cameras: false` takes it away.
 
 ### The Info view
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.0 - 2026-12-30
+
+### Features
+- **All the cameras on the whole screen**: a round button beside the bell shows the cameras of the house side by side, live, in as many columns as make them the largest. A tap on one shows it alone, with its controls. It is the wall of the Cameras panel: it needs [Home Camera](https://github.com/juju35/ha-camera) and two cameras. `show_cameras: false` takes the button away.
+
 ## 1.16.0 - 2026-12-30
 
 ### Features

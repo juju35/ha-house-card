@@ -348,6 +348,8 @@ export default {
   season_spring: "Vår",
   ed_show_leaving: "Visa ”Jag går”",
   ed_show_replay: "Visa ”Se dagen igen”",
+  ed_show_cameras: "Visa ”Alla kameror”",
+  all_cameras: "Alla kameror i helskärm",
   ed_tablet: "Väggplatta",
   ed_tablet_helper: "Knapp för helskärm, tillbaka till huset efter en minut, nedtonad på natten",
   full_screen: "Helskärm",

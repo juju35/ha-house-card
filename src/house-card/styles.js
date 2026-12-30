@@ -90,6 +90,12 @@ export const HC_STYLES = `
   .bell { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 21px; }
   .bell[aria-pressed="true"] { background: #1a5fc0; color: #fff; }
   .bell .count { top: -2px; right: -2px; }
+  .bell + .bell { margin-left: -4px; }
+  /* A phone: the line under the title keeps its room beside two buttons */
+  ha-card:not(.wide) .head:has(.bell + .bell) { gap: 8px; }
+  ha-card:not(.wide) .head:has(.bell + .bell) .under { gap: 6px; }
+  /* Until the screen is given to it */
+  .wall:not([full]) { position: fixed; inset: 0; opacity: 0; pointer-events: none; }
   .head.folds { padding-right: 52px; }
   .over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
   .roams { animation: hc-roam 16s ease-in-out infinite; }

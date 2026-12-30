@@ -1969,6 +1969,73 @@ live("the recordings of the cameras: told to the cards when they are for the adm
   assert.deepEqual(r, [undefined, true, undefined]);
 });
 
+live("all the cameras: a button beside the bell opens their wall within the press, and it goes away once left", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    const camera = (id, area_id, attributes = {}) => {
+      states[id] = { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes };
+      entities[id] = { entity_id: id, area_id };
+    };
+    const tell = async () => {
+      card().hass = { ...h, states: { ...states }, entities: { ...entities } };
+      await frame();
+    };
+    const button = () => !!$('[data-act="cameras"]');
+    camera("camera.k_door", "terrace");
+    camera("camera.k_living", "living");
+    await tell();
+    const seen = { without: button() };
+    // Loaded after the card
+    customElements.define("hc-camera-wall", class extends HTMLElement {
+      setConfig(c) { this.config = c; }
+      set hass(x) { this.told = (this.told || 0) + 1; }
+      toggleWall() { window.toggled = (window.toggled || 0) + 1; this.toggleAttribute("full", !this.hasAttribute("full")); }
+    });
+    await frame();
+    await frame();
+    seen.late = button();
+    const set = async (config) => {
+      card().setConfig(config);
+      await frame();
+    };
+    await set({ show_cameras: false });
+    seen.off = button();
+    await set({ entities: { "camera.k_door": { name: "Door" } }, rooms: { terrace: { cameras: { recordings_admin_only: true } } } });
+    $('[data-act="cameras"]').click();
+    const wall = () => $("hc-camera-wall");
+    seen.within = window.toggled;
+    seen.config = { ...wall().config, cameras: wall().config.cameras.map((c) => [c.camera, c.name ?? null]).sort() };
+    $('[data-act="cameras"]').click();
+    seen.once = card().shadowRoot.querySelectorAll("hc-camera-wall").length;
+    const told = wall().told;
+    await tell();
+    seen.told = wall().told > told;
+    wall().toggleWall();
+    await frame();
+    seen.left = [!!wall(), card().shadowRoot.activeElement?.dataset.act];
+    // The card taken away takes it along
+    $('[data-act="cameras"]').click();
+    const el = card();
+    const parent = el.parentNode;
+    el.remove();
+    parent.append(el);
+    await frame();
+    seen.gone = !wall();
+    camera("camera.k_living", "living", { privacy_mode: true });
+    await tell();
+    seen.one = button();
+    camera("camera.k_door", "terrace", { privacy_mode: true });
+    await tell();
+    seen.hidden = button();
+    return seen;
+  });
+  assert.deepEqual(r, {
+    without: false, late: true, off: false, within: 1, config: { cameras: [["camera.k_door", "Door"], ["camera.k_living", null]], recordings_admin_only: true }, once: 1, told: true, left: [false, "cameras"], gone: true, one: true, hidden: false,
+  });
+});
+
 live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {
   await page.evaluate(async () => {
     const el = card(), config = { type: "custom:house-card" }, hass = el.hass;

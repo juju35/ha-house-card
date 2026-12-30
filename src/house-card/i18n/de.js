@@ -348,6 +348,8 @@ export default {
   season_spring: "Frühling",
   ed_show_leaving: "„Ich gehe“ anzeigen",
   ed_show_replay: "„Den Tag ansehen“ anzeigen",
+  ed_show_cameras: "„Alle Kameras“ anzeigen",
+  all_cameras: "Alle Kameras im Vollbild",
   ed_tablet: "Wandtablet",
   ed_tablet_helper: "Vollbildtaste, nach einer Minute zurück zum Haus, nachts gedimmt",
   full_screen: "Vollbild",

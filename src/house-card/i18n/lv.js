@@ -348,6 +348,8 @@ export default {
   season_spring: "Pavasaris",
   ed_show_leaving: "Rādīt “Es eju prom”",
   ed_show_replay: "Rādīt “Pārskatīt dienu”",
+  ed_show_cameras: "Rādīt “Visas kameras”",
+  all_cameras: "Visas kameras pilnekrānā",
   ed_tablet: "Sienas planšete",
   ed_tablet_helper: "Pilnekrāna poga, pēc minūtes atpakaļ pie mājas, naktī aptumšota",
   full_screen: "Pilnekrāna režīms",

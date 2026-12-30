@@ -348,6 +348,8 @@ export default {
   season_spring: "Пролет",
   ed_show_leaving: "Покажи „Излизам“",
   ed_show_replay: "Покажи „Прегледай деня“",
+  ed_show_cameras: "Покажи „Всички камери“",
+  all_cameras: "Всички камери на цял екран",
   ed_tablet: "Таблет на стената",
   ed_tablet_helper: "Бутон за цял екран, връщане към къщата след минута, затъмнен нощем",
   full_screen: "Цял екран",

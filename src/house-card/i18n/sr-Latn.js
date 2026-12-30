@@ -348,6 +348,8 @@ export default {
   season_spring: "Proleće",
   ed_show_leaving: "Prikaži „Izlazim”",
   ed_show_replay: "Prikaži „Pogledaj protekli dan”",
+  ed_show_cameras: "Prikaži „Sve kamere”",
+  all_cameras: "Sve kamere preko celog ekrana",
   ed_tablet: "Tablet na zidu",
   ed_tablet_helper: "Dugme za ceo ekran, povratak na kuću posle minuta, prigušeno noću",
   full_screen: "Ceo ekran",

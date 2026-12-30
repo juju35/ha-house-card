@@ -348,6 +348,8 @@ export default {
   season_spring: "Forår",
   ed_show_leaving: "Vis “Jeg går”",
   ed_show_replay: "Vis “Se dagen igen”",
+  ed_show_cameras: "Vis “Alle kameraer”",
+  all_cameras: "Alle kameraer i fuld skærm",
   ed_tablet: "Vægtablet",
   ed_tablet_helper: "Knap til fuld skærm, tilbage til huset efter et minut, dæmpet om natten",
   full_screen: "Fuld skærm",

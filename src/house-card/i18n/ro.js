@@ -348,6 +348,8 @@ export default {
   season_spring: "Primăvară",
   ed_show_leaving: "Arată „Plec”",
   ed_show_replay: "Arată „Revezi ziua”",
+  ed_show_cameras: "Arată „Toate camerele video”",
+  all_cameras: "Toate camerele video pe tot ecranul",
   ed_tablet: "Tabletă de perete",
   ed_tablet_helper: "Buton ecran complet, înapoi la casă după un minut, estompată noaptea",
   full_screen: "Ecran complet",
