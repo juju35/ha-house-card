@@ -2,6 +2,7 @@
 // Each drawing becomes the address of a picture, kept by what it shows: the same state is never drawn twice, whatever the
 // number of cards. In the page a room is then one <img>, not five hundred SVG nodes.
 import { ccCarIn } from "./catalogue.js";
+import { haChristmasTree } from "../house-art/christmas-tree.js";
 import { hmOutsidePicture, hmRoomPicture, hmShellPicture, hmYardPicture } from "../house-art/house.js";
 
 const HC_KEPT = 240;
@@ -32,5 +33,6 @@ const hcSwept = (draw) => (params) => (params.swept ? draw(params).replace(/<g c
 export const hcRoomPicture = (params) => hcPicture("room", hcSwept(hcWithCar(hmRoomPicture)), params);
 export const hcOutsidePicture = (params) => hcPicture("outside", hcWithCar(hmOutsidePicture), params);
 export const hcYardPicture = (params) => hcPicture("yard", hmYardPicture, params);
+export const hcTreePicture = () => hcPicture("tree", haChristmasTree, {});
 /** `plan.key` tells one plan from another. */
 export const hcShellPicture = (plan, params) => hcPicture(`shell${plan.key}`, hmShellPicture, params, plan);

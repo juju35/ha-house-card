@@ -2,6 +2,7 @@
 // Over the house, in the measures of its plan: garlands and a fir tree at Christmas, pumpkins and bats at Halloween, tulips in
 // spring. By the date (`season: auto`), the other way round in the southern hemisphere for the spring.
 import { haLookOutline } from "../house-art/looks.js";
+import { hcTreePicture } from "./pictures.js";
 
 export const HC_SEASONS = ["auto", "none", "christmas", "halloween", "spring"];
 /** The decoration of a day, or null. */
@@ -35,10 +36,8 @@ const hcGarland = (points, k) => {
   });
   return `<path d="${d}" fill="none" stroke="#1d3a26" stroke-width="${hcRound(1.6 * k)}"/>${bulbs.map(([x, y, i]) => `<circle class="bulb b${i % 3}" cx="${hcRound(x)}" cy="${hcRound(y + 2.4 * k)}" r="${hcRound(3 * k)}" fill="${HC_BULBS[i % 5]}"/>`).join("")}`;
 };
-const hcFir = (x, y, k) => {
-  const balls = [[-9, -26, 0], [7, -30, 1], [-3, -44, 2], [12, -16, 3], [-15, -12, 4], [1, -17, 1], [5, -56, 0], [-6, -62, 3]];
-  return `<g transform="translate(${hcRound(x)} ${hcRound(y)}) scale(${k})"><ellipse cx="0" cy="1" rx="24" ry="3" opacity=".28"/><rect x="-4" y="-9" width="8" height="10" fill="#6b4423"/><path d="M-26 -7L0 -46L26 -7z" fill="#1f6b3a"/><path d="M-21 -26L0 -62L21 -26z" fill="#267a44"/><path d="M-15 -46L0 -78L15 -46z" fill="#2e8b50"/>${balls.map(([bx, by, i]) => `<circle class="bulb b${i % 3}" cx="${bx}" cy="${by}" r="2.600" fill="${HC_BULBS[i]}"/>`).join("")}<path d="M0 -90l3 7.500l8 .6l-6.200 5l2 7.900l-6.800 -4.300l-6.800 4.300l2 -7.900l-6.200 -5l8 -.6z" fill="#ffd23f"/></g>`;
-};
+// Its foot at `y`, two thirds as wide as it is high
+const hcFir = (x, y, width) => `<image href="${hcTreePicture()}" x="${hcRound(x - width / 2)}" y="${hcRound(y - width * 1.5)}" width="${hcRound(width)}" height="${hcRound(width * 1.5)}"/>`;
 const hcPumpkin = (x, y, k, lit) => `<g transform="translate(${hcRound(x)} ${hcRound(y)}) scale(${k})"><ellipse cx="0" cy="0" rx="19" ry="2.600" opacity=".3"/><path d="M-1 -25q-1 -6 4 -8l2 2q-3 2 -2 6z" fill="#4c7a34"/><ellipse cx="-9" cy="-12" rx="9" ry="12" fill="#e0701a"/><ellipse cx="9" cy="-12" rx="9" ry="12" fill="#e0701a"/><ellipse cx="0" cy="-12.500" rx="9.500" ry="13" fill="#f5892b"/>${lit ? '<g class="bulb b1" fill="#ffe98a"><path d="M-9 -15l4 -5l3 5zM3 -15l4 -5l3 5zM-10 -9l3 2l3 -2l3 2.500l3 -2.500l3 2l4 -2q-3 7 -9 7t-10 -7z"/></g>' : ""}</g>`;
 const hcBat = (x, y, k, night) => `<path transform="translate(${hcRound(x)} ${hcRound(y)}) scale(${k})" d="M0 0q-3 -4 -3 -7l3 2.500l3 -2.500q0 3 -3 7zM-2 -2q-7 -7 -17 -5q5 2 5 7q4 -2 6 1q3 -2 6 2zM2 -2q7 -7 17 -5q-5 2 -5 7q-4 -2 -6 1q-3 -2 -6 2z" fill="${night ? "#9a8ad0" : "#2a2140"}"/>`;
 const HC_PETALS = ["#e8456b", "#ffc93c", "#c06be8", "#ff8a5c", "#ffffff"];
@@ -59,7 +58,9 @@ export const hcSeasonOver = (plan, season, { bins, night }) => {
       art.push(hcGarland(haLookOutline(plan), k));
       // Where there is room beside the walls, the side of the bins last
       const [side, room] = right >= left && !beside ? [x1 + right / 2, right] : [x0 / 2, left];
-      if (room >= 18) art.push(hcFir(bins && side < x0 ? side - 8 : side, grass + 4, Math.min(1.15, room / 54)));
+      // On a phone it leans over the wall a little, or it would be a twig
+      if (wide && room >= 18) art.push(hcFir(bins && side < x0 ? side - 8 : side, grass + 6, Math.min(84, room * 1.1)));
+      else if (room >= 12) art.push(hcFir(side < x0 ? 21 : w - 21, grass + 6, 40));
     } else if (season === "halloween") {
       const spots = [...(bins || left < 18 ? [] : [[left * 0.36, 1], ...(wide ? [[left * 0.72, 0.72]] : [])]), ...(right < 18 ? [] : [[x1 + right * 0.4, 0.86], ...(wide ? [[x1 + right * 0.74, 1.05]] : [])])];
       art.push(...spots.map(([x, s]) => hcPumpkin(x, grass + 5, s * (wide ? 0.95 : 0.46), true)));
