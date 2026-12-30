@@ -225,6 +225,12 @@ export const hcInventory = (hass, config) => {
       for (const m of members.length ? members : [id]) room.lamps.push({ id: m, k: kind(m, fixes.get(m)?.lamp ?? fixes.get(id)?.lamp) });
     }
   }
+  // A thermostat measures against its radiator or its cold wall: its own sensor counts only without another in the room
+  for (const room of rooms.values()) {
+    const thermostats = new Set(room.climates.map((id) => entities[id]?.device_id).filter(Boolean));
+    const own = room.temperatures.filter((id) => fixes.get(id)?.as || !thermostats.has(entities[id]?.device_id));
+    if (own.length) room.temperatures = own;
+  }
   // The temperature and the humidity chosen for the room, here or for its area in Home Assistant, come alone
   for (const [id, room] of rooms) {
     for (const [role, key] of [["temperatures", "temperature"], ["humidities", "humidity"]]) {
@@ -696,7 +702,8 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     const values = (ids) => live(ids).map(([, st]) => Number.parseFloat(st.state)).filter(Number.isFinite);
     const climates = live(room.climates);
     const temps = values(room.temperatures);
-    const temp = hcMedian(temps.length ? temps : climates.map(([, st]) => st.attributes.current_temperature).filter(Number.isFinite));
+    // Those of the thermostats only in a room without a sensor: one that is silent for a while would make it cold at once
+    const temp = hcMedian(room.temperatures.length ? temps : climates.map(([, st]) => st.attributes.current_temperature).filter(Number.isFinite));
     const hum = hcMedian(values(room.humidities));
     // The comfort of the rooms people live in: seen in the room, not among what is to see to, or a heat wave would fill it
     if (!outside) {
