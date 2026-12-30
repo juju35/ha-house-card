@@ -348,6 +348,8 @@ export default {
   season_spring: "Jaro",
   ed_show_leaving: "Zobrazit „Odcházím“",
   ed_show_replay: "Zobrazit „Přehrát den“",
+  ed_show_cameras: "Zobrazit „Všechny kamery“",
+  all_cameras: "Všechny kamery na celé obrazovce",
   ed_tablet: "Tablet na zdi",
   ed_tablet_helper: "Tlačítko na celou obrazovku, návrat na dům po minutě, v noci ztlumeno",
   full_screen: "Celá obrazovka",

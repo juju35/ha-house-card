@@ -348,6 +348,8 @@ export default {
   season_spring: "Tavasz",
   ed_show_leaving: "„Elmegyek” megjelenítése",
   ed_show_replay: "„A nap visszanézése” megjelenítése",
+  ed_show_cameras: "„Az összes kamera” megjelenítése",
+  all_cameras: "Az összes kamera teljes képernyőn",
   ed_tablet: "Fali tablet",
   ed_tablet_helper: "Teljes képernyő gomb, egy perc után vissza a házhoz, éjjel elhalványítva",
   full_screen: "Teljes képernyő",

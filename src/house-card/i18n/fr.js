@@ -348,6 +348,8 @@ export default {
   season_spring: "Printemps",
   ed_show_leaving: "Afficher « Je pars »",
   ed_show_replay: "Afficher « Revoir la journée »",
+  ed_show_cameras: "Afficher « Toutes les caméras »",
+  all_cameras: "Toutes les caméras en plein écran",
   ed_tablet: "Tablette murale",
   ed_tablet_helper: "Bouton plein écran, retour à la maison après une minute, assombrie la nuit",
   full_screen: "Plein écran",

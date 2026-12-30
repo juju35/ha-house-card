@@ -349,6 +349,8 @@ export default {
   season_spring: "Spring",
   ed_show_leaving: "Show “I'm leaving”",
   ed_show_replay: "Show “Replay the day”",
+  ed_show_cameras: "Show “All the cameras”",
+  all_cameras: "All the cameras, full screen",
   ed_tablet: "Wall tablet",
   ed_tablet_helper: "Full screen button, back to the house after a minute, dimmed at night",
   full_screen: "Full screen",

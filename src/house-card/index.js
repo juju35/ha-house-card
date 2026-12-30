@@ -14,6 +14,7 @@ import "./appliances.js";
 import "./opening-kinds.js";
 import "./signs.js";
 import "./cameras.js";
+import "./camera-wall.js";
 import "./views-home.js";
 import "./views-network.js";
 import "./info.js";

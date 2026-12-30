@@ -348,6 +348,8 @@ export default {
   season_spring: "Pomlad",
   ed_show_leaving: "Pokaži »Odhajam«",
   ed_show_replay: "Pokaži »Oglej si dan«",
+  ed_show_cameras: "Pokaži »Vse kamere«",
+  all_cameras: "Vse kamere čez cel zaslon",
   ed_tablet: "Stenska tablica",
   ed_tablet_helper: "Gumb za cel zaslon, vrnitev na hišo po minuti, ponoči zatemnjeno",
   full_screen: "Cel zaslon",

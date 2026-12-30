@@ -348,6 +348,8 @@ export default {
   season_spring: "Lente",
   ed_show_leaving: "‘Ik ga weg’ tonen",
   ed_show_replay: "‘De dag terugzien’ tonen",
+  ed_show_cameras: "‘Alle camera's’ tonen",
+  all_cameras: "Alle camera's op volledig scherm",
   ed_tablet: "Wandtablet",
   ed_tablet_helper: "Knop voor volledig scherm, na een minuut terug naar het huis, 's nachts gedimd",
   full_screen: "Volledig scherm",

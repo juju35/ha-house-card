@@ -23,13 +23,14 @@ import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
 import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
 import { HcTablet } from "./tablet.js";
+import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
 import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "./pictures.js";
 
 // More than so many inventories in so long is a start of Home Assistant: then one at each pause
 const HC_RECOUNTS = 4;
 const HC_BURST = 3000;
 const HC_PAUSE = 800;
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_replay: true, show_cameras: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -47,6 +48,7 @@ const HC_SINK = -28;
 // Then the house is narrower, down to this share of the card: its rooms are still read
 const HC_LEAST = 0.4;
 const HC_LATE = 1500;
+const HC_WALL_LEFT = 300;
 // The borders of the card
 const HC_EDGES = 2;
 // What must be left over on a phone for a building to have its other floors back: the bars of its browser come and go with a scroll
@@ -120,6 +122,7 @@ export class HouseCard extends HTMLElement {
     const before = this._hass;
     this._hass = hass;
     this._follow(before);
+    if (this._wall) this._wall.hass = hass;
     if (this._stale(before)) this._render();
   }
 
@@ -178,7 +181,7 @@ export class HouseCard extends HTMLElement {
     });
     root.addEventListener("keydown", (ev) => {
       // A card may have an Escape of its own
-      if (ev.key !== "Escape" || !this._tile || this._code.open || ev.composedPath().some((n) => n.classList?.contains("host"))) return;
+      if (ev.key !== "Escape" || this._wall || !this._tile || this._code.open || ev.composedPath().some((n) => n.classList?.contains("host"))) return;
       ev.stopPropagation();
       this._act("untile", {});
     });
@@ -224,6 +227,7 @@ export class HouseCard extends HTMLElement {
     // What hides the bar of Home Assistant does it once the page is there
     setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
+    this._noWall = hcAwaitWall(this._redraw);
     this._render();
   }
 
@@ -232,6 +236,10 @@ export class HouseCard extends HTMLElement {
     if (this._recounting) this._inventory = null;
     clearTimeout(this._recounting);
     this._recounting = null;
+    this._noWall?.();
+    this._wall?.remove();
+    this._wall = null;
+    this._cover(false);
     this._sizes?.disconnect();
     globalThis.removeEventListener?.("resize", this._onResize);
     clearInterval(this._timer);
@@ -250,7 +258,8 @@ export class HouseCard extends HTMLElement {
 
   _sized(width) {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
-    if (!width) return;
+    // The screen given to the cameras is not the one of the house
+    if (!width || this._wall) return;
     const was = [!!this._wide, !!this._broad, !!this._short, this._rise].join();
     this._wide = wide;
     this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
@@ -376,7 +385,7 @@ export class HouseCard extends HTMLElement {
 
   _render() {
     const h = this._hass;
-    if (!this._config || !h?.states) return;
+    if (!this._config || !h?.states || this._covered) return;
     if (!this._drawn) {
       // The first drawing waits for the page, and so for the width of the card: Home Assistant gives the states before,
       // and the house would be drawn once for a phone, then again for a wide screen
@@ -528,7 +537,8 @@ export class HouseCard extends HTMLElement {
 
   _head(m) {
     const spread = this._config.tablet && this._kind !== "mini" ? `<button class="bell" data-id="spread" data-act="spread" aria-label="${hcEsc(this._t(this._spread ? "full_exit" : "full_screen"))}">${hcIcon(this._spread ? "mdi:fullscreen-exit" : "mdi:fullscreen")}</button>` : "";
-    const bell = spread + (this._inventory.views.found?.notify && !this._replay ? hcBell(this._view, { counts: m.counts, t: (key) => this._t(key) }) : "");
+    const wall = this._config.show_cameras !== false && this._kind !== "mini" && !this._replay && hcWallCameras(this._inventory, m.rooms).length ? `<button class="bell" data-id="cameras" data-act="cameras" title="${hcEsc(this._t("all_cameras"))}" aria-label="${hcEsc(this._t("all_cameras"))}">${hcIcon("mdi:cctv")}</button>` : "";
+    const bell = spread + wall + (this._inventory.views.found?.notify && !this._replay ? hcBell(this._view, { counts: m.counts, t: (key) => this._t(key) }) : "");
     if (m.view) {
       const { id, pill, under } = m.view;
       return `<span class="badge ${pill?.level ?? "grey"}">${hcIcon(HC_VIEWS[id].icon)}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._t(`view_${id}`))}</span>${pill?.text ? `<span class="pill ${pill.level}">${hcEsc(pill.text)}</span>` : ""}</div><div class="under"><span>${hcEsc(under)}</span></div></div>${bell}`;
@@ -538,7 +548,7 @@ export class HouseCard extends HTMLElement {
     const out = weather?.temp ? `<span title="${hcEsc(weather.text)}">${hcIcon(weather.icon)}${hcEsc(weather.temp)}</span>` : "";
     const inside = m.temp ? `<span>${hcIcon("mdi:home-thermometer-outline")}${hcEsc(m.temp)}</span>` : "";
     const home = this._home(m);
-    return `<span class="badge ${s.level}">${hcIcon("mdi:home-variant")}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._config.title || this._t("title"))}</span><span class="pill ${s.level}">${hcEsc(s.text)}</span></div><div class="under">${out}${inside}${home ? `<span>${hcIcon("mdi:account")}${hcEsc(home)}</span>` : ""}${m.signs.alarm ? `<span title="${hcEsc(m.signs.alarm.text)}">${hcIcon({ red: "mdi:alarm-light", grey: "mdi:shield-off-outline" }[m.signs.alarm.level] || "mdi:shield-lock")}${this._wide ? hcEsc(m.signs.alarm.text) : ""}</span>` : ""}</div></div>${bell}`;
+    return `<span class="badge ${s.level}">${hcIcon("mdi:home-variant")}</span><div class="titles"><div class="line"><span class="title">${hcEsc(this._config.title || this._t("title"))}</span><span class="pill ${s.level}">${hcEsc(s.text)}</span></div><div class="under">${out}${inside}${home ? `<span title="${hcEsc(home)}">${hcIcon("mdi:account")}${hcEsc(wall && !this._broad ? `${m.people.filter((p) => p.home).length}/${m.people.length}` : home)}</span>` : ""}${m.signs.alarm ? `<span title="${hcEsc(m.signs.alarm.text)}">${hcIcon({ red: "mdi:alarm-light", grey: "mdi:shield-off-outline" }[m.signs.alarm.level] || "mdi:shield-lock")}${this._wide ? hcEsc(m.signs.alarm.text) : ""}</span>` : ""}</div></div>${bell}`;
   }
 
   // ── The house ──
@@ -968,6 +978,32 @@ export class HouseCard extends HTMLElement {
     if (this.style.getPropertyValue("--spread") !== width) this.style.setProperty("--spread", width);
   }
 
+  _openWall() {
+    const cameras = hcWallCameras(this._inventory, this._model.rooms);
+    if (this._wall || !cameras.length) return;
+    this._wall = hcOpenWall(this.shadowRoot, hcWallConfig(cameras, this._config), this._hass, (on) => {
+      if (!on) this._wall = null;
+      this._cover(on);
+      if (on) return;
+      this._render();
+      // The window has its size back a little later
+      setTimeout(this._onResize, HC_WALL_LEFT);
+      this._el?.head.querySelector('[data-act="cameras"]')?.focus({ preventScroll: true });
+    });
+  }
+
+  // Under the wall the house is not drawn, moves nothing, and its own cameras stop: one stream a camera. It keeps its place in
+  // the page, which must not move
+  _cover(on) {
+    this._covered = on;
+    if (!this._frame) return;
+    if (on) this._frame.style.setProperty("contain-intrinsic-height", `${this._frame.clientHeight}px`);
+    else this._frame.style.removeProperty("contain-intrinsic-height");
+    this._frame.style.contentVisibility = on ? "hidden" : "";
+    // Before Safari 18: out of the screen, where the cameras stop too, without moving the page
+    if (!globalThis.CSS?.supports?.("content-visibility", "hidden")) this._frame.style.transform = on ? "translateY(-99999px)" : "";
+  }
+
   // Left alone: back on the house, dimmed by night
   _rest(left = true) {
     this._resting = left;
@@ -1023,6 +1059,8 @@ export class HouseCard extends HTMLElement {
       case "play":
         this._replay.play(!this._replay.playing);
         return this._render();
+      case "cameras":
+        return this._openWall();
       case "spread":
         this._tablet.spreadOut(!this._tablet.spread);
         return this._render();
