@@ -2,7 +2,7 @@
 // Two steps, so that an update costs next to nothing: the inventory (which entity is what, in which room) is made again
 // only when the registries or a device class change; the reading of the states, only when an entity shown changed.
 import { ccCarOf } from "./catalogue.js";
-import { HC_APPLIANCES, hcAppliance, hcAtWork, HC_EMPTIED, hcGearDoor, hcGearRole, hcRobotAtWork, hcRobotIcon, hcRobotName, hcToEmpty, hcWatts, hcWetVacuum } from "./appliances.js";
+import { HC_APPLIANCES, hcAppliance, hcAtWork, HC_EMPTIED, hcGearDoor, hcGearRole, hcRobotAtWork, hcRobotIcon, hcRobotName, hcToEmpty, hcWatts, hcWetFault, hcWetVacuum } from "./appliances.js";
 import { hcGlow, hcLampKind } from "./lamp-kinds.js";
 import { hcClock, hcDuration, hcFolded, hcList, hcName, hcNumber, hcPlain, hcShortName, hcStateText } from "./helpers.js";
 import { hcAirKind, hcAirOn, hcCools, hcCoverKind, hcGlassed, hcOpeningKind, hcOpeningRole, hcWall } from "./opening-kinds.js";
@@ -259,7 +259,17 @@ export const hcInventory = (hass, config) => {
   const signs = hcSignsFound(hass, config);
   const views = hcViewsFound(hass, config, list, signs.bins);
   for (const id of [...hcSignsIds(signs), ...(views.always || [])]) watched.add(id);
-  return { rooms: list, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), marks: new Map(), done: new Map(), where, limits, signs, views };
+  // An alert snoozed there goes from here at once
+  if (views.found?.comfort?.alerts) watched.add(views.found.comfort.alerts);
+  // A wet and dry vacuum has no vacuum entity: what is wrong with it is in a sensor of its own
+  const faults = new Map();
+  for (const id of list.flatMap((r) => r.robots).filter((x) => hcWetVacuum(x, hass.states[x]))) {
+    const { device_id: device } = entities[id] || {};
+    const fault = device && Object.keys(entities).find((x) => entities[x].device_id === device && hcWetFault(x, hass.states[x]));
+    if (fault) faults.set(id, fault);
+  }
+  for (const id of faults.values()) watched.add(id);
+  return { rooms: list, faults, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), marks: new Map(), done: new Map(), where, limits, signs, views };
 };
 
 const HC_STRAY_ROLES = new Set(["lights", "shades", "awnings", "doors", "openings", "dangers", "climates", "fans", "humids", "players", "robots", "locks", "plugs"]);
@@ -327,6 +337,7 @@ const hcShut = (states) => {
   return down >= 100 ? 1 : Math.min(0.75, Math.max(0.25, Math.round(down / 25) / 4));
 };
 
+const HC_NO_FAULT = new Set(["none", "no_error", "ok"]);
 // The limits of a kind: those of the config (`thresholds`, two values or the four of the Environment card), else its own.
 // Between the two, those of Smart Comfort for this room, null for an alert turned off there.
 const HC_TOLD_AS = { voc: "tvoc" };
@@ -338,11 +349,16 @@ const hcTold = (hass, inventory, room) => hcComfortOf(hass, inventory, room)?.li
 // What Smart Comfort is warning of in the room, in the words of this card. Its alert lasts until the measure is well back, and
 // it may have begun before this page was open: it counts, unless the config has limits of its own.
 const HC_WARNED_AS = { co2_high: "co2", tvoc_high: "voc", too_hot: "hot", too_cold: "cold", humidity_high: "humid", noise_high: "noise" };
-const hcWarned = (hass, inventory, room) => {
+// Those snoozed or acknowledged there are over for now.
+const hcAlerts = (hass, inventory, room) => {
+  const { alerts, room_id: theirs } = hcComfortOf(hass, inventory, room) || {};
   // The history has the values of the past, not its alerts
-  const alerts = inventory.past ? null : hcComfortOf(hass, inventory, room)?.alerts;
-  return new Set((Array.isArray(alerts) ? alerts : []).map((a) => HC_WARNED_AS[a]).filter(Boolean));
+  if (inventory.past || !Array.isArray(alerts)) return [];
+  const list = hass.states[inventory.views?.found?.comfort?.alerts]?.attributes.alerts;
+  const about = (kind) => (Array.isArray(list) ? list : []).find((a) => a?.room === theirs && a.kind === kind);
+  return alerts.map((kind) => ({ kind, as: HC_WARNED_AS[kind], ...about(kind) })).filter((a) => !a.snoozed && !a.acknowledged);
 };
+const HC_LIMITED_BY = { hot: "temperature", cold: "temperature", humid: "humidity" };
 const hcLimits = (room, config, kind, unit, told) => {
   const own = hcOwnLimits(room, config, kind);
   if (Array.isArray(own) && own.length >= 2) return own.slice(-2).map((v) => (Number.isFinite(v) ? v : Number.POSITIVE_INFINITY));
@@ -556,7 +572,8 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     const lit = lights.filter(([, st]) => st.state === "on").map(([id]) => id);
     const outside = room.place === "outside";
     const told = hcTold(hass, inventory, room);
-    const warned = hcWarned(hass, inventory, room);
+    const alerts = hcAlerts(hass, inventory, room);
+    const warned = new Set(alerts.map((a) => a.as).filter(Boolean));
     // One thing at a time is drawn in a room, the gravest: they come here from the gravest to the lightest
     let fx = null;
     let alert = null;
@@ -609,7 +626,9 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     }
     const robots = live(room.robots);
     for (const [id, st] of robots) {
-      if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name });
+      const fault = hass.states[inventory.faults.get(id)];
+      if (fault && !HC_GONE.has(fault.state) && !HC_NO_FAULT.has(fault.state)) see.push({ id: fault.entity_id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcRobotName(hass, id, st, hcName(st, id)), state: hcStateText(hass, fault), sub: room.name });
+      else if (st.state === "error") see.push({ id, room: room.id, level: "amber", kind: "robot", icon: "mdi:robot-vacuum-alert", title: hcName(st, id), state: hcStateText(hass, st), sub: room.name });
     }
     const atWork = robots.filter(([id, st]) => hcRobotAtWork(id, st));
     for (const [id, st] of atWork) running.push({ id, room: (place.get(id) ?? room).id, level: "cyan", kind: id.startsWith("lawn_mower.") ? "mower" : "vacuum", icon: hcRobotIcon(id), title: hcRobotName(hass, id, st, hcName(st, id)), state: hcStateText(hass, st), sub: (place.get(id) ?? room).name, act: st.state !== "returning" && !id.startsWith("sensor.") });
@@ -688,6 +707,16 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
         feel(room.noises, "amber", "mdi:volume-high", t("lim_noise"), `${hcNumber(loud, lang, 0)} dB`);
       }
       if (locks.some(([, st]) => ["unlocked", "open", "opening", "unlocking"].includes(st.state))) draw("lock");
+    }
+    // The other alerts of Smart Comfort, in its words. Not what is said already: the air, a window left open
+    for (const { kind, as, severity } of alerts) {
+      if (as && (air?.kind === as || hcOwnLimits(room, config, HC_LIMITED_BY[as] || as))) continue;
+      if (/window|close/.test(kind) && see.some((x) => x.room === room.id && x.kind === "open")) continue;
+      const id = inventory.limits.get(room.id);
+      const level = { critical: "red", info: "blue" }[severity] || "amber";
+      const text = hcStateText(hass, { ...hass.states[id], state: kind });
+      see.push({ id, room: room.id, level, kind: `comfort ${kind}`, icon: "mdi:home-thermometer-outline", title: t("view_comfort"), state: text, sub: room.name });
+      tell(level, text);
     }
     // Someone known, as they look, else whoever moves there: the one chosen for the room, never a guess from who is home.
     // A robot on its base takes the corner

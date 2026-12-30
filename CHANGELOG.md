@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.2 - 2026-12-30
+
+### Fixes
+- **Every alert of Smart Comfort shows in the house**, in its words: too hot, too cold, humidity, condensation, polluted air, windows to close or to open, noise, heating fault, full tank… Only the CO₂ did, the others were left to the Comfort view. Those snoozed or acknowledged there are left out.
+- **What is wrong with a wet and dry vacuum** (Roborock F25, Dyad…) is among what is to see to: a tank full or empty, a blocked head.
+
 ## 1.14.1 - 2026-12-30
 
 ### Fixes
