@@ -114,6 +114,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   `.github/scripts/live-tests.sh` shares its tests between the CPUs (`SHARD`, `scripts/screenshots/shard.mjs`): declare each with `live()`, never `test()`.
   « Build & check » is the check `main` requires: it only gathers the two jobs, keep its name.
 - The Room card is another project, mounted at run time when it is installed (`embedded: true`, 2.32.0 or later): no import.
+- `npm run build` ends with `scripts/minify.mjs` (esbuild): what is released and captured is minified, never the sources or what the unit tests read.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
