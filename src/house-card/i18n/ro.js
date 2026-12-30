@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Ignoră „{name}”",
   ed_reset_all: "Readu totul la automat",
   ed_pick: "Ilustrația pentru „{name}”",
+  ed_model: "Model: {name}",
+  ed_finish: "Culoare",
   ed_search: "Caută o ilustrație",
   ed_told: "Recunoscută: {kind}",
   ed_apply: "Aplică",

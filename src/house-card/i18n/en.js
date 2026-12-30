@@ -264,6 +264,8 @@ export default {
   ed_leave_out: "Leave “{name}” out",
   ed_reset_all: "Set all back to automatic",
   ed_pick: "Illustration of “{name}”",
+  ed_model: "Model: {name}",
+  ed_finish: "Colour",
   ed_search: "Search an illustration",
   ed_told: "Recognised: {kind}",
   ed_apply: "Apply",

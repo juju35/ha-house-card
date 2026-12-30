@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Приховати «{name}»",
   ed_reset_all: "Повернути все до автоматичного вибору",
   ed_pick: "Ілюстрація для «{name}»",
+  ed_model: "Модель: {name}",
+  ed_finish: "Колір",
   ed_search: "Пошук ілюстрації",
   ed_told: "Розпізнано: {kind}",
   ed_apply: "Застосувати",

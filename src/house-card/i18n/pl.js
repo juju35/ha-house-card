@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Pomiń „{name}”",
   ed_reset_all: "Przywróć wszystko do automatycznego",
   ed_pick: "Ilustracja: „{name}”",
+  ed_model: "Model: {name}",
+  ed_finish: "Kolor",
   ed_search: "Szukaj ilustracji",
   ed_told: "Rozpoznane: {kind}",
   ed_apply: "Zastosuj",

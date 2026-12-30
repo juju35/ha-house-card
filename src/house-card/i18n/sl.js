@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Izpusti »{name}«",
   ed_reset_all: "Vse nazaj na samodejno",
   ed_pick: "Ilustracija za »{name}«",
+  ed_model: "Model: {name}",
+  ed_finish: "Barva",
   ed_search: "Išči ilustracijo",
   ed_told: "Prepoznano: {kind}",
   ed_apply: "Uporabi",

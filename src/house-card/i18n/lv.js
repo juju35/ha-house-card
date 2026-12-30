@@ -263,6 +263,8 @@ export default {
   ed_leave_out: "Izlaist “{name}”",
   ed_reset_all: "Visu atpakaļ uz automātisko",
   ed_pick: "Ilustrācija telpai “{name}”",
+  ed_model: "Modelis: {name}",
+  ed_finish: "Krāsa",
   ed_search: "Meklēt ilustrāciju",
   ed_told: "Atpazīta: {kind}",
   ed_apply: "Lietot",
