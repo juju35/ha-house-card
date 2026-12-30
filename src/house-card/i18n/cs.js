@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Používat moje nainstalované karty",
   ed_use_cards_helper: "Jinak jednoduché řádky",
   ed_show_remote: "Zobrazit dálkové ovládání televizorů",
+  ed_recordings_admin_only: "Nahrávky pouze pro správce",
+  ed_recordings_admin_only_helper: "Prohlížeč médií Home Assistant je nadále zobrazuje všem uživatelům.",
   ed_sections: "Karty otevřené místnosti",
   ed_sections_help: "Jejich pořadí. Automaticky rozbalí kartu, když je v ní něco zapnuté, otevřené, v chodu nebo v nepořádku. Místnost může mít vlastní ve svém nastavení.",
   ed_unfolded: "Rozbalená",

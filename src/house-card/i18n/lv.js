@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Izmantot manas instalētās kartes",
   ed_use_cards_helper: "Citādi vienkāršas rindas",
   ed_show_remote: "Rādīt televizoru tālvadības pulti",
+  ed_recordings_admin_only: "Ieraksti tikai administratoriem",
+  ed_recordings_admin_only_helper: "Home Assistant multivides pārlūks tos joprojām rāda visiem lietotājiem.",
   ed_sections: "Atvērtas telpas kartes",
   ed_sections_help: "To secība. Automātiski atver karti, kad tajā kaut kas ir ieslēgts, atvērts, darbojas vai nav kārtībā. Telpai var būt savas, tās iestatījumos.",
   ed_unfolded: "Atvērta",

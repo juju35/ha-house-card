@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Usar mis tarjetas instaladas",
   ed_use_cards_helper: "Si no, líneas simples",
   ed_show_remote: "Mostrar el mando de los televisores",
+  ed_recordings_admin_only: "Grabaciones solo para administradores",
+  ed_recordings_admin_only_helper: "El navegador multimedia de Home Assistant las sigue mostrando a todos los usuarios.",
   ed_sections: "Tarjetas de una habitación abierta",
   ed_sections_help: "Su orden. Automático despliega una tarjeta cuando algo en ella está encendido, abierto, en marcha o en alerta. Cada habitación puede tener los suyos en sus ajustes.",
   ed_unfolded: "Desplegada",

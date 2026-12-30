@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Folosește cardurile mele instalate",
   ed_use_cards_helper: "Altfel, linii simple",
   ed_show_remote: "Afișează telecomanda televizoarelor",
+  ed_recordings_admin_only: "Înregistrări doar pentru administratori",
+  ed_recordings_admin_only_helper: "Browserul media din Home Assistant le afișează în continuare tuturor utilizatorilor.",
   ed_sections: "Cardurile unei camere deschise",
   ed_sections_help: "Ordinea lor. Automat deschide un card când ceva din el este aprins, deschis, în funcțiune sau în alertă. O cameră le poate avea pe ale ei, în setările sale.",
   ed_unfolded: "Deschis",

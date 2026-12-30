@@ -8,7 +8,7 @@ import { HA_GEAR_DROP, haMachines } from "./machines.js";
 import { HA_FAN_STYLE, HA_TURNING } from "./fans.js";
 import { haAir, haOutside, haSkyOf } from "./weather.js";
 import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
-import { haLg, haPapers, haRad, haRoom, haView } from "./rooms.js";
+import { haLg, haRad, haRoom, haView } from "./rooms.js";
 import { hrTree } from "./rooms-outdoors.js";
 import { haLookPicture, haLookPlan } from "./looks.js";
 import { haShell } from "./shell.js";
@@ -19,8 +19,8 @@ const HA_GAP = 7;
 const HA_FOOT = 40;
 
 const haPicture = (w, h, defs, art) => `<svg xmlns="http://www.w3.org/2000/svg" width="${haR(w)}" height="${haR(h)}" preserveAspectRatio="none" viewBox="0 0 ${haR(w)} ${haR(h)}"><defs>${defs}</defs>${art}</svg>`;
-// The gradients and the wallpapers a drawing uses
-const haDefs = (svg, night) => `${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}${hrDefs(svg)}${haPapers(svg, night)}`;
+// The gradients a drawing uses
+const haDefs = (svg, night) => `${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}${haRad("FIRE", "#ff9a3c", "#ff9a3c", 0.55)}${hrDefs(svg)}`;
 // A floor of planks, wider than the walls
 const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" height="${HA_SLAB}" fill="${c}"/><path d="M${x - 3} ${y + 1.5}h${w + 6}" stroke="#fff" stroke-opacity=".28" stroke-width="2.5"/><path d="M${x - 3} ${y + HA_SLAB - 1.5}h${w + 6}" stroke="#000" stroke-opacity=".18" stroke-width="2.5"/>`;
 /**

@@ -15,23 +15,21 @@ const HA_WALLS = {
   peach: ["#fbe3d0", "#573f38", "stripes"], mint: ["#dcefe0", "#274a45", "dots"], lilac: ["#e6defa", "#3a2f66", "stripes"], sage: ["#e4ecd9", "#384a3c", "stripes"], aqua: ["#d8eef3", "#234a5c", "dots"], sand: ["#f6e9d2", "#54422f", "stripes"],
   plum: ["#e9d5e2", "#33203f", "stripes"], cool: ["#dfe7ee", "#2c3950", "stripes"], paper: ["#f4efe4", "#344063", ""], sky: ["#a8d8fb", "#16244f", ""],
 };
+const haEvery = (from, step, end, draw) => Array.from({ length: Math.max(0, Math.ceil((end - from) / step)) }, (_, i) => draw(haR(from + i * step))).join("");
+// What covers a wall, line by line. Never an SVG <pattern>: a browser can lose it as it paints a picture again, and the wall is
+// then black
 const HA_COVERS = {
-  stripes: [22, 10, '<rect width="11" height="10" fill="#fff" opacity="'],
-  dots: [16, 16, '<circle cx="8" cy="8" r="1.7" fill="#fff" opacity="'],
-  tiles: [22, 22, '<path d="M0 .6H22M.6 0V22" stroke="#fff" stroke-width="1.2" opacity="'],
-  bricks: [28, 24, '<path d="M0 .6H28M0 12.6H28M7 0V12M21 12V24" stroke="#000" stroke-width="1.1" opacity="'],
-  boards: [30, 10, '<path d="M.6 0V10" stroke="#784614" stroke-width="1.1" opacity="'],
+  stripes: (w, h) => `fill="#fff" d="${haEvery(0, 22, w, (x) => `M${x} 0h11V${h}h-11z`)}"`,
+  // Dots: strokes without a length, their ends round
+  dots: (w, h) => `stroke="#fff" stroke-width="3.4" stroke-linecap="round" d="${haEvery(8, 16, h + 2, (y) => `M8 ${y}h0${"m16 0h0".repeat(Math.max(0, Math.ceil((w - 6) / 16) - 1))}`)}"`,
+  tiles: (w, h) => `fill="none" stroke="#fff" stroke-width="1.2" d="${haEvery(0.6, 22, h, (y) => `M0 ${y}H${w}`)}${haEvery(0.6, 22, w, (x) => `M${x} 0V${h}`)}"`,
+  bricks: (w, h) => `fill="none" stroke="#000" stroke-width="1.1" d="${haEvery(0, 12, h, (y) => `M0 ${haR(y + 0.6)}H${w}${haEvery((y / 12) % 2 ? 21 : 7, 28, w, (x) => `M${x} ${y}v12`)}`)}"`,
+  boards: (w, h) => `fill="none" stroke="#784614" stroke-width="1.1" d="${haEvery(0.6, 30, w, (x) => `M${x} 0V${h}`)}"`,
 };
 const haStrength = (cover, night) => (cover === "bricks" ? (night ? 0.16 : 0.09) : cover === "boards" ? (night ? 0.5 : 0.18) : night ? 0.06 : 0.38);
-/** The wallpapers used in `svg`. */
-export const haPapers = (svg, night) =>
-  Object.entries(HA_COVERS)
-    .filter(([k]) => svg.includes(`url(#wp-${k})`))
-    .map(([k, [w, h, d]]) => `<pattern id="wp-${k}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${d}${haStrength(k, night)}"/></pattern>`)
-    .join("");
 export const haWall = (wall, w, h, night) => {
   const [day, dark, cover] = HA_WALLS[wall];
-  return `<rect width="${w}" height="${h}" fill="${night ? dark : day}"/>${cover ? `<rect width="${w}" height="${h}" fill="url(#wp-${cover})"/>` : ""}`;
+  return `<rect width="${w}" height="${h}" fill="${night ? dark : day}"/>${cover ? `<path opacity="${haStrength(cover, night)}" ${HA_COVERS[cover](w, h)}/>` : ""}`;
 };
 
 const HA_BOARD = ["#ffffff", "#8791ab"], HA_CONCRETE = ["#a9b1bd", "#5b6377"], HA_TILED = ["#c3d0d7", "#8d9ba6"];

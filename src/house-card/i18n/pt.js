@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Usar os meus cartões instalados",
   ed_use_cards_helper: "Caso contrário, linhas simples",
   ed_show_remote: "Mostrar o comando das televisões",
+  ed_recordings_admin_only: "Gravações apenas para administradores",
+  ed_recordings_admin_only_helper: "O navegador multimédia do Home Assistant continua a mostrá-las a todos os utilizadores.",
   ed_sections: "Cartões de uma divisão aberta",
   ed_sections_help: "A sua ordem. Automático expande um cartão quando algo nele está ligado, aberto, em funcionamento ou em alerta. Uma divisão pode ter os seus, nas suas definições.",
   ed_unfolded: "Expandido",

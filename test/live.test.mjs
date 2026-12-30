@@ -1927,6 +1927,48 @@ live("the cameras of a room: a baby's on its monitor, the others on Home Camera,
   assert.deepEqual(r.mini, [["home-camera-mini-card", both]]);
 });
 
+live("a restart of Home Assistant: the inventory is made again a few times, not at each entity that comes back", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const lit = card()._model.lit.length;
+    let made = 0;
+    let own = card()._inventory;
+    Object.defineProperty(card(), "_inventory", { get: () => own, set: (v) => { if (v) made++; own = v; }, configurable: true });
+    let states = {};
+    for (const [id, st] of Object.entries(h.states)) {
+      states = { ...states, [id]: st };
+      card().hass = { ...h, states };
+    }
+    const during = made;
+    await new Promise((done) => setTimeout(done, 1200));
+    return { count: Object.keys(h.states).length, during, after: made, lit, now: card()._model.lit.length };
+  });
+  assert.ok(r.count > 40);
+  assert.ok(r.during <= 5, `${r.during} inventories`);
+  assert.equal(r.after, r.during + 1);
+  assert.equal(r.now, r.lit, "all is there at the end");
+});
+
+live("the recordings of the cameras: told to the cards when they are for the administrators", { setup: minis() }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const id = "camera.k_door";
+    card().hass = { ...h, states: { ...h.states, [id]: { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes: {} } }, entities: { ...h.entities, [id]: { entity_id: id, area_id: "terrace" } } };
+    customElements.define("home-camera-card", class extends HTMLElement { setConfig(c) { this.config = c; } set hass(_) {} });
+    const set = async (config) => {
+      card().setConfig(config);
+      await frame();
+      if (!$("home-camera-card")) {
+        $('.room[data-id="terrace"]').click();
+        await frame();
+      }
+      return $("home-camera-card").config.recordings_admin_only;
+    };
+    return [await set({}), await set({ recordings_admin_only: true }), await set({ recordings_admin_only: true, rooms: { terrace: { cameras: { recordings_admin_only: false } } } })];
+  });
+  assert.deepEqual(r, [undefined, true, undefined]);
+});
+
 live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {
   await page.evaluate(async () => {
     const el = card(), config = { type: "custom:house-card" }, hass = el.hass;

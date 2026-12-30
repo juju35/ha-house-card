@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "A telepített kártyáim használata",
   ed_use_cards_helper: "Különben egyszerű sorok",
   ed_show_remote: "A televíziók távirányítójának megjelenítése",
+  ed_recordings_admin_only: "Felvételek csak rendszergazdáknak",
+  ed_recordings_admin_only_helper: "A Home Assistant médiaböngészője továbbra is minden felhasználónak megmutatja őket.",
   ed_sections: "Egy megnyitott szoba kártyái",
   ed_sections_help: "A sorrendjük. Az automatikus kinyit egy kártyát, ha valami be van kapcsolva, nyitva van, működik vagy hibás benne. Egy szobának lehet sajátja a beállításaiban.",
   ed_unfolded: "Kinyitva",

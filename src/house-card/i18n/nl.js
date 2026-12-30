@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Mijn geïnstalleerde kaarten gebruiken",
   ed_use_cards_helper: "Anders eenvoudige regels",
   ed_show_remote: "Afstandsbediening van de tv's tonen",
+  ed_recordings_admin_only: "Opnames alleen voor beheerders",
+  ed_recordings_admin_only_helper: "De mediabrowser van Home Assistant toont ze nog steeds aan alle gebruikers.",
   ed_sections: "Kaarten van een open kamer",
   ed_sections_help: "Hun volgorde. Automatisch klapt een kaart uit als er iets aan, open, bezig of mis is. Een kamer kan eigen instellingen hebben.",
   ed_unfolded: "Uitgeklapt",

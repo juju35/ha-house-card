@@ -235,6 +235,8 @@ export default {
   ed_use_cards: "Utiliser mes cartes installées",
   ed_use_cards_helper: "Sinon, des lignes simples",
   ed_show_remote: "Afficher la télécommande des télévisions",
+  ed_recordings_admin_only: "Enregistrements réservés aux administrateurs",
+  ed_recordings_admin_only_helper: "Le navigateur de médias de Home Assistant les propose toujours à tous les utilisateurs.",
   ed_sections: "Cartes d'une pièce ouverte",
   ed_sections_help: "Leur ordre. Automatique déplie une carte quand quelque chose y est allumé, ouvert, en marche ou en alerte. Une pièce peut avoir les siens, dans ses réglages.",
   ed_unfolded: "Dépliée",
