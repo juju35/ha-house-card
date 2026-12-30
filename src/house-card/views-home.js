@@ -1,19 +1,16 @@
 // ── The views of the security and of the family ──
 // Security Panel and Family Panel publish no sensor. The first is told from what the card knows of the rooms already; the
 // second gives its inventory (feeds.js): which entity is which, for whom.
+import { hcCameras } from "./cameras.js";
 import { hcClean, hcClock, hcDays, hcDuration, hcName, hcNumber, hcStateText } from "./helpers.js";
 
 const HC_OFF = new Set(["unavailable", "unknown"]);
 const HC_RECENT = 12 * 3600000;
 
-/** The cameras of the home, one a device, with their room. */
-export const hcCamerasFound = (hass, roomOf) => {
-  const devices = new Set();
-  return Object.entries(hass.entities || {}).filter(([id, e]) => {
-    if (!id.startsWith("camera.") || e.hidden || e.entity_category || !hass.states[id]) return false;
-    const key = e.device_id || id;
-    return !devices.has(key) && devices.add(key);
-  }).map(([id]) => ({ id, room: roomOf(hass, id) }));
+/** The cameras of the home, one a device, with their room; `fixes`: `entities` of the config. */
+export const hcCamerasFound = (hass, roomOf, fixes = {}) => {
+  const ids = Object.entries(hass.entities || {}).filter(([id, e]) => id.startsWith("camera.") && hass.states[id] && !(fixes[id] === "hidden" || fixes[id]?.hidden) && (fixes[id] || !(e.hidden || e.entity_category))).map(([id]) => id);
+  return hcCameras(hass, ids, (id) => !!fixes[id]).map((id) => ({ id, room: fixes[id]?.room ?? roomOf(hass, id) }));
 };
 
 const hcOpen = (id, st) => (id.startsWith("cover.") ? st.state !== "closed" : st.state === "on");
@@ -54,7 +51,7 @@ export const hcSecurityView = (hass, { cameras }, { m, rooms, loose, t, lang, no
     const alert = rings.length ? hcStateText(hass, rings[0][1]) : open.length ? t("open_for", { t: hcDuration(Math.max(...open.map(([, st]) => since(st))), lang) }) : free ? hcStateText(hass, free[1]) : null;
     const level = rings.length ? "red" : alert ? "amber" : openings.length || locks.length ? "green" : "grey";
     says.set(room.id, {
-      level, alert, wash: level === "grey" ? null : level, value: !alert && openings.length ? hcStateText(hass, openings[0][1]) : null, camera: !!camera,
+      level, alert, wash: level === "grey" ? null : level, value: !alert && openings.length ? hcStateText(hass, openings[0][1]) : null,
       chip: moves ? { level: "blue", icon: "mdi:motion-sensor" } : camera ? { level: watching ? "red" : "grey", icon: "mdi:cctv" } : null,
     });
   }

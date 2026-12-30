@@ -180,7 +180,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `full_height` | `auto` | The card goes down to the bottom of the screen in a **Panel** view, kiosk mode included, and on the wall tablet: the sky over the house takes the height that is left, and on a low screen the house is smaller and the lists beside it scroll in their column. `true` does it in any view, `false` never (YAML only) |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
-| `card_order` | | The order of the cards of an open room: `environment`, `safety`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |
+| `card_order` | | The order of the cards of an open room: `environment`, `safety`, `cameras`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |
 | `unfold` | | The cards unfolded as a room opens, by the same names: `lights: true` always, `plugs: false` never. The others are `auto`: unfolded when something in them is on, open, playing, running or wrong, folded when all is quiet. A room has its own with `rooms.<area ID>.unfold` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `card_style` | `none` | Their style: `none` without a picture, `neutral` with a plain scene, `scene` with the scene of the room |
@@ -315,6 +315,7 @@ Under the alerts come the cards of the room, one for each kind of things: its en
 | `robots` (the wet-dry vacuums too) | [Vacuum Overview](https://github.com/juju35/ha-vacuum-card) (2.32 or later), else Vacuum; [Mower](https://github.com/juju35/ha-mower-card) |
 | `appliances` | [Smart Appliance Overview](https://github.com/juju35/ha-smart-appliance-card) (2.26 or later), else Smart Appliance; [Power Device Overview](https://github.com/juju35/ha-power-device-card) (1.16 or later), else Power Device, for an appliance on a plug that measures its power |
 | `plugs` | The same Power Device Overview, else Power Device: the switches Home Assistant knows as outlets, those HomeKit does and those named as a plug, but the one of an appliance already shown, and those named as a light, which are among the lights. For another switch: `as: plug` |
+| `cameras` | [Baby Monitor](https://github.com/juju35/ha-baby-monitor-card), in its mini card, for the camera of a baby; [Home Camera](https://github.com/juju35/ha-camera), live, one card for the others, or for all when Baby Monitor is not installed. The chevron of Baby Monitor (1.15 or later) goes from its compact view to its full card and back; Home Camera does not fold |
 | `safety` | [Safety](https://github.com/juju35/ha-safety-card): the smoke, carbon monoxide, gas and water leak detectors, with their battery |
 
 The name of a family sets it for one room, over `card_style`, `group_…` and `use_cards`:
@@ -332,7 +333,7 @@ rooms:
 
 `group: false`, for the lights and the shutters, gives each its own mini card.
 
-`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety` or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
+`card` takes `opening-overview`, `cover-overview`, `smartlock-overview`, `light-overview`, `heating-overview`, `climate-air-overview`, `media-overview`, `vacuum-overview`, `smart-appliance-overview`, `power-device-overview`, `room-lights`, `light`, `cover`, `opening`, `smartlock`, `heating`, `climate-air-aircon`, `climate-air-fan`, `climate-air-purifier`, `climate-air-humidifier`, `climate-air-ventilation`, `media`, `vacuum`, `mower`, `smart-appliance`, `power-device`, `safety`, `baby-monitor`, `home-camera`, `home-camera-mini` (still pictures, the live once pressed) or `room-environment`. A card without the style asked for keeps its own picture: the editor says so. The Mower and Power Device cards have no scene to choose; the others need Opening 1.8, Cover 1.20, Smart Lock 1.13, Heating 1.26, Climate & Air 2.35, Vacuum 2.30 and Smart Appliance 2.25 or later.
 
 With one of these cards installed (those of Room Cards left aside), every room opens on its cards. The whole [Room card](https://github.com/juju35/ha-room-card#room) is shown instead with `card: true`, or its options, and by itself when you have none of them.
 
@@ -366,10 +367,11 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `camera`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
+| `camera` | `baby` or `home`: the card a camera is shown with. By itself, `baby` for one named so (*baby*, *nursery*, *babyphone*…), one of Nanit or Owlet, or one in a room of the kind `baby` |
 | `fan` | What stirs the air is drawn as: `ceiling`, `stand`, `tower` (fans), `purifier`, `humidifier`, `dehumidifier`, `split` or `portable` (air conditioners) |
 | `lamp` | The kind of a lamp: `ceiling`, `pendant`, `spot`, `floor`, `table`, `desk`, `wall`, `strip`, `string` or `outdoor` |
 | `plug` | What is on a smart plug, as [Power Device Card](https://github.com/juju35/ha-power-device-card) names (`kind`) it: `tv`, `network_switch`, `coffee`…, with its model after a slash (`fridge/wine`). In the visual editor, among its pictures (1.18 or later); without it, found from the name |

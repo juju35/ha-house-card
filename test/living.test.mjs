@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hcToEmpty } from "../src/house-card/appliances.js";
+import { hcCameraKind, hcCameras, hcCameraState, hcPrivacyFound } from "../src/house-card/cameras.js";
 import { hcLeaving } from "../src/house-card/leaving.js";
 import { hcInventory, hcRead, hcStrays } from "../src/house-card/model.js";
 import { HcReplay } from "../src/house-card/replay.js";
@@ -171,4 +172,19 @@ test("the Christmas tree stands beside the house, whole, one picture whatever th
   const [, left, small] = tree({ w: 360, x0: 20, x1: 340 });
   assert.ok(Number(left) + Number(small) <= 360 && Number(small) >= 36, "seen on a phone");
   assert.equal(hcSeasonOver(plan, null, {}).includes("<image"), false);
+});
+
+test("the cameras: one a device, its main stream, never the map of a robot; a baby's told by its name or its room", () => {
+  const entities = { "vacuum.r": { device_id: "robot" }, "camera.r_view": { device_id: "robot" }, "camera.door_sub": { device_id: "door" }, "camera.door_main": { device_id: "door" }, "camera.garden": {}, "camera.floor_map": {}, "switch.garden_privacy": {} };
+  const states = Object.fromEntries(Object.keys(entities).map((id) => [id, { entity_id: id, state: "idle", attributes: {} }]));
+  const hass = { entities, states, devices: { door: { name: "Babyphone" } } };
+  const ids = Object.keys(entities).filter((id) => id.startsWith("camera."));
+  assert.deepEqual(hcCameras(hass, ids, () => false), ["camera.door_main", "camera.garden"]);
+  assert.deepEqual(hcCameras(hass, ids, (id) => id === "camera.r_view"), ["camera.r_view", "camera.door_main", "camera.garden"]);
+  const kind = (id, room = {}) => hcCameraKind(hass, id, room);
+  assert.deepEqual([kind("camera.door_main"), kind("camera.garden"), kind("camera.garden", { type: "baby" }), kind("camera.garden", { type: "baby", wanted: "home" })], ["baby", "home", "baby", "home"]);
+  const own = { "camera.a": { device_id: "a" }, "switch.a_mode_confidentialite": { device_id: "a", translation_key: "privacy_mode" }, "switch.a_zones": { device_id: "a", translation_key: "privacy_zones" }, "camera.b": { device_id: "b" }, "switch.b_privacy": { device_id: "b" } };
+  assert.deepEqual([...hcPrivacyFound({ entities: own, states: own }, ["camera.a", "camera.b"])], [["camera.a", "switch.a_mode_confidentialite"], ["camera.b", "switch.b_privacy"]]);
+  const how = (state, attributes = {}) => hcCameraState({ states: { c: { state, attributes }, s: { state: "on" } } }, "c", state === "switch" ? new Map([["c", "s"]]) : null);
+  assert.deepEqual([how("streaming"), how("idle"), how("idle", { privacy_mode: true }), how("switch"), how("unavailable")], ["on", "idle", "hidden", "hidden", "lost"]);
 });

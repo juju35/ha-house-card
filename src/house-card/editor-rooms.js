@@ -7,6 +7,7 @@ import { HA_COVERINGS } from "../house-art/openings.js";
 import { HC_APPLIANCES } from "./appliances.js";
 import { hcDragRow } from "./editor-drag.js";
 import { HC_EDITOR_STYLES } from "./editor-styles.js";
+import { HC_CAMERA_KINDS } from "./cameras.js";
 import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF, HC_TABS, hcCan, hcCardName, hcCardOrder, hcChoice, hcFamily, hcInstalled, hcLook, hcMinis, hcPlugPictures, hcUnfold } from "./families.js";
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
@@ -36,6 +37,7 @@ const HC_KINDS_OF = {
   lights: { key: "lamp", text: "lamp_", groups: { "": HC_LAMPS } },
   air: { key: "fan", text: "fan_", groups: { "": HA_BLOWERS } },
   heating: { key: "fan", text: "fan_", groups: { "": HA_COOLERS } },
+  cameras: { key: "camera", text: "camera_", groups: { "": HC_CAMERA_KINDS } },
   media: { key: "as", text: "gear_", groups: { "": ["tv", "player"] } },
   appliances: { key: "as", text: "gear_", groups: { "": Object.keys(HC_APPLIANCES) } },
 };

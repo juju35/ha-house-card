@@ -585,7 +585,8 @@ export class HouseCard extends HTMLElement {
     const { alert, chip } = says;
     const cable = r.parked?.how === "charging" && !p.loft && !p.yard ? hcCable(r.type, p.pw, p.ph, r.openings) : "";
     const robots = p.loft || m.view ? "" : hcRobotsOver(r.robots, p.pw, p.ph);
-    const camera = p.yard && m.view?.says[r.id]?.camera ? hcCamera(p.pw, p.ph, says.chip?.level === "red") : "";
+    // Drawn as it is; what it sees, outside only: a room would be all red
+    const camera = !p.loft && r.cameras.length && (!m.view || m.view.id === "security") ? hcCamera(p.pw, p.ph, ["on", "idle", "hidden", "lost"].find((s) => r.cameras.includes(s)), p.yard) : "";
     return `<button class="room${p.loft ? " loft" : ""}${alert ? ` at-${alert.level}` : ""}" data-id="${hcEsc(r.id)}" data-act="room" aria-expanded="${this._open === r.id}" aria-label="${hcEsc(label)}" style="left:${at[0]}%;top:${at[1]}%;width:${at[2]}%;height:${at[3]}%">${p.loft ? "" : `<img alt="" src="${this._picture(r, p.pw, p.ph, p.yard, 0.3)}">`}${says.wash && !p.loft && !p.yard ? `<span class="wash ${says.wash}"></span>` : ""}${cable}${camera}${robots}<span class="tag ${alert?.level ?? says.level ?? ""}"><span class="what"><span>${hcEsc(r.name)}</span>${says.value ? `<i${says.level && !alert ? ' class="said"' : ""}>${hcEsc(says.value)}</i>` : ""}</span>${alert ? `<b>${hcEsc(this._wide ? alert.text : alert.short)}</b>` : ""}</span>${here.length ? `<span class="who">${here.map((q) => this._face(q)).join("")}</span>` : ""}${chip && !p.loft ? `<span class="chip ${chip.level}${chip.text ? " said" : ""}">${hcIcon(chip.icon)}${chip.text ? `<b>${hcEsc(chip.text)}</b>` : ""}</span>` : ""}</button>`;
   }
 
