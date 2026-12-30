@@ -1806,10 +1806,10 @@ live("the order in a room: its cards and those of the config, then what each hol
     lights: ["light.living_strip", "light.living", "light.living_floor_lamp"], sort: "config",
     house: ["lights", "openings", "covers", "heating", "media", "robots"], before: ["media", "robots", "lights", "openings", "covers", "heating"],
   });
-  assert.deepEqual(r.house, ["environment", "safety", "openings", "covers", "lights", "locks", "heating", "air", "media", "appliances", "robots", "plugs", "cards"]);
+  assert.deepEqual(r.house, ["environment", "safety", "cameras", "openings", "covers", "lights", "locks", "heating", "air", "media", "appliances", "robots", "plugs", "cards"]);
   assert.deepEqual([r.held, r.back], ["lights", false], "the handle stays held, and the usual order writes nothing");
   assert.deepEqual(r.shown.filter((id) => id !== "environment"), ["openings", "covers", "lights", "heating", "media", "robots"]);
-  assert.deepEqual(r.room, ["environment", "safety", "openings", "covers", "locks", "lights", "heating", "air", "robots", "appliances", "media", "plugs", "cards"]);
+  assert.deepEqual(r.room, ["environment", "safety", "cameras", "openings", "covers", "locks", "lights", "heating", "air", "robots", "appliances", "media", "plugs", "cards"]);
   assert.equal(r.undone, null);
   assert.deepEqual(r.entities, { "light.living_floor_lamp": { order: 1 }, "light.living": { order: 2 }, "light.living_strip": { order: 3 } });
 });
@@ -1890,6 +1890,41 @@ live("the detectors of a room: on the Safety card, whole, else on lines; one nam
   assert.deepEqual(r.lines, ["row green inner", "row red inner"]);
   assert.match(r.hint, /Safety/);
   assert.deepEqual(r.card, { type: "custom:safety-card", title: "Safety detectors", area: "terrace", entities: ["binary_sensor.k_smoke", { entity: "binary_sensor.k_leak", name: "Tap" }], illustration: false, fold: "auto" });
+});
+
+live("the cameras of a room: a baby's on its monitor, the others on Home Camera, changed one by one or for the room", { setup: minis() }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const states = { ...h.states };
+    const entities = { ...h.entities };
+    for (const [id, device_id] of [["camera.k_door", "dk1"], ["camera.k_nursery", "dk2"]]) {
+      states[id] = { entity_id: id, state: "idle", last_changed: h.states["person.alex"].last_changed, attributes: { friendly_name: id } };
+      entities[id] = { entity_id: id, area_id: "terrace", device_id };
+    }
+    card().hass = { ...h, states, entities, devices: { ...h.devices, dk1: { id: "dk1" }, dk2: { id: "dk2" } } };
+    await frame();
+    $('.room[data-id="terrace"]').click();
+    await frame();
+    const lines = card().shadowRoot.querySelectorAll('.lines .row[data-id="c-cameras"], .lines .row[data-id*="k_"]').length;
+    const define = (tag) => customElements.define(tag, class extends HTMLElement { setConfig(c) { this.config = c; } set hass(h) {} });
+    const shown = () => [...card().shadowRoot.querySelectorAll("home-camera-card, home-camera-mini-card, baby-monitor-mini-card")].map(({ config: { type, device, cameras, fold } }) => [`${type.slice(7)}${fold ? ` ${fold}` : ""}`, device ?? cameras.map((c) => c.camera)]);
+    const set = async (config) => {
+      card().setConfig(config);
+      await frame();
+      return shown();
+    };
+    define("home-camera-card");
+    define("home-camera-mini-card");
+    const alone = await set({ card_style: "none" });
+    define("baby-monitor-mini-card");
+    return { lines, alone, both: await set({}), changed: await set({ entities: { "camera.k_nursery": { camera: "home" }, "camera.k_door": { camera: "baby" } } }), mini: await set({ rooms: { terrace: { cameras: "home-camera-mini" } } }) };
+  });
+  const both = ["camera.k_door", "camera.k_nursery"];
+  assert.ok(r.lines > 0);
+  assert.deepEqual(r.alone, [["home-camera-card", both]]);
+  assert.deepEqual(r.both.sort(), [["baby-monitor-mini-card auto", "dk2"], ["home-camera-card", ["camera.k_door"]]]);
+  assert.deepEqual(r.changed.sort(), [["baby-monitor-mini-card auto", "dk1"], ["home-camera-card", ["camera.k_nursery"]]]);
+  assert.deepEqual(r.mini, [["home-camera-mini-card", both]]);
 });
 
 live("in a panel view the card ends at the bottom of the screen, whatever its size, and draws nothing more for it", { width: 1240, height: 1000 }, async (page) => {

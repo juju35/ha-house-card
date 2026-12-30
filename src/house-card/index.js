@@ -13,6 +13,7 @@ import "./lamp-kinds.js";
 import "./appliances.js";
 import "./opening-kinds.js";
 import "./signs.js";
+import "./cameras.js";
 import "./views-home.js";
 import "./views-network.js";
 import "./info.js";

@@ -98,6 +98,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   changes nothing known now. `seasons.js` draws over the house (its tree, `src/house-art/christmas-tree.js`, is `tree_svg` of `ha-seasons`, copied and shrunk by a script), `tablet.js` is the wall tablet, `views-network.js` the view of Network Panel.
 - The limits of the air and of the comfort: the room's (`rooms.<id>.thresholds`), the card's (`thresholds`), those Smart Comfort publishes for the room
   (`limits` of its sensor), then the card's own.
+- `cameras.js` tells the cameras (one a device, never the map of a robot), whose is a baby's, and what each one does.
 - `src/house-card/families.js` sorts what an open room holds in cards (`HC_CARD_ORDER`; the overviews fold by themselves, `fold`, their button drawn as a chevron by the `--fold-…` properties of `.extra`; what the lines say folded is in `HC_SAYS`) and picks the installed mini card of each family: the options each of these cards
   takes are written there, and nowhere else. `opening-kinds.js` tells the kind of an opening, a cover, a fan, and which window a cover is on.
 - `src/house-card/editor-cards.js` hosts the stack editor of Home Assistant for the other cards of a room (`rooms.<id>.cards`): nothing of its own to maintain, and a mere count without it.

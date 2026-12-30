@@ -84,7 +84,7 @@ export const hcViewsFound = (hass, config, rooms, bins) => {
     if (!ids || (wanted && !wanted.has(view))) continue;
     const own = {
       comfort: () => hcComfortFound(hass, ids, rooms),
-      security: () => ({ cameras: hcCamerasFound(hass, hcRoomOf) }),
+      security: () => ({ cameras: hcCamerasFound(hass, hcRoomOf, config.entities) }),
       family: () => ({}),
       network: () => ({ devices: hcDevicesFound(hass, hcRoomOf) }),
       energy: () => ({ saved: ids.find((id) => hass.entities[id].translation_key === "savings_today") ?? null }),

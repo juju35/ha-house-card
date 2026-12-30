@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.15.0 - 2026-12-30
+
+### Features
+- **The cameras in the rooms**: an open room shows its cameras, that of a baby in the Baby Monitor card, the others live in the Home Camera card. Which one is told by the name of the camera and by its room, and changed in the visual editor, camera by camera (`entities.<id>.camera`) or for a room (`rooms.<id>.cameras`).
+- **Each camera is drawn in its room**, inside too and without opening the Security view: its light is green when it is ready, red while it films, and it looks at the floor when its privacy mode is on.
+
+### Fixes
+- The map of a robot vacuum is no longer taken for a camera in the Security view, and a camera left out in the settings is left out of it too.
+
 ## 1.14.2 - 2026-12-30
 
 ### Fixes
