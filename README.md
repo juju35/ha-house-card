@@ -307,6 +307,8 @@ A Wi-Fi password written here can be read by whoever can open the dashboard: `pa
 
 ### An open room
 
+On a phone it takes the place of the house: the arrow, or a swipe from the left edge of the screen, goes back to it. On the house the swipe does what it always did (the sidebar, in the app of Home Assistant).
+
 Its header has the temperature, the humidity and who is there. What needs a look comes first: the gravest beside the name of the room, with the number of the others, then a tile for each.
 
 Under the alerts come the cards of the room, one for each kind of things: its environment and its detectors first, then what is open, lit, warm, and what runs (`card_order`). Each folds on its own header, which says how it is (*4 of 6 on*, *2 alerts*) and keeps its buttons. As the room opens, a card is unfolded when something in it is on, open, playing, running or wrong, and folded when all is quiet; `unfold` says otherwise, for the house or for a room. The overviews need their versions of the end of December 2026 to fold (Light 1.9, Cover 1.22, Opening 1.10, Heating 1.28, Climate & Air 2.38, Media 1.15, Vacuum 2.33, Smart Appliance 2.27, Smart Lock 1.15, Power Device 1.18, Safety 1.11, Room Cards 2.34); before them, they stay unfolded. Each kind of things is shown with its overview, one card for all of them, when it has one, else with the first of these mini cards that is installed and knows the device, else on simple lines:

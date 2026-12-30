@@ -30,6 +30,7 @@ export class HouseMiniCard extends HouseCard {
   _unfold(open) {
     this._kind = open ? "full" : "mini";
     this._open = null;
+    this._wayBack.drop();
     this._view = null;
     this._leaving = false;
     this._replay?.play(false);
@@ -54,6 +55,7 @@ export class HouseMiniCard extends HouseCard {
 
   _act(act, data) {
     if (act === "fold") {
+      this._wayBack.follow(false);
       if (this._tablet?.spread) this._tablet.spreadOut(false);
       return this._unfold(this._kind === "mini");
     }
