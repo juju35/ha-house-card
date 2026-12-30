@@ -630,9 +630,9 @@ export class HouseRoomsEditor extends HTMLElement {
   }
 
   // What the card of a device says of its models: read when one is set, or its window opened, then kept
-  _read({ read }, c) {
+  _read({ read, project }, c) {
     const language = this._config.language || this._hass.locale?.language || this._hass.language;
-    const key = JSON.stringify([c.id, c.sort, language, !!this._hass.themes?.darkMode]);
+    const key = JSON.stringify([project, c.id, c.sort, language, !!this._hass.themes?.darkMode]);
     this._modelled ||= new Map();
     if (!this._modelled.has(key)) this._modelled.set(key, read(language));
     return this._modelled.get(key);

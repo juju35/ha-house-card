@@ -1599,6 +1599,40 @@ live("the model of a device is chosen in the editor, among those of its card, wi
   assert.deepEqual(r.reset, { "lock.front": { picture: "knob", finish: "black" } });
 });
 
+live("the model goes to the mini cards too, without their header as with it; another card chosen has its own models", { setup: EDITOR + minis("heating", "climate-air-aircon") + overviews("climate-air", "heating") + AIR + MODELS("climate-air", ["illustration"], [["illustration", "portasplit"]]) + MODELS("heating", ["illustration"], [["illustration", "stove"]]) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    air();
+    const entities = { "climate.ac": { picture: "portasplit" }, "climate.living": { picture: "stove" } };
+    const read = async (style, one) => {
+      if ($(".back")) $(".back").click();
+      card().setConfig({ entities, rooms: { living: { style, heating: one } } });
+      await frame();
+      return (await shown("air")).filter((c) => c.type.includes("mini"));
+    };
+    const out = { ac: (await read("none", "climate-air-aircon")).find((c) => c.entity === "climate.ac"), rad: (await read("none", "heating")).find((c) => c.zones?.[0].entity === "climate.living") };
+    edit({ entities });
+    at('[data-do="room"][data-room="living"]').click();
+    at('[data-tab="devices"]').click();
+    const models = () => {
+      at('[data-do="model"][data-entity="climate.ac"]').click();
+      const list = all('dialog .tile[data-do="choose"]').map((b) => b.dataset.value);
+      at("dialog").close();
+      return list;
+    };
+    out.first = models();
+    at('[data-do="card"][data-family="heating"]').click();
+    at('dialog [data-value="heating"]').click();
+    at('[data-do="apply"]').click();
+    out.after = models();
+    return out;
+  });
+  assert.equal(r.ac.illustration, false);
+  assert.equal(r.ac.picture, "portasplit");
+  assert.equal(r.rad.illustration, false);
+  assert.equal(r.rad.zones[0].illustration, "stove");
+  assert.deepEqual([r.first, r.after], [["portasplit"], ["stove"]]);
+});
+
 live("a plug without any card: a line with its button", { setup: minis() }, async (page) => {
   const r = await page.evaluate(async () => {
     const h = card().hass;

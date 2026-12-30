@@ -277,7 +277,11 @@ const hcModelled = (card, conf, list) => {
   const own = (c) => ({ ...(c?.picture && { [model]: c.picture }), ...(colour && c?.finish && { [colour]: c.finish }) });
   if (!model || !list.some((c) => c.picture || c.finish)) return conf;
   const key = conf.entities ? "entities" : conf.zones ? "zones" : null;
-  return key ? { ...conf, [key]: conf[key].map((e) => ({ ...e, ...own(list.find((c) => c.id === e.entity)) })) } : { ...conf, ...own(list[0]) };
+  if (key) return { ...conf, [key]: conf[key].map((e) => ({ ...e, ...own(list.find((c) => c.id === e.entity)) })) };
+  // The option of these two is that of their header as well, left out by the style: said beside it, or for the zone
+  if (card.startsWith("climate-air")) return { ...conf, ...own(list[0]), picture: list[0].picture };
+  if (card === "heating") return { zones: [{ ...conf, ...own(list[0]) }] };
+  return { ...conf, ...own(list[0]) };
 };
 /**
  * The models a device can be given, those of the card it is shown with, or null: that card draws none, or is a version that does
@@ -300,7 +304,7 @@ export const hcModels = (hass, config, room, family, c) => {
     const models = of(options[0]);
     return { styles, models, colours: of(options[1]), auto: models.find((x) => x.value === entry[options[0]])?.label || auto };
   };
-  return { read };
+  return { read, project };
 };
 
 // The cards of an open room, in the order they come: what the air and the detectors say, then what is open, lit, warm, and what runs.
