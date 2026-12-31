@@ -30,6 +30,11 @@ test("a sound by its name, in several languages; a dog that barks is nothing", (
   assert.equal(role("binary_sensor.doorbell_motion", { device_class: "motion" }), null);
   assert.equal(role("binary_sensor.doorbell_battery", { device_class: "battery" }), null);
   assert.equal(role("event.hall_button", { device_class: "button" }), null);
+  // Every sensor of a doorbell has its name
+  const of = (device, name, dc, key) => hcHeardRole(`binary_sensor.${name.toLowerCase().replace(/ /g, "_")}`, { attributes: { friendly_name: name, device_class: dc } }, key, device);
+  assert.deepEqual([of("G4 Doorbell", "G4 Doorbell Is dark"), of("G4 Doorbell", "G4 Doorbell Vehicle"), of("G4 Doorbell", "G4 Doorbell Visitor"), of("Sonnette", "Sonnette")], [null, null, "bells", "bells"]);
+  assert.equal(of("Véranda vitrée", "Véranda vitrée Aboiements", "sound"), null);
+  assert.equal(hcHeardRole("event.sonnette_action", { attributes: { friendly_name: "Sonnette Action" } }, "", "Sonnette"), "bells");
 });
 
 test("a cry is drawn and said with its camera, lasts a little, once a room; not in the past", () => {
@@ -129,14 +134,14 @@ test("the last 24 hours: the worst measure first, its curve in its box, its limi
   const room = inventory.rooms.find((r) => r.id === "living");
   assert.deepEqual(hcTrendKinds(h, inventory, room, t).map((k) => [k.kind, k.level]), [["temperature", "grey"], ["co2", "amber"], ["humidity", "grey"]]);
   const points = Array.from({ length: 25 }, (_, i) => [at - (24 - i) * 3600000, 600 + i * 25]);
-  const show = (more) => hcTrend(h, inventory, {}, room, { trends: { read: () => points }, unfolded: true, now: at, lang: "en", t, ...more });
+  const show = (more) => hcTrend(h, inventory, {}, room, { trends: { read: () => ({ points, end: at }), keep: (_, make) => make() }, unfolded: true, now: at, lang: "en", t, ...more });
   const r = show();
   assert.deepEqual([r.picked, r.text], ["co2", "trend_range CO₂ 600 ppm 1,200 ppm"]);
   assert.deepEqual(r.chart.bands.map((b) => b[2]), ["green", "amber", "red"]);
   for (const [, x, y] of r.chart.d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)) assert.ok(x >= 0 && x <= 100 && y >= 0 && y <= 100);
   assert.equal(show({ wanted: "humidity" }).picked, "humidity");
-  assert.equal(show({ trends: { read: () => null } }).wait, true);
-  assert.equal(show({ trends: { read: () => [] } }).chart, null);
+  assert.equal(show({ trends: { read: () => ({ points: null }) } }).wait, true);
+  assert.equal(show({ trends: { read: () => ({ points: [], end: at }), keep: (_, make) => make() } }).chart, null);
   assert.equal(show({ unfolded: false, trends: { read: () => assert.fail("nothing is asked for while it is folded") } }).chart, null);
   const terrace = inventory.rooms.find((x) => x.id === "terrace");
   assert.deepEqual(hcBands(h, inventory, {}, terrace, { kind: "temperature", raw: "°C" }), []);

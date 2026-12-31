@@ -256,9 +256,17 @@ export class HouseCard extends HTMLElement {
     // What hides the bar of Home Assistant does it once the page is there
     setTimeout(this._onResize, HC_LATE);
     this._watchTablet();
-    this._onPlace ||= () => {
-      this._asked = this._askedRoom();
-      if (this._asked) this._render();
+    // A link of the page pressed; an address only touched up (the edit mode) asks for nothing new
+    this._onPlace ||= (ev) => {
+      const id = this._found(this._askedRoom());
+      if (!id || (ev.detail?.replace && id === this._visited)) return;
+      this._visited = id;
+      this._leaveInfo();
+      this._view = null;
+      this._leaving = false;
+      this._replay?.play(false);
+      this._replay = null;
+      this._go(id);
     };
     globalThis.addEventListener?.("location-changed", this._onPlace);
     // Put elsewhere in the page, it stays as it was left
@@ -476,6 +484,10 @@ export class HouseCard extends HTMLElement {
       this._rise = this._toFill(this.clientWidth);
     }
     this._openAsked();
+    if (this._inventory.cleaned.size && this._kind !== "mini") {
+      this._cleaning ||= new HcCleaning(() => this.isConnected && this._open && this._render());
+      this._cleaning.know(h, this._inventory);
+    }
     const t = (key, vars) => this._t(key, vars);
     const { family } = this._inventory.views.found || {};
     if (family) {
@@ -523,18 +535,22 @@ export class HouseCard extends HTMLElement {
   _openMore(h, t, now) {
     const room = this._open && this._inventory.rooms.find((r) => r.id === this._open);
     if (!room) return;
-    const again = () => this.isConnected && this._render();
-    this._cleaning ||= new HcCleaning(again);
-    this._model.clean = this._cleaning.read(h, this._inventory, this._config, room, now);
+    this._model.clean = this._cleaning?.read(h, this._inventory, this._config, room, now);
     this._model.timed ||= this._model.clean?.how === "sent";
-    this._trends ||= new HcTrends(again);
+    this._trends ||= new HcTrends(() => this.isConnected && this._render());
     const unfolded = this._folds.get("history") ?? hcUnfold(this._config, room.id, "history") === true;
     this._model.trend = this._config.show_history === false ? null : hcTrend(h, this._inventory, this._config, room, { trends: this._trends, wanted: this._trend, unfolded, now, lang: this._lang, t });
   }
 
   // The room named in the address of the page (`?room=kitchen`), its ID or its name, or null
   _askedRoom() {
-    return this._kind === "mini" ? null : new URLSearchParams(globalThis.location?.search || "").get("room");
+    return this._kind === "mini" || this.preview ? null : new URLSearchParams(globalThis.location?.search || "").get("room");
+  }
+
+  // Its ID, or null for a room that is not in the house
+  _found(asked) {
+    const rooms = (asked && this._inventory?.rooms) || [];
+    return (rooms.find((r) => r.id === asked) ?? rooms.find((r) => hcPlain(r.name) === hcPlain(asked)))?.id ?? null;
   }
 
   _openAsked() {
@@ -543,12 +559,11 @@ export class HouseCard extends HTMLElement {
     if (!asked || !this._inventory.rooms.length) return;
     this._asked = null;
     this._placed = globalThis.location.href;
-    const found = this._inventory.rooms.find((r) => r.id === asked) ?? this._inventory.rooms.find((r) => hcPlain(r.name) === hcPlain(asked));
-    if (!found || found.id === this._open) return;
-    this._view = null;
-    this._leaving = false;
+    const found = this._found(asked);
+    if (!found || found === this._open) return;
+    this._visited = found;
     this._folds = new Map();
-    this._open = found.id;
+    this._open = found;
     this._wayBack.follow(this._handheld);
   }
 

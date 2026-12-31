@@ -7,6 +7,7 @@ import { hcMapped, hcRobotDrawn } from "./robots.js";
 const HC_CLEAN_AREA = 16384;
 // How long a robot has to start before it is asked again
 const HC_START = 60000;
+const HC_ERRAND = 7200000;
 export const hcCleans = (hass, id) => id.startsWith("vacuum.") && (hass.states[id]?.attributes.supported_features & HC_CLEAN_AREA) !== 0;
 /** The sensors of a robot that say what it has cleaned, the surface then the time. */
 export const hcCleanedFound = (hass, id) => {
@@ -24,9 +25,10 @@ export class HcCleaning {
     this._redraw = redraw;
   }
 
-  // Asked again when the registry changes: the map may have been matched meanwhile
-  _ask(hass, ids) {
-    if (this._registry === hass.entities || !hass.callWS) return;
+  /** Asked before a room is open, or its button would come late and push the cards down; again when the registry changes, as the map may have been matched. */
+  know(hass, inventory) {
+    if (this._registry === hass.entities || !hass.callWS || !hass.services?.vacuum?.clean_area) return;
+    const ids = [...inventory.cleaned.keys()];
     this._registry = hass.entities;
     for (const id of ids) {
       Promise.resolve(hass.callWS({ type: "config/entity_registry/get", entity_id: id })).then((entry) => {
@@ -38,18 +40,18 @@ export class HcCleaning {
 
   /** What a robot can do or does in the room: `{ id, how }`, `how` "ready", "sent", or as it is drawn when it is there; else null. */
   read(hass, inventory, config, room, now) {
-    const robots = inventory.rooms.flatMap((r) => r.robots).filter((id) => hcCleans(hass, id));
+    const robots = [...inventory.cleaned.keys()].filter((id) => hass.states[id]);
     if (!robots.length || !hass.services?.vacuum?.clean_area || room.place === "outside") return null;
-    this._ask(hass, robots);
     // The one that says where it is speaks first: the same robot may come from two integrations
     robots.sort((a, b) => (inventory.where?.has(b) ?? false) - (inventory.where?.has(a) ?? false));
     let ready = null;
     for (const id of robots) {
       const { how } = hcRobotDrawn(id, hass.states[id]) || {};
       const sent = this._sent.get(id);
-      if (how === "base" && sent && now - sent.at > HC_START) this._sent.delete(id);
-      const at = how === "base" ? null : hcMapped(inventory.rooms, hass.states[inventory.where?.get(id)]?.state, config, hass.areas)?.id ?? sent?.room;
-      if (how && how !== "base" && at === room.id) return { id, how, name: hcName(hass.states[id], id), state: hcStateText(hass, hass.states[id]), done: (inventory.cleaned?.get(id) || []).map((x) => hass.states[x]).filter((st) => Number.parseFloat(st?.state) > 0).map((st) => hcStateText(hass, st)) };
+      if (sent && now - sent.at > (how === "base" ? HC_START : HC_ERRAND)) this._sent.delete(id);
+      const at = hcMapped(inventory.rooms, hass.states[inventory.where?.get(id)]?.state, config, hass.areas)?.id;
+      // Sent here, it is on its way
+      if (how && how !== "base" && [at, sent?.room].includes(room.id)) return { id, how, name: hcName(hass.states[id], id), state: hcStateText(hass, hass.states[id]), done: (inventory.cleaned?.get(id) || []).map((x) => hass.states[x]).filter((st) => Number.parseFloat(st?.state) > 0).map((st) => hcStateText(hass, st)) };
       if (how === "base" && this._areas.get(id)?.has(room.id)) ready ??= { id, how: sent && now - sent.at <= HC_START ? "sent" : "ready" };
     }
     return ready;

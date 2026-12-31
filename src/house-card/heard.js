@@ -6,25 +6,36 @@ import { hcPlain } from "./helpers.js";
 const HC_CRY = /pleur|\bcry|schrei|\bwein(en|t)\b|\bllor|\bllant|\bpiant|\bpiang|\bhuil|\bchor[oa]|\bp[lł]acz|\bplac\b|\bplansu?l?\b|\bgrad\b|\bgrat|\bsiras|\bjok\b|\braud|плач|κλαμα/;
 const HC_BROKEN = /\bglas|\bverre|\bvitre|vetr[io]|\bvidrio|\bcristal|\bvidro|\bszyb|\bszk[lł]|\bgeam|\bsticl|\buveg|\bskl[aou]|\bstek|\bstikl|стъкл|стекл|\bскло|розбит|стакл|τζαμ|γυαλ|υαλ/;
 const HC_BELL = /(^| )(ding|visitor|door ?bell)( |$)|sonnette|klingel|\btimbre\b|campanello|deurbel|campainha|dzwonek|sonerie|dorklokke|dorrklock|csengo|\bzvon(ek|cek|ec|o)\b|durvju zvan|звонок|дзвінок|звънец|звоно|κουδουνι/;
+const HC_PRESS = /^(action|button|bouton|taste|press|pressed|ring|click)( |$)/;
 // What sets a doorbell, or silences it, does not ring
-const HC_NO_BELL = /mute|muet|silen|disturb|chime|carillon|volume|motion|mouvement/;
+const HC_NO_BELL = /mute|muet|silen|disturb|chime|carillon|volume|motion|mouvement|batter|person|package|colis|vehicle|animal|dark|tamper/;
 
-/** "bells", "sounds" or null: what the entity `id` hears. `key`: its translation key, the same in every language. */
-export const hcHeardRole = (id, st, key = "") => {
+// What an entity is called without the name of its device: all the sensors of a doorbell have « doorbell » in theirs
+const hcOwnWords = (id, name, key, device) => {
+  const maker = hcPlain(device).trim();
+  const bare = [id.slice(id.indexOf(".") + 1), name].map(hcPlain).map((words) => (maker ? words.replace(maker, " ") : words).trim());
+  return `${bare.join(" ")} ${hcPlain(key)}`.trim();
+};
+/** "bells", "sounds" or null: what the entity `id` hears. `key`: its translation key, the same in every language; `device`: the name of its device. */
+export const hcHeardRole = (id, st, key = "", device = "") => {
   const event = id.startsWith("event.");
   if (!event && !id.startsWith("binary_sensor.")) return null;
-  const { device_class: dc } = st.attributes;
+  const { device_class: dc, friendly_name: name } = st.attributes;
   if (event && dc === "doorbell") return "bells";
-  const words = hcPlain(`${id.slice(id.indexOf(".") + 1)} ${key || ""} ${st.attributes.friendly_name || ""}`);
-  if ((event || !dc || dc === "sound") && HC_BELL.test(words) && !HC_NO_BELL.test(words)) return "bells";
-  return !event && hcSoundKind(id, st, key) ? "sounds" : null;
+  if (event || !dc || dc === "sound") {
+    const own = hcOwnWords(id, name, key, device);
+    // The device itself, or the button of one named so
+    const words = !own || (event && (dc === "button" || HC_PRESS.test(own))) ? `${own} ${hcPlain(device)}` : own;
+    if (HC_BELL.test(words) && !HC_NO_BELL.test(own)) return "bells";
+  }
+  return !event && hcSoundKind(id, st, key, device) ? "sounds" : null;
 };
 /** "cry", "glass" or null: a dog that barks is nobody's alert. */
-export const hcSoundKind = (id, st, key = "") => {
+export const hcSoundKind = (id, st, key = "", device = "") => {
   const { device_class: dc, friendly_name: name } = st.attributes;
   // Without a class, the key alone is sure
   if (dc !== "sound") return !dc && /^(baby_)?cry/.test(key || "") ? "cry" : !dc && /^glass_break/.test(key || "") ? "glass" : null;
-  const words = hcPlain(`${id.slice(14)} ${key || ""} ${name || ""}`);
+  const words = hcOwnWords(id, name, key, device) || hcPlain(device);
   return HC_CRY.test(words) ? "cry" : HC_BROKEN.test(words) ? "glass" : null;
 };
 

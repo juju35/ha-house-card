@@ -82,7 +82,9 @@ export const haClear = ({ w, top = 0, ground, night, z = 1, x = w * 0.075 }) => 
     const size = m > 0.985 ? 1.5 : m > 0.9 ? 1.05 : 0.6;
     stars += `<circle cx="${haR(px)}" cy="${haR(top + py * deep)}" r="${haR(size * z ** 0.5)}" opacity="${haR((0.3 + m * 0.6) * (1 - py * (at ? 1.7 : 0.9)))}"${m > 0.95 ? ` fill="${i % 2 ? "#ffe9cf" : "#cfe0ff"}"` : ""}/>`;
   }
-  const milky = at ? "" : `<defs><filter id="milk" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="${haR(26 * z)}"/></filter></defs><path d="M${haR(w * 0.38)} ${haR(top - 20)}Q${haR(w * 0.62)} ${haR(top + deep * 0.2)} ${haR(w * 1.02)} ${haR(top + deep * 0.62)}" stroke="#8fa6dd" stroke-width="${haR(56 * z)}" fill="none" opacity=".13" filter="url(#milk)"/>`;
+  // It comes out of the header, which has no stars. Wide strokes one over the other fade its edges: a blur of that size is painted four times slower
+  const way = `M${haR(w * 0.38)} ${haR(top - 20)}Q${haR(w * 0.62)} ${haR(top + deep * 0.2)} ${haR(w * 1.02)} ${haR(top + deep * 0.62)}`;
+  const milky = at ? "" : `<defs><linearGradient id="milk" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${haR(top)}" y2="${haR(top + deep * 0.3)}"><stop stop-color="#8fa6dd" stop-opacity="0"/><stop offset="1" stop-color="#8fa6dd"/></linearGradient></defs><g stroke="url(#milk)" fill="none">${Array.from({ length: 9 }, (_, i) => `<path d="${way}" stroke-width="${haR((112 - i * 12) * z)}" opacity=".018"/>`).join("")}</g>`;
   return `${art}${milky}<g fill="#fff">${stars}</g><g transform="translate(${haR(mx)} ${haR(my)})">${haMoon(haR(19 * z))}</g>`;
 };
 /** The colour of the sky or of the hills of a drawing, null for their own. */

@@ -177,7 +177,7 @@ export const hcInventory = (hass, config) => {
     if (room && id.startsWith("sensor.") && st?.attributes.device_class === "power" && !HC_NOT_A_LOAD.test(hcPlain(`${id} ${st.attributes.friendly_name || ""}`))) room.powers.push(id);
     const [as] = hcRoleOf(fix, id);
     // A garage door is a cover: open unless closed, where a sensor is on or off
-    let role = st && (as === "openings" && id.startsWith("cover.") ? "doors" : as || hcHeardRole(id, st, e.translation_key) || hcRole(id, st, room));
+    let role = st && (as === "openings" && id.startsWith("cover.") ? "doors" : as || hcHeardRole(id, st, e.translation_key, device?.name_by_user || device?.name) || hcRole(id, st, room));
     // What belongs to an appliance is not the room's: the light of the oven, the door of the washing machine, its lock
     if (st && !as && room) {
       const named = device?.name_by_user || device?.name;
@@ -189,7 +189,7 @@ export const hcInventory = (hass, config) => {
     } else if (role === "gear") known.set(id, { kind: fix.as, device: e.device_id || id, name: device?.name_by_user || device?.name });
     if (!role) continue;
     if (role === "bells") bells.push({ id, room: room?.id ?? null });
-    if (role === "sounds") sounds.set(id, as ? fix.as : hcSoundKind(id, st, e.translation_key));
+    if (role === "sounds") sounds.set(id, as ? fix.as : hcSoundKind(id, st, e.translation_key, device?.name_by_user || device?.name));
     if (role === "cameras") filmed.push([id, room]);
     else if (room) {
       room[role].push(id);

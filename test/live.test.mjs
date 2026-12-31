@@ -2721,6 +2721,35 @@ live("a link opens a room by its ID or its name, once; closed, it stays closed u
   assert.deepEqual(r, ["kitchen", "living", "living", null, "kitchen"]);
 });
 
+live("a link pressed far down a phone opens its room at its top, out of the past; the address touched up opens nothing", { setup: FEEDS, height: 500 }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const go = async (search, detail) => {
+      history.pushState(null, "", search);
+      window.dispatchEvent(new CustomEvent("location-changed", { detail }));
+      await frame();
+      return $('.room[aria-expanded="true"]')?.dataset.id ?? null;
+    };
+    $('[data-act="replay"]').click();
+    await frame();
+    scrollTo(0, 600);
+    const first = await go("/?room=kitchen", { replace: false });
+    const top = Math.round(card().getBoundingClientRect().top);
+    $(".back").click();
+    await frame();
+    return { first, top: top >= 0, touched: await go("/?room=kitchen&edit=1", { replace: true }) };
+  });
+  assert.deepEqual(r, { first: "kitchen", top: true, touched: null });
+});
+
+live("the button of the robot is there as the room opens: its map is asked for before", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(() => {
+    const asked = window.asked.includes("config/entity_registry/get");
+    $('.room[data-id="living"]').click();
+    return [asked, !!$('[data-act="clean"]')];
+  });
+  assert.deepEqual(r, [true, true]);
+});
+
 live("the robot is sent to clean the open room, then paused, resumed or sent home from its row", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
   const r = await page.evaluate(async () => {
     const calls = [];
@@ -2765,8 +2794,14 @@ live("the last 24 hours: asked for once unfolded, once a measure, and nothing wr
     await frame();
     const second = [asked(), $('.kind[aria-pressed="true"]').dataset.id];
     const end = watch();
-    for (let i = 0; i < 20; i++) set({ "sensor.living_temperature": { state: String(21 + i * 1e-5) } });
+    // The time goes by: the curve ends when it was asked for, not now
+    const clock = Date.now;
+    for (let i = 0; i < 8; i++) {
+      Date.now = () => clock() + i * 60000;
+      set({ "sensor.living_co2": { state: String(1180 + i * 1e-5) } });
+    }
     const still = (await end()).nodes;
+    Date.now = clock;
     head().click();
     await frame();
     return { before, first, second, still, folded: !$(".plot") };

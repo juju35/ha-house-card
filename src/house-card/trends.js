@@ -11,22 +11,33 @@ const HC_SPANS = { temperature: 3, humidity: 12, noise: 12, co2: 300 };
 
 export class HcTrends {
   _kept = new Map();
+  // The last curve drawn: the same until its points, its limits or its words change
+  _drawn = {};
 
   constructor(redraw) {
     this._redraw = redraw;
   }
 
-  /** The points `[time, value]` of a sensor over the day, null until they are in. */
+  /** The day of a sensor: `end`, when it was asked for, and its `points`, `[time, value]`, null until they are in. */
   read(hass, id, now) {
     const own = this._kept.get(id);
     if (hass.callWS && !(own && now - own.at < HC_AGAIN)) {
-      this._kept.set(id, { at: now, points: own?.points ?? null });
-      this._ask(hass, id, now).catch(() => own?.points ?? []).then((points) => {
-        this._kept.set(id, { at: now, points });
-        this._redraw();
-      });
+      // What was there stays until the answer, with its own hours
+      this._kept.set(id, { points: null, end: now, ...own, at: now });
+      this._ask(hass, id, now)
+        .then((points) => ({ points, end: now }), () => (own?.points ? { points: own.points, end: own.end } : { points: [], end: now }))
+        .then((day) => {
+          this._kept.set(id, { ...day, at: now });
+          this._redraw();
+        });
     }
-    return this._kept.get(id)?.points ?? null;
+    return this._kept.get(id) ?? null;
+  }
+
+  /** What `make` gives for `key`, made once. */
+  keep(key, make) {
+    if (this._drawn.key !== key) this._drawn = { key, made: make() };
+    return this._drawn.made;
   }
 
   async _ask(hass, id, now) {
@@ -49,12 +60,17 @@ export const hcTrend = (hass, inventory, config, room, { trends, wanted, unfolde
   // What is out of its limits comes first
   const rank = { red: 0, amber: 1 };
   const picked = kinds.find((k) => k.kind === wanted) ?? [...kinds].sort((a, b) => (rank[a.level] ?? 2) - (rank[b.level] ?? 2))[0];
-  const points = unfolded ? trends.read(hass, picked.id, now) : null;
+  const { points, end } = (unfolded && trends.read(hass, picked.id, now)) || {};
   const out = { kinds: kinds.map(({ kind, name }) => ({ kind, name })), picked: picked.kind, level: picked.level, unfolded, text: kinds.map((k) => k.name).join(", "), wait: unfolded && !points, chart: null };
   if (!points) return out;
-  const start = now - HC_DAY;
-  const kept = points.filter(([at]) => at >= start && at <= now);
-  if (kept.length < 2) return { ...out, text: t("replay_none") };
+  const bands = hcBands(hass, inventory, config, room, picked);
+  return { ...out, ...trends.keep([picked.id, end, points.length, lang, hass.locale?.time_format, ...bands.flat()].join(), () => hcDayCurve(hass, picked, points, end, bands, { lang, t })) };
+};
+// Its words and its drawing, over the day that ends at `end`: a curve that followed the clock would be drawn at each update
+const hcDayCurve = (hass, picked, points, end, bands, { lang, t }) => {
+  const start = end - HC_DAY;
+  const kept = points.filter(([at]) => at >= start && at <= end);
+  if (kept.length < 2) return { text: t("replay_none") };
   const values = kept.map(([, v]) => v);
   const [least, most] = [Math.min(...values), Math.max(...values)];
   const say = (v) => `${hcNumber(v, lang, picked.kind === "temperature" ? 1 : 0)}${picked.unit}`;
@@ -62,14 +78,12 @@ export const hcTrend = (hass, inventory, config, room, { trends, wanted, unfolde
   let [low, high] = [least - spare, most + spare];
   const span = high - low;
   // A limit not far is shown with the curve, one far away would flatten it
-  const bands = hcBands(hass, inventory, config, room, picked);
   const limits = [...new Set(bands.flatMap(([from, to]) => [from, to]))].filter((v) => Number.isFinite(v) && v > low - span * 0.6 && v < high + span * 0.6);
   low = Math.min(low, ...limits) - span * 0.08;
   high = Math.max(high, ...limits) + span * 0.08;
   const y = (v) => Number((HC_HEIGHT - ((Math.min(high, Math.max(low, v)) - low) / (high - low)) * HC_HEIGHT).toFixed(1));
   const x = (at) => (((at - start) / HC_DAY) * 100).toFixed(1);
   return {
-    ...out,
     text: t("trend_range", { name: picked.name, a: say(least), b: say(most) }),
     chart: {
       d: kept.map(([at, v], i) => `${i ? "L" : "M"}${x(at)} ${y(v)}`).join(""),
@@ -86,9 +100,9 @@ export const hcTrendCard = ({ kinds, picked, level, unfolded, text, wait, chart 
   const icon = (name) => `<ha-icon icon="${name}"></ha-icon>`;
   const head = `<div class="row ${level}" data-id="history"><button class="open" data-act="unfold" data-id="history" aria-expanded="${unfolded}"><span class="ball">${icon("mdi:chart-line")}</span><span class="words"><span class="name">${hcEsc(t("fam_history"))}</span><span class="state">${hcEsc(wait ? t("loading") : text)}</span></span>${icon(unfolded ? "mdi:chevron-up" : "mdi:chevron-down")}</button></div>`;
   if (!unfolded) return `<div class="rows">${head}</div>`;
-  const choice = kinds.length > 1 ? `<div class="kinds" role="group">${kinds.map((k) => `<button class="kind ghost" data-id="${k.kind}" data-act="trend" aria-pressed="${k.kind === picked}">${hcEsc(k.name)}</button>`).join("")}</div>` : "";
+  const choice = kinds.length > 1 ? `<div class="kinds" role="group" aria-label="${hcEsc(t("fam_history"))}">${kinds.map((k) => `<button class="kind ghost" data-id="${k.kind}" data-act="trend" aria-pressed="${k.kind === picked}">${hcEsc(k.name)}</button>`).join("")}</div>` : "";
   const curve = chart
     ? `<div class="plot"><svg viewBox="0 0 100 ${HC_HEIGHT}" preserveAspectRatio="none" aria-hidden="true">${chart.bands.map(([a, b, l]) => `<rect class="band ${l}" y="${a}" width="100" height="${(b - a).toFixed(1)}"/>`).join("")}<path class="trace" d="${chart.d}"/></svg>${chart.limits.map(([top, v]) => `<i style="top:${top}%">${hcEsc(v)}</i>`).join("")}<span style="left:${chart.end[0]}%;top:${chart.end[1]}%"></span></div><div class="hours">${chart.hours.map((h) => `<i>${hcEsc(h)}</i>`).join("")}</div>`
-    : '<div class="plot"></div>';
+    : '<div class="plot"></div><div class="hours"><i>&nbsp;</i></div>';
   return `<div class="rows"><div class="trend ${level}">${head}${choice}${curve}</div></div>`;
 };
