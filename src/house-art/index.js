@@ -1,5 +1,6 @@
 // Entry point: the drawings of the house, assembled first in the bundle (scripts/bundle.mjs). They come from the house
 // views of the panels (ha-starter, ha-smart-comfort, ha-security-panel), copied, not shared.
+import "./seasons-art.js";
 import "./scenery.js";
 import "./kinds.js";
 import "./weather.js";

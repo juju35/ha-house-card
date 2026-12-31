@@ -5,10 +5,8 @@
 import { haPuff, haR, haRng } from "./scenery.js";
 import { haN } from "./kinds.js";
 import { HA_SHELL, HA_STYLE, haFir, haLawn, haMountains } from "./look-shells.js";
-import { hrPaint } from "./house-kit.js";
-import { hrSun } from "./rooms-outdoors.js";
 import { haLg, haRad } from "./rooms.js";
-import { haAir, haHeavens, haSkyOf } from "./weather.js";
+import { haClear, haHeavens, haMix, haSkyOf, haSkyStops } from "./weather.js";
 
 const HA_LEVEL_SLAB = 11;
 const haLookOf = (look) => ({ ...HA_STYLE.chalet, ...HA_STYLE[look] });
@@ -94,14 +92,13 @@ export const haLookPicture = ({ look, levels, w, x0, x1: X1, top: topAt, bottom,
   const soil = ground ? `<rect y="${G}" width="${w}" height="${H - G}" fill="url(#${u}e)"/>${Array.from({ length: 26 }, (_, _n) => { const q = sr, xx = q() * w; q(); q(); return xx > x0 - 12 && xx < X1 + 12 ? "" : `<ellipse cx="${haR(xx)}" cy="${haR(G + 22 + q() * (H - G - 32))}" rx="${haR(4 + q() * 8)}" ry="${haR(2.5 + q() * 3.500)}" fill="${q() > 0.5 ? "#6d543f" : "#a08a72"}"/>`; }).join("")}<path d="M0 ${G + 46}Q${w * 0.06} ${G + 40} ${x0} ${G + 48}M${X1} ${G + 48}Q${w * 0.95} ${G + 40} ${w} ${G + 47}" stroke="#6d543f" stroke-width="2" fill="none"/>` : "";
   const drifts = !white ? "" : `<path d="M0 ${G - 12}Q${x0 * 0.5} ${G - 24} ${x0 - 4} ${G - 7}V${G + 8}H0ZM${X1 + 4} ${G - 7}Q${w - x0 * 0.45} ${G - 24} ${w} ${G - 12}V${G + 8}H${X1 + 4}Z" fill="#fff"/><path d="M0 ${G + 6}Q${x0 * 0.5} ${G + 2} ${x0} ${G + 7}M${X1} ${G + 7}Q${w - x0 * 0.5} ${G + 2} ${w} ${G + 6}" stroke="#c3d6ea" stroke-width="3" fill="none"/>${ground ? "" : `<path d="M0 ${G - 4}H${w}V${H}H0Z" fill="#fff"/>`}`;
   // The sky of the header above; its end is that of the style
-  const air = haAir(weather, night);
   const town = look === "apartment";
   // What it holds stays at its top, whatever the sky the house leaves over it
   const up = (art) => (over && art ? `<g transform="translate(0 ${-over})">${art}</g>` : art);
   const held = haSkyOf(weather, { w, ground: (town ? H - 20 : G) + over, night: false, z: w > 500 ? 1 : 0.62, drops: Math.min(1100, w * 0.6 * (1 + over / 400)) });
   const clouds = up(haHeavens({ w, over, night, weather }) + held.clouds);
   const fall = up(held.fall);
-  const orb = weather || (town && !over) ? "" : `<g transform="translate(${haR(w * 0.075)} ${haR((w > 500 ? 40 : 28) - over * 0.7)}) scale(${w > 500 ? 1.1 : 0.7})">${hrPaint(hrSun(0, 0), "", { on: false, night })}</g>`;
+  const orb = weather ? "" : haClear({ w, top: -over, ground: town ? H - 60 : G, night, z: w > 500 ? 1 : 0.62, x: w * (town ? 0.93 : 0.075) });
   const veil = night ? `<rect y="${-sky}" width="${w}" height="${(town ? H : G) + sky}" fill="#101a3a" opacity=".62"/>` : "";
   let art;
   if (look === "chalet") art = haChalet({ w, x0, X1, c, top, G, H, on, u, white, solar, levels: g, back: orb, clouds, veil, fall, soil, drifts });
@@ -111,13 +108,13 @@ export const haLookPicture = ({ look, levels, w, x0, x1: X1, top: topAt, bottom,
     const roof = white ? HA_ROOFS[look](at) : "";
     const slope = solar && look === "country" ? haSlope(c + 40, 62 + (40 * (top - 50)) / (bw / 2 + 42) - 12, bw / 2 + 42, top - 50, bw > 420 ? 4 : 2) : "";
     const cover = !white ? "" : town ? `<rect y="${H - 36}" width="${w}" height="8" fill="#fff"/>` : drifts;
-    art = `${clouds}${night ? "" : orb}${sh.back}${veil}${night ? orb : ""}${soil}${sh.behind}${cover}${g}${sh.front}${slope}${roof}${fall ? `<g opacity="${night ? 0.6 : 1}">${fall}</g>` : ""}`;
+    art = `${clouds}${veil}${orb}${night ? sh.back.replace(/#[0-9a-f]{6}\b/gi, (hex) => haMix(hex, "#101a3a", 0.62)) : sh.back}${soil}${sh.behind}${cover}${g}${sh.front}${slope}${roof}${fall ? `<g opacity="${night ? 0.6 : 1}">${fall}</g>` : ""}`;
   }
   let svg = `<g transform="translate(0 ${sky})">${art}</g>`;
   if (white) for (const [from, to] of Object.entries(HA_WHITE)) svg = svg.replaceAll(from, to);
   for (const [from, to] of ST.map || []) svg = svg.replaceAll(from, to);
   return {
-    defs: `${haLg("ks", air[0], weather || night ? air[1] : ST.air[1])}${haLg("kb", "#a06b3e", "#7a4c29", 1)}${haLg("kr", "#8d5a32", "#5b3a22")}${haLg("ke", "#8d755d", "#6f5a46")}${haLg("kw", ...ST.paper)}${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}`,
+    defs: `<linearGradient id="ks" x2="0" y2="1">${haSkyStops(weather, night, 0.94)}</linearGradient>${haLg("kb", "#a06b3e", "#7a4c29", 1)}${haLg("kr", "#8d5a32", "#5b3a22")}${haLg("ke", "#8d755d", "#6f5a46")}${haLg("kw", ...ST.paper)}${haRad("GLOW", "#ffd56b", "#ffd56b", 0.62)}`,
     art: `<rect width="${w}" height="${height}" fill="url(#ks)"/>${svg}`,
   };
 };

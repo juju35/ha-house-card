@@ -167,7 +167,7 @@ test("the family: a child whatever the integration of the school", () => {
 
 test("the events of the day: the timed ones first, a meal known by its calendar, nothing that is over", () => {
   const at = (h) => new Date(now + h * 36e5).toISOString();
-  const events = hcEvents({ "calendar.a": { events: [{ start: "2026-06-15", end: "2026-06-16", summary: "Holiday" }, { start: at(2), end: at(3), summary: "Judo" }, { start: at(-3), end: at(-2), summary: "Over" }] }, "calendar.m": { events: [{ start: at(1), end: at(2), summary: "Soup" }] } }, { meals: ["calendar.m"] });
+  const events = hcEvents({ "calendar.a": { events: [{ start: "2026-06-29", end: "2026-06-30", summary: "Holiday" }, { start: at(2), end: at(3), summary: "Judo" }, { start: at(-3), end: at(-2), summary: "Over" }] }, "calendar.m": { events: [{ start: at(1), end: at(2), summary: "Soup" }] } }, { meals: ["calendar.m"] });
   const v = view("family", makeHass({ projects: true }), { feed: { inventory: { children: [] }, events } });
   assert.deepEqual(v.rows.slice(0, 3).map((r) => r.title), ["Soup", "Judo", "Holiday"]);
   assert.ok(v.says.kitchen.chip.text);

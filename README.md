@@ -40,9 +40,12 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Televisions, appliances and fans**: always there, at rest or at work: the television (a living room has one even when Home Assistant knows none), the washing machine, the dryer, the dishwasher, the fridge, the oven, the hob, the microwave, the coffee maker, the ceiling, standing or tower fan, the air purifier, the air conditioner (its air blue or orange, as it cools or heats), the humidifier and the dehumidifier.
 - **The robots where they are**: a vacuum or a mower goes about in the room it cleans, then rests on its base. A sensor of the robot names the room; when its map has other names than your areas, the visual editor matches them.
 - **The seasons**: garlands and a fir tree at Christmas, pumpkins at Halloween, tulips in spring. `season` picks one, or none.
+- **The sky of the hour**: under a clear sky, dawn and dusk by the height of the sun, the stars and the moon at its real phase; the trees follow the season, in blossom, green, red or bare. Day or night stays the choice of your theme.
 - **The weather**: clouds, rain, storm, snow or fog over the house, in its windows and in the garden, with the temperature outside.
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), the alerts of Smart Comfort, and the doors and windows open for more than ten minutes, the fridge included.
+- **What is heard**: a baby who cries or a pane that breaks, told by a camera or a detector, and someone at the door, each drawn in its room, with a button to see the camera.
+- **A detector that no longer answers**: a leak, smoke, gas or carbon monoxide detector silent for an hour is to see to: it watches nothing.
 - **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
@@ -53,10 +56,14 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
 - **Buttons**: every light off, the shutters closed or opened (never a garage door nor a gate), and your own scripts and scenes.
 - **I'm leaving**: what is still open or unlocked, to see to by hand, then one press turns off, closes and locks what is ticked. A garage door and a gate are never moved, and a lock whose door is open is left alone.
+- **Good night**: the same list before going to bed. The night lights and the rooms of the children are left as they are, and the alarm can be armed for the night.
 - **Replay the day**: a slider goes through the last 24 hours, the lights, the openings, the shutters, the screens and who was home, by day and by night.
 - **A long press on a room** turns its lights on or off without opening it.
 - **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house after a minute, dimmed at night.
 - **A room opens at a tap**: its alerts, its environment, then its openings, its lights, its heating and air and its devices, a line each which says how they are and unfolds in place. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
+- **Clean this room**: in an open room, [a button sends the robot](#clean-this-room) there, then its row pauses it or sends it home.
+- **The last 24 hours of a room**: its temperature, its CO₂, its humidity or its noise, a curve over the colours of its limits.
+- **A link to a room**: `?room=kitchen` at the end of the address of the dashboard opens it.
 - **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
 - **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
@@ -166,7 +173,9 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `show_people` | `true` | Show who is home |
 | `show_actions` | `true` | Show the buttons |
 | `show_leaving` | `true` | Show the button *I'm leaving* |
+| `show_night` | `true` | Show the button *Good night* |
 | `show_replay` | `true` | Show the button *Replay the day* (it needs the history of Home Assistant) |
+| `show_history` | `true` | In an open room, show its last 24 hours |
 | `show_cameras` | `true` | Show the button of [all the cameras](#all-the-cameras), beside the bell |
 | `show_lists` | `true` | Show *To see to* and *Running now* |
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
@@ -182,7 +191,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
 | `full_height` | `auto` | The card goes down to the bottom of the screen in a **Panel** view, kiosk mode included, and on the wall tablet: the sky over the house takes the height that is left, and on a low screen the house is smaller and the lists beside it scroll in their column. `true` does it in any view, `false` never (YAML only) |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
-| `card_order` | | The order of the cards of an open room: `environment`, `safety`, `cameras`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |
+| `card_order` | | The order of the cards of an open room: `environment`, `history` (the last 24 hours), `safety`, `cameras`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |
 | `unfold` | | The cards unfolded as a room opens, by the same names: `lights: true` always, `plugs: false` never. The others are `auto`: unfolded when something in them is on, open, playing, running or wrong, folded when all is quiet. A room has its own with `rooms.<area ID>.unfold` |
 | `show_remote` | `true` | In an open room, the remote of an Apple TV, a Philips TV or an Android TV, on its Media card (1.14.1 or later for the overview). For one room: `media: { show_remote: false }` |
 | `recordings_admin_only` | `false` | In an open room, the recordings of the cameras for the administrators only, in the Home Camera and Baby Monitor cards. For one room: `cameras: { recordings_admin_only: true }`. It hides them here, it is not an access right: Home Assistant's media browser still lists them for every user, unless the integration of the camera refuses them |
@@ -340,6 +349,32 @@ info:
 
 A Wi-Fi password written here can be read by whoever can open the dashboard: `password_entity` keeps it out of it.
 
+### What is heard, who rings
+
+A `binary_sensor` of the class `sound` is read by its name, in the languages of the card: *baby crying* is a cry, *glass break* a broken pane, a dog that barks is nothing. The cry is said until two minutes after the last one, the pane for ten minutes. A doorbell is an `event` of the class `doorbell`, or an event or a sensor named so: it is drawn at the entrance when the house has one, for a minute and a half. The button opens the camera of the same device, else the one of the room.
+
+`entities.<entity ID>.as` corrects it (`cry`, `glass`, `doorbell`), and `hidden` leaves it out.
+
+### Good night
+
+The button makes the list of what is still on, open or unlocked, as *I'm leaving* does, and does what is ticked. It leaves alone the night lights, known by their name, and the lights, the shutters and the screens of the rooms of the kinds `baby`, `kids` and `teen`: the list names them. The alarm is offered when it can be armed for the night without a code, and is not ticked.
+
+### Clean this room
+
+In an open room, a button sends the robot vacuum there (the action `vacuum.clean_area`). It shows when the robot knows that action and its map is matched with your areas: in Home Assistant, open the robot, then its settings, and give an area to each room of its map.
+
+### A link to a room
+
+`?room=` and the ID or the name of an area opens the room with the dashboard: `/lovelace/home?room=kitchen`, from a notification, a button or a bookmark.
+
+```yaml
+type: button
+name: Kitchen
+tap_action:
+  action: navigate
+  navigation_path: /lovelace/home?room=kitchen
+```
+
 ### An open room
 
 On a phone it takes the place of the house: the arrow, or a swipe from the left edge of the screen, goes back to it. On the house the swipe does what it always did (the sidebar, in the app of Home Assistant).
@@ -413,7 +448,7 @@ Nothing the card works out by itself is final. In the visual editor, **Rooms and
 
 | Option | Description |
 |---|---|
-| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `camera`, `plug` (a smart plug), or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
+| `as` | What it is: `light`, `shutter`, `door`, `window`, `motion`, `panel` (the electrical panel), `leak`, `smoke`, `gas`, `co`, `temperature`, `humidity`, `noise`, `illuminance`, `co2`, `pm25`, `pm10`, `voc`, `aqi`, `climate`, `fan`, `humidifier`, `player`, `tv`, `robot`, `lock`, `camera`, `plug` (a smart plug), `cry`, `glass`, `doorbell`, or an appliance: `washer`, `dryer`, `dishwasher`, `oven`, `hob`, `microwave`, `coffee`, `fridge` (its door) |
 | `opening` | The kind of an opening: `window` (two sashes), `window_single` (one), `bay`, `french` (a French door with two leaves), `french_single` (with one), `roof`, `entry`, `inner`, `garage` or `gate`; of a cover: `roller`, `swing`, `venetian`, `shade`, `curtains` or `awning` |
 | `window` | The entity of the window a cover is on, `false` for a window of its own |
 | `order` | Its rank among those of its kind in the open room: the lights, the openings, the radiators… For an opening, in the drawing too, from left to right |
@@ -517,6 +552,22 @@ And with the scene of the room behind each card (`card_style: scene`):
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify.png" alt="The notifications" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-notify-dark.png" alt="The notifications, dark theme" width="260">
 
 <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-network.png" alt="The view of the network" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/view-network-dark.png" alt="The view of the network in the dark" width="260">
+
+### The sky at dusk
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-dusk.png" alt="The house at dusk, the sun low and the clouds pink" width="420"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-dusk-dark.png" alt="The house at dusk, the sun low and the clouds pink, dark theme" width="420">
+
+### What is heard
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-heard.png" alt="A baby cries, someone rings, a detector no longer answers" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-heard-dark.png" alt="A baby cries, someone rings, a detector no longer answers, dark theme" width="260">
+
+### The last 24 hours of a room, and the robot to clean it
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-day.png" alt="The CO₂ of the living room over a day, and the button that sends the robot" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-day-dark.png" alt="The CO₂ of the living room over a day, and the button that sends the robot, dark theme" width="260">
+
+### Before going to bed
+
+<img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-night.png" alt="What is still open or on before going to bed" width="260"> <img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/screenshots/house-night-dark.png" alt="What is still open or on before going to bed, dark theme" width="260">
 
 ### Before leaving, the day again
 

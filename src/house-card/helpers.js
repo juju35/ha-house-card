@@ -71,6 +71,8 @@ const hcRelative = (n, unit, lang) => {
 };
 /** "Today", "Tomorrow", "In 5 days", "2 days ago". */
 export const hcDayText = (days, lang) => (Math.abs(days) > 60 ? hcRelative(Math.round(days / 30.4), "month", lang) : hcRelative(days, "day", lang));
+/** What is over: "5 minutes ago". */
+export const hcAgo = (ms, lang) => hcRelative(-Math.max(1, Math.floor(ms / 60000)), "minute", lang);
 /** What comes: "In 12 min", then its time, then its day. */
 export const hcSoon = (at, now, hass, lang) => {
   const minutes = Math.max(0, Math.ceil((at - now) / 60000));

@@ -416,7 +416,7 @@ live("a slow change of colour, a player that advances, a machine that counts dow
     const seen = new Set();
     const end = watch();
     for (let i = 0; i < 256; i++) {
-      set({ "light.living": { attributes: { rgb_color: [255, i, 0], brightness: 255 } }, "media_player.tv": { attributes: { media_position: i } }, "sensor.washer_finish_time": { state: new Date(Date.parse("2026-06-15T14:15:00Z") + i * 200).toISOString() } });
+      set({ "light.living": { attributes: { rgb_color: [255, i, 0], brightness: 255 } }, "media_player.tv": { attributes: { media_position: i } }, "sensor.washer_finish_time": { state: new Date(Date.parse("2026-06-29T14:15:00Z") + i * 200).toISOString() } });
       seen.add($('.room[data-id="living"] img').src);
     }
     return { pictures: seen.size, ...(await end()) };
@@ -2106,10 +2106,10 @@ live("the order in a room: its cards and those of the config, then what each hol
     lights: ["light.living_strip", "light.living", "light.living_floor_lamp"], sort: "config",
     house: ["lights", "openings", "covers", "heating", "media", "robots"], before: ["media", "robots", "lights", "openings", "covers", "heating"],
   });
-  assert.deepEqual(r.house, ["environment", "safety", "cameras", "openings", "covers", "lights", "locks", "heating", "air", "media", "appliances", "robots", "plugs", "cards"]);
+  assert.deepEqual(r.house, ["environment", "history", "safety", "cameras", "openings", "covers", "lights", "locks", "heating", "air", "media", "appliances", "robots", "plugs", "cards"]);
   assert.deepEqual([r.held, r.back], ["lights", false], "the handle stays held, and the usual order writes nothing");
-  assert.deepEqual(r.shown.filter((id) => id !== "environment"), ["openings", "covers", "lights", "heating", "media", "robots"]);
-  assert.deepEqual(r.room, ["environment", "safety", "cameras", "openings", "covers", "locks", "lights", "heating", "air", "robots", "appliances", "media", "plugs", "cards"]);
+  assert.deepEqual(r.shown.filter((id) => !["environment", "history"].includes(id)), ["openings", "covers", "lights", "heating", "media", "robots"]);
+  assert.deepEqual(r.room, ["environment", "history", "safety", "cameras", "openings", "covers", "locks", "lights", "heating", "air", "robots", "appliances", "media", "plugs", "cards"]);
   assert.equal(r.undone, null);
   assert.deepEqual(r.entities, { "light.living_floor_lamp": { order: 1 }, "light.living": { order: 2 }, "light.living_strip": { order: 3 } });
 });
@@ -2697,3 +2697,114 @@ for (const full of [false, true]) {
     assert.deepEqual(r, [full, true]);
   });
 }
+
+live("a link opens a room by its ID or its name, once; closed, it stays closed until the link is pressed again", {}, async (page) => {
+  const r = await page.evaluate(async () => {
+    const open = () => $('.room[aria-expanded="true"]')?.dataset.id ?? null;
+    const go = async (search) => {
+      history.pushState(null, "", search);
+      window.dispatchEvent(new CustomEvent("location-changed"));
+      await frame();
+      return open();
+    };
+    const seen = [await go("/?room=kitchen"), await go("/?room=living%20room"), await go("/?room=nowhere")];
+    $(".back").click();
+    await frame();
+    set({ "light.kids": { state: "on" } });
+    const el = card();
+    el.remove();
+    document.querySelector("#root").append(el);
+    await frame();
+    seen.push(open(), await go("/?room=kitchen"));
+    return seen;
+  });
+  assert.deepEqual(r, ["kitchen", "living", "living", null, "kitchen"]);
+});
+
+live("the robot is sent to clean the open room, then paused, resumed or sent home from its row", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    card().hass = { ...card().hass, callService: async (...a) => void calls.push(a) };
+    $('.room[data-id="living"]').click();
+    await frame();
+    await frame();
+    const button = () => $('[data-act="clean"]');
+    const asked = window.asked.filter((x) => x === "config/entity_registry/get").length;
+    button().click();
+    await frame();
+    const sent = button().disabled;
+    set({ "vacuum.robot": { state: "cleaning" } });
+    await frame();
+    const row = [...card().shadowRoot.querySelectorAll('[data-id="clean"] .round')].map((b) => b.dataset.act);
+    $('[data-act="halt"]').click();
+    set({ "vacuum.robot": { state: "paused" } });
+    await frame();
+    $('[data-act="resume"]').click();
+    set({ "vacuum.robot": { state: "docked" } });
+    $(".back").click();
+    $('.room[data-id="bedroom"]').click();
+    await frame();
+    return { asked, sent, row, calls, unmapped: !button() };
+  });
+  assert.deepEqual(r, { asked: 1, sent: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+});
+
+live("the last 24 hours: asked for once unfolded, once a measure, and nothing written for nothing", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const asked = () => window.asked.filter((x) => /^(recorder|history)/.test(x)).length;
+    $('.room[data-id="living"]').click();
+    await frame();
+    const before = asked();
+    const head = () => $('[data-act="unfold"][data-id="history"]');
+    head().click();
+    await frame();
+    await frame();
+    const first = { asked: asked(), on: $('.kind[aria-pressed="true"]').dataset.id, path: $(".plot .trace").getAttribute("d").length > 1000 };
+    $('.kind[data-id="temperature"]').click();
+    await frame();
+    await frame();
+    const second = [asked(), $('.kind[aria-pressed="true"]').dataset.id];
+    const end = watch();
+    for (let i = 0; i < 20; i++) set({ "sensor.living_temperature": { state: String(21 + i * 1e-5) } });
+    const still = (await end()).nodes;
+    head().click();
+    await frame();
+    return { before, first, second, still, folded: !$(".plot") };
+  });
+  assert.deepEqual(r, { before: 0, first: { asked: 1, on: "co2", path: true }, second: [2, "temperature"], still: 0, folded: true });
+});
+
+live("good night: the alarm is offered, not ticked, and only what is ticked is done", { hass: makeHass({ projects: true, alarm: "disarmed", lit: ["kids", "kitchen"] }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    const h = card().hass;
+    const id = Object.keys(h.states).find((x) => x.startsWith("alarm_control_panel."));
+    set({ [id]: { attributes: { supported_features: 4, code_arm_required: false } } }, { callService: async (domain, service) => void calls.push(`${domain}.${service}`) });
+    $('[data-act="night"]').click();
+    await frame();
+    const ticks = Object.fromEntries([...card().shadowRoot.querySelectorAll(".tick")].map((x) => [x.dataset.id, x.getAttribute("aria-checked")]));
+    const kept = $(".kept").textContent;
+    $('[data-id="t-alarm"]').click();
+    $('[data-id="t-shades"]').click();
+    $('[data-act="leave"]').click();
+    return { ticks, kept, calls };
+  });
+  assert.equal(r.ticks["t-alarm"], "false");
+  assert.equal(r.ticks["t-lights"], "true");
+  assert.ok(r.kept.includes("Kids"), r.kept);
+  assert.ok(r.calls.includes("alarm_control_panel.alarm_arm_night") && r.calls.includes("homeassistant.turn_off") && !r.calls.includes("cover.close_cover"), r.calls.join());
+});
+
+live("the hour changes the sky alone: the shell and the header, not the rooms", { hass: makeHass({ quiet: true, sun: { elevation: 20, rising: false } }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const rooms = () => [...card().shadowRoot.querySelectorAll(".house .room > img")].map((x) => x.src).join();
+    const [was, shell] = [rooms(), $(".house .shell").src];
+    set({ "sun.sun": { attributes: { elevation: 2 } } });
+    await frame();
+    const dusk = $(".house .shell").src;
+    set({ "sun.sun": { attributes: { elevation: 1 } } });
+    await frame();
+    return { rooms: was === rooms(), sky: shell !== dusk, same: dusk === $(".house .shell").src, head: $("ha-card").className.includes("dusk") };
+  });
+  assert.deepEqual(r, { rooms: true, sky: true, same: true, head: true });
+});

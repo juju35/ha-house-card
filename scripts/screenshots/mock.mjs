@@ -1,5 +1,5 @@
 // The home of the captures and of the tests: neutral names, nine rooms on three floors, three people.
-export const NOW = "2026-06-15T13:30:00Z";
+export const NOW = "2026-06-29T13:30:00Z";
 const ago = (minutes) => new Date(Date.parse(NOW) - minutes * 60000).toISOString();
 const st = (entity_id, state, attributes = {}, minutes = 90) => ({ entity_id, state, last_changed: ago(minutes), last_updated: ago(minutes), attributes });
 
@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, network = false, robot = null, finished = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, network = false, robot = null, finished = false, heard = false, sun = null, cleans = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -42,7 +42,7 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
   add("living", st("media_player.tv", quiet ? "off" : "playing", { friendly_name: "TV", device_class: "tv", media_title: "Evening news", supported_features: 1 }));
   add("living", st("vacuum.robot", quiet ? "docked" : "cleaning", { friendly_name: "Robot vacuum", supported_features: 16 }));
   add("laundry", st("sensor.washer_operation_state", quiet ? "ready" : "run", { friendly_name: "Washing machine Operation state", device_class: "enum" }));
-  add("laundry", st("sensor.washer_finish_time", "2026-06-15T14:15:00Z", { friendly_name: "Washing machine Finish time", device_class: "timestamp" }));
+  add("laundry", st("sensor.washer_finish_time", "2026-06-29T14:15:00Z", { friendly_name: "Washing machine Finish time", device_class: "timestamp" }));
   add("kitchen", st("sensor.dishwasher_operation_state", "ready", { friendly_name: "Dishwasher Operation state", device_class: "enum" }));
   entities["sensor.washer_operation_state"].device_id = entities["sensor.washer_finish_time"].device_id = "washer";
   entities["sensor.dishwasher_operation_state"].device_id = "dishwasher";
@@ -88,6 +88,20 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     entities["vacuum.robot"].device_id = "robot";
     devices.robot = { id: "robot", name: "Robot vacuum" };
   }
+  // A baby who cries, someone at the door, a detector that has not answered for three hours, a camera to see them
+  if (heard) {
+    add("kids", st("binary_sensor.kids_baby_crying", "on", { friendly_name: "Kids Baby crying", device_class: "sound" }, 2));
+    add("kids", st("camera.kids", "idle", { friendly_name: "Kids camera" }));
+    add("living", st("event.doorbell", ago(0.3), { friendly_name: "Doorbell", device_class: "doorbell", event_type: "ring", event_types: ["ring"] }, 0.3));
+    Object.assign(states["binary_sensor.laundry_leak"], { state: "unavailable", last_changed: ago(185) });
+  }
+  // A robot on its base that knows the rooms of the house
+  if (cleans) {
+    entities["vacuum.robot"].device_id = "robot";
+    devices.robot = { id: "robot", name: "Robot vacuum" };
+    Object.assign(states["vacuum.robot"], { state: "docked", attributes: { friendly_name: "Robot vacuum", supported_features: 16 + 16384 } });
+    add("living", st("sensor.living_co2", "1180", { friendly_name: "Living room CO2", device_class: "carbon_dioxide", unit_of_measurement: "ppm", state_class: "measurement" }));
+  }
   if (finished) Object.assign(states["sensor.dishwasher_operation_state"], { state: "finished" });
   // What Network Panel reads (its inventory: FEEDS), and a lamp that does not answer
   if (network) {
@@ -102,13 +116,14 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
   add(null, st("person.alex", "home", { friendly_name: "Alex" }, 192));
   add(null, st("person.charlie", "home", { friendly_name: "Charlie" }, 65));
   add(null, st("person.robin", "not_home", { friendly_name: "Robin" }, 40));
-  add(null, st("sun.sun", "above_horizon", { friendly_name: "Sun" }));
+  add(null, st("sun.sun", sun?.elevation < 0 ? "below_horizon" : "above_horizon", { friendly_name: "Sun", ...sun }));
   add(null, st("sensor.alex_room", "Living room", {}));
   add(null, st("sensor.charlie_room", "Kids", {}));
   return {
     states, entities, devices: { ...devices, washer: { id: "washer", name: "Washing machine" }, dishwasher: { id: "dishwasher", name: "Dishwasher" } },
     areas: Object.fromEntries(Object.entries(AREAS).map(([id, [name, floor]]) => [id, { area_id: id, name, floor_id: floor }])),
     floors: Object.fromEntries(Object.entries(FLOORS).map(([id, level]) => [id, { floor_id: id, name: id, level }])),
+    ...(cleans ? { services: { vacuum: { clean_area: {} } } } : {}),
     ...(projects ? { config: { components: ["security_panel", "family_panel", ...(network ? ["network_panel"] : [])] } } : {}),
     language: "en", locale: { language: "en" },
   };
@@ -189,7 +204,7 @@ const addProjects = (add, entities, states, { car, bins, alarm }) => {
   own("renault", null, st("sensor.car_battery", "64", { friendly_name: "Car Battery", device_class: "battery", unit_of_measurement: "%" }), ride);
   own("renault", null, st("binary_sensor.car_charging", car === "charging" ? "on" : "off", { friendly_name: "Car Charging", device_class: "battery_charging" }), ride);
   if (bins) own("waste_collection_schedule", null, st("sensor.recycling", "Recycling in 1 days", { friendly_name: "Recycling" }, 1));
-  own("manual", null, st("alarm_control_panel.home", alarm, { friendly_name: "Alarm" }));
+  own("manual", null, st("alarm_control_panel.home", alarm, { friendly_name: "Alarm", supported_features: 7, code_arm_required: false }));
   // Taken off the lines of the card itself: Home Assistant would not say more
   delete states["sensor.solar_power"];
 };
@@ -229,7 +244,10 @@ const EVENING = {
   "binary_sensor.bedroom_window": [ago(24, "off"), ago(17.8, "on"), ago(16, "off")],
 };
 window.asked = [];
-window.__ws = async ({ type, target, statistic_ids = [], entity_ids = [] }) => (window.asked.push(type), type === "call_service" ? { response: Object.fromEntries(target.entity_id.map((id) => [id, ANSWERS.call_service.response[id] || {}])) } : type === "history/history_during_period" ? Object.fromEntries(entity_ids.filter((id) => EVENING[id]).map((id) => [id, EVENING[id]])) : ANSWERS[type]) || (type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
+ANSWERS["config/entity_registry/get"] = { options: { vacuum: { area_mapping: { living: ["1"], kitchen: ["2"], bedroom: [] } } } };
+// The CO₂ of a day by five minutes: low at night, up at breakfast and since lunch
+const day = (id) => [id, Array.from({ length: 288 }, (_, i) => { const at = now - 24 * hour + i * 300000, t = (at - start) / hour; return { start: at, mean: 560 + bell(t, -3, 2.5, 420) + bell(t, 8.5, 1, 380) + bell(t, 15, 2.6, 640) + 14 * Math.sin(i / 3) }; })];
+window.__ws = async ({ type, target, period, statistic_ids = [], entity_ids = [] }) => (window.asked.push(type), type === "call_service" ? { response: Object.fromEntries(target.entity_id.map((id) => [id, ANSWERS.call_service.response[id] || {}])) } : type === "history/history_during_period" ? Object.fromEntries(entity_ids.filter((id) => EVENING[id]).map((id) => [id, EVENING[id]])) : ANSWERS[type]) || (type === "recorder/statistics_during_period" && period === "5minute" ? Object.fromEntries(statistic_ids.map(day)) : type === "recorder/statistics_during_period" ? Object.fromEntries(statistic_ids.map((id) => [id, Array.from({ length: 15 }, (_, i) => ({ start: start + i * hour, mean: (id.includes("terrace") ? 6 + bell(i, 15, 5, 9) : 19 + bell(i, 8, 2.5, 1.4) + i * 0.1) }))])) : {});
 `;
 export const PEOPLE = [{ entity: "person.alex", look: "man", room: "sensor.alex_room" }, { entity: "person.charlie", look: "girl", room: "sensor.charlie_room" }, { entity: "person.robin", look: "woman", eta: "sensor.robin_way_home" }];
 export const ACTIONS = [{ name: "Movie night", icon: "mdi:movie-open", entity: "script.movie" }, { name: "Going to bed", icon: "mdi:bed", entity: "script.bed" }];
