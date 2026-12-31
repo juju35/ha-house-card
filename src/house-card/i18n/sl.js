@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Koledarji",
   ed_lists: "Seznami opravil",
   ed_wero: "Povezava Wero",
+  ed_city: "Kraj",
   ed_wifi: "Ime Wi-Fi",
   ed_wifi_password: "Geslo Wi-Fi",
   silent: "Senzor molči",

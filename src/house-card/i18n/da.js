@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Kalendere",
   ed_lists: "Opgavelister",
   ed_wero: "Wero-link",
+  ed_city: "By",
   ed_wifi: "Wi-Fi-navn",
   ed_wifi_password: "Wi-Fi-adgangskode",
   silent: "Sensor tavs",

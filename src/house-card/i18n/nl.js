@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Agenda's",
   ed_lists: "Takenlijsten",
   ed_wero: "Wero-link",
+  ed_city: "Plaats",
   ed_wifi: "Naam van de wifi",
   ed_wifi_password: "Wifi-wachtwoord",
   silent: "Sensor stil",

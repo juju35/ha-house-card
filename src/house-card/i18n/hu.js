@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Naptárak",
   ed_lists: "Teendőlisták",
   ed_wero: "Wero-hivatkozás",
+  ed_city: "Település",
   ed_wifi: "Wi-Fi neve",
   ed_wifi_password: "Wi-Fi jelszava",
   silent: "Az érzékelő néma",

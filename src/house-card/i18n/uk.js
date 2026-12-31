@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Календарі",
   ed_lists: "Списки справ",
   ed_wero: "Посилання Wero",
+  ed_city: "Місто",
   ed_wifi: "Назва Wi-Fi",
   ed_wifi_password: "Пароль Wi-Fi",
   silent: "Датчик мовчить",

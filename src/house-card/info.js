@@ -43,6 +43,15 @@ const HI_DIARIES = new Set(["local_calendar", "google", "caldav", "remote_calend
 const HI_SCHOOL = /vacances|scolaire|school|ferien|vacaciones|vacanze|vakantie|ferie|каникул|διακοπ|prazdnin|skolferie|lov($|[^\p{L}])/iu;
 const HI_WARNED = { jaune: "amber", orange: "amber", rouge: "red" };
 
+// Météo-France names its weather after the town; the others say « Home », or the name of the service
+const HI_TOWNS = new Set(["meteo_france"]);
+/** The town of the home: `city` of the config (`false`: none), else the name of a weather that has it. */
+const hiCity = (hass, own, weather) => {
+  if (own.city === false) return null;
+  if (typeof own.city === "string" && own.city.trim()) return hcClean(own.city, 40);
+  return HI_TOWNS.has(hass.entities?.[weather]?.platform) ? hcClean(hcName(hass.states[weather], ""), 40) || null : null;
+};
+
 const hiBoards = (hass, ids) => ids.filter((id) => ["departures", "next_departures"].some((k) => Array.isArray(hass.states[id]?.attributes[k])));
 
 /** What each family reads, or null when the view would only repeat the weather and the bins. `ids`: those that may come back. */
@@ -71,6 +80,7 @@ export const hcInfoFound = (hass, config, collected) => {
   const found = {
     weather: kept("weather", weather, null),
     alerts: kept("weather", alerts, []),
+    city: hiCity(hass, own, weather),
     school: kept("school", school, null),
     holidays: school && kept("school", of("holiday", "calendar")[0] ?? null, null),
     diaries: kept("agenda", diaries, []),
@@ -100,7 +110,7 @@ const hiAlerts = (hass, ids, t) => ids.flatMap((id) => {
   return level && what.length ? [{ id, level, name: hcClean(what.join(", ")) }] : [];
 });
 
-const hiWeather = (hass, { weather, alerts }, { m, t, lang, now, feed }) => {
+const hiWeather = (hass, { weather, alerts, city }, { m, t, lang, now, feed }) => {
   const st = hiAlive(hass, weather);
   if (!st) return null;
   const { apparent_temperature: feels } = st.attributes;
@@ -117,7 +127,7 @@ const hiWeather = (hass, { weather, alerts }, { m, t, lang, now, feed }) => {
   if (next) tiles.push({ id: "rain", icon: /snow/.test(next.condition) ? "mdi:weather-snowy" : "mdi:weather-pouring", level: "blue", name: t("rain"), state: hcSoon(next.at, now, hass, lang), entity: weather, card });
   const warned = hiAlerts(hass, alerts, t);
   tiles.push(...warned.slice(0, 2).map((a) => ({ id: a.id, icon: "mdi:alert-outline", level: a.level, name: a.name, state: t("vigilance"), entity: a.id })));
-  return { pill: warned.length ? { level: warned.some((a) => a.level === "red") ? "red" : "amber", text: t("vigilance") } : null, sub: [text, next && `${t("rain")} · ${hcSoon(next.at, now, hass, lang)}`].filter(Boolean).join(" · "), tiles, now: warned.length > 0 || !!next };
+  return { pill: warned.length ? { level: warned.some((a) => a.level === "red") ? "red" : "amber", text: t("vigilance") } : null, sub: [city, text, next && `${t("rain")} · ${hcSoon(next.at, now, hass, lang)}`].filter(Boolean).join(" · "), tiles, now: warned.length > 0 || !!next };
 };
 
 // ── The school ──
@@ -220,7 +230,10 @@ const hiTransport = (hass, { stops }, { t, lang, now }) => {
     return { id: key, icon: d.train ? "mdi:train" : "mdi:bus", badge, level: d.cancelled ? "red" : late ? "amber" : "green", name: hcClean(d.board ? `${d.line} · ${d.to}` : d.to), state, entity: d.id, card: d.board ? { type: "custom:train-board-card", entity: d.id } : { type: "custom:public-transport-card", entities: [d.id] } };
   });
   const [first] = [...lines.values()][0];
-  return { pill: { level: tiles[0].level, text: `${hcClean(first.line, 12)} · ${first.at - now < HI_HOUR ? left(first) : hcTime(first.at, hass, lang)}` }, sub: tiles.map((x) => x.name).join(", "), tiles, now: first.at - now < HI_HOUR };
+  const when = first.at - now < HI_HOUR ? left(first) : hcTime(first.at, hass, lang);
+  return { pill: { level: tiles[0].level, text: `${hcClean(first.line, 12)} · ${when}` }, sub: tiles.map((x) => x.name).join(", "), tiles, now: first.at - now < HI_HOUR,
+    // In the header, places alone would say nothing of what they are
+    head: `${hcClean(first.line, 12)} → ${hcClean(first.to, 40)} · ${first.cancelled ? t("tr_cancelled") : when}` };
 };
 
 // ── The bins ──
@@ -269,8 +282,11 @@ export const hcInfoRead = (hass, own, ctx) => {
     if (!read) return [];
     // Without its own header: the family has one. What the config says of the card goes last
     const card = (c) => c && { ...c, illustration: false, show_title: false, ...hiObject(options[id]), type: c.type, ...(ctx.language ? { language: ctx.language } : {}) };
-    return [{ id, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, unfolded: shown === "auto" ? read.now : shown, auto: shown === "auto", urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
+    return [{ id, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, head: read.head ?? read.sub, unfolded: shown === "auto" ? read.now : shown, auto: shown === "auto", urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
   });
-  const first = families.filter((f) => f.urgent && f.id !== "weather").slice(0, 2);
-  return { pill: { level: "blue", text: hiToday(ctx.now, ctx.lang) }, under: (first.length ? first : families.filter((f) => f.sub).slice(0, 1)).map((f) => f.sub).join(" · "), rows: [], says: new Map(), timed: true, families };
+  const urgent = families.filter((f) => f.urgent && f.id !== "weather").slice(0, 2);
+  const told = urgent.length ? urgent : families.filter((f) => f.sub).slice(0, 1);
+  // The town first, unless the weather says it already
+  const under = [told.some((f) => f.id === "weather") ? null : own.city, ...told.map((f) => f.head)].filter(Boolean).join(" · ");
+  return { pill: { level: "blue", text: hiToday(ctx.now, ctx.lang) }, under, rows: [], says: new Map(), timed: true, families };
 };

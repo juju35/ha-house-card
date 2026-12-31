@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Kalendāri",
   ed_lists: "Darāmo darbu saraksti",
   ed_wero: "Wero saite",
+  ed_city: "Pilsēta",
   ed_wifi: "Wi-Fi nosaukums",
   ed_wifi_password: "Wi-Fi parole",
   silent: "Sensors klusē",
