@@ -604,6 +604,7 @@ export class HouseCard extends HTMLElement {
     this._drawn = kind;
     this._frame.innerHTML = this._parts();
     this._framed = null;
+    this._slide = null;
     this._el = Object.fromEntries(["head", "scene", "bar", "views", "people", "actions", "lists", "sheet", "about", "cards", "mini", "dim"].map((k) => [k, this.shadowRoot.querySelector(`.${k}`)]));
   }
 
@@ -722,16 +723,19 @@ export class HouseCard extends HTMLElement {
   _scene(model) {
     // What comes from outside says nothing of the rooms: the house stays as it is
     const m = model.view?.id === "info" ? { ...model, view: null } : model;
+    // The house and its strip stay in the page, one of them hidden: a phone would draw every room again at each change of view
+    this._el.scene.classList.toggle("stripped", this._stripped);
     if (this._stripped) return this._strip(m);
     const { plan, yards } = this._plan(this._mode(), this._short, this._rise);
     const by = new Map(m.rooms.map((r) => [r.id, r]));
     const frame = plan || yards.length ? `${plan ? `<div class="house" style="aspect-ratio:${plan.ratio.toFixed(4)}"></div>` : ""}${yards.map(({ w, h }) => `<div class="yard" style="aspect-ratio:${w}/${h}"></div>`).join("")}` : `<div class="empty">${hcEsc(this._t("no_rooms"))}</div>`;
     if (this._framed !== frame) {
       this._framed = frame;
-      this._el.scene.innerHTML = frame;
+      for (const el of this._el.scene.querySelectorAll(":scope > :not(.strip)")) el.remove();
+      this._el.scene.insertAdjacentHTML("afterbegin", frame);
     }
     const shell = (src) => `<img class="shell" alt="" src="${src}">`;
-    const boxes = [...this._el.scene.children];
+    const boxes = [...this._el.scene.querySelectorAll(":scope > :is(.house, .yard)")];
     // The season first: the bins stand before the tree
     if (plan) hcFillParts(boxes.shift(), [shell(this._shell(plan, m)), ...plan.places.map((p) => this._room(m, by.get(p.id), p)), hcSeasonOver(plan, m.season, { bins: m.signs.bins.length > 0 && !yards.length, night: this._night }), hcHouseOver(plan, { signs: m.signs, view: m.view, solar: this._inventory.solar, yard: !!yards.length }), this._coming(m, !yards.length)]);
     yards.forEach(({ w, h, ids }, i) => {
@@ -766,13 +770,10 @@ export class HouseCard extends HTMLElement {
     const says = (id) => this._says(m, by.get(id));
     const ids = [...(plan?.places.map((p) => p.id) || []), ...yards.flatMap((y) => y.ids)].filter((id) => by.has(id));
     if (this._ranks?.length !== ids.length || this._ranks.some((id) => !ids.includes(id))) this._ranks = hcStripOrder(ids, says);
-    if (this._framed !== "strip") {
-      this._framed = "strip";
-      this._el.scene.innerHTML = '<div class="strip"></div>';
-    }
+    if (!this._slide) this._el.scene.append(Object.assign((this._slide = document.createElement("div")), { className: "strip" }));
     const all = this._t("house_whole");
-    hcFillParts(this._el.scene.firstChild, [
-      `<button class="cell whole" data-id="whole" data-act="whole" title="${hcEsc(all)}" aria-label="${hcEsc(all)}"><span class="thumb">${hcIcon("mdi:home-search-outline")}</span><b>${hcEsc(this._t("title"))}</b><span class="said"></span></button>`,
+    hcFillParts(this._slide, [
+      `<button class="cell whole" data-id="/whole" data-act="whole" title="${hcEsc(all)}" aria-label="${hcEsc(all)}"><span class="thumb">${hcIcon("mdi:home-search-outline")}</span><b>${hcEsc(this._t("title"))}</b><span class="said"></span></button>`,
       ...this._away(m, true).map((p) => `<button class="cell away" data-id="${hcEsc(p.id)}" data-act="more" data-entity="${hcEsc(p.id)}"><span class="thumb">${this._face(p)}</span><b>${hcEsc(p.name)}</b><span class="said ${p.level}">${hcEsc(p.place)}</span></button>`),
       ...this._ranks.map((id) => {
         const r = by.get(id);
@@ -1322,7 +1323,9 @@ export class HouseCard extends HTMLElement {
       case "whole":
         this._whole = !this._whole;
         hcKeepWhole(this._whole);
-        return this._lower(() => this._render());
+        this._lower(() => this._render());
+        // What was pressed is gone: its counterpart takes the focus
+        return this._el.scene.querySelector(this._stripped ? ".whole" : ".refold")?.focus({ preventScroll: true });
       case "done":
         return hcCall(h, "maintenance", "done", { item: entity });
       case "lock":
@@ -1401,12 +1404,15 @@ export class HouseCard extends HTMLElement {
   // Another view of the house: an open room closes.
   _turn(view, leaving = false) {
     this._leaveInfo();
-    if (view !== this._view) this._ranks = null;
+    const other = view !== this._view;
+    if (other) this._ranks = null;
     this._lower(() => {
       this._view = view;
       this._leaving = leaving;
       this._show(null);
     });
+    // What the new view has to say comes first
+    if (other && this._stripped) this._slide?.scrollTo({ left: 0 });
   }
 
   // The house gives way to its strip: the bar of the views stays under the finger as long as there is a page above it, never its
@@ -1451,16 +1457,15 @@ export class HouseCard extends HTMLElement {
   // On a phone the room takes the place of the house, and would open on its middle.
   _go(id) {
     const left = this._open;
-    const strip = () => this._el?.scene.querySelector(".strip");
-    if (id && !left) this._slid = strip()?.scrollLeft;
+    if (id && !left) this._slid = (this._stripped && this._slide?.scrollLeft) || 0;
     this._show(id);
     // Hidden behind the room, the strip went back to its start
-    if (!id && this._slid && strip()) strip().scrollLeft = this._slid;
+    if (!id && this._slid && this._stripped && this._slide) this._slide.scrollLeft = this._slid;
     this._toTop();
     // On a phone, back on the house: from the top of the page, when the card is on its first screen. Not from a window over the page
     if (!id && this._handheld && scrollY && this.getBoundingClientRect().top + scrollY < innerHeight / 2 && !hcBoxed(this)) scrollTo({ top: 0 });
     // The focus goes in the room, then back to it
-    const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(HC_ROOM)].find((el) => el.dataset.id === left);
+    const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(HC_ROOM)].find((el) => el.dataset.id === left && el.offsetParent);
     to?.focus({ preventScroll: true });
   }
 

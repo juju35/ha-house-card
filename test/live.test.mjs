@@ -890,13 +890,14 @@ live("without any project the card has no bar and no bell", {}, async (page) => 
   assert.deepEqual(await page.evaluate(() => [$(".views").hidden, !!$(".bell"), !!$(".goto")]), [true, false, false]);
 });
 const PRESS = `window.act = async (id) => { $('[data-act="' + id + '"]').click(); await frame(); };
+window.seen = (s) => !!$(s)?.offsetHeight;
 window.cells = () => [...card().shadowRoot.querySelectorAll(".cell")].map((c) => c.dataset.id);
 window.tall = () => Math.round($(".scene").getBoundingClientRect().height);`;
 live("on a phone, a view has the rooms in a strip, the house comes back with a button and the browser remembers it", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
   const r = await page.evaluate(async () => {
-    const out = { house: [tall(), !!$(".strip"), !!$(".refold")] };
+    const out = { house: [tall(), seen(".strip"), seen(".refold")] };
     await view("security");
-    out.strip = [tall(), !!$(".house"), cells().slice(0, 2), cells().length === card()._model.rooms.length + 1];
+    out.strip = [tall(), seen(".house"), cells().slice(0, 2), cells().length === card()._model.rooms.length + 1];
     // A room that raises an alert is marked where it stands
     const before = cells();
     set({ "binary_sensor.kids_window": { state: "on" } });
@@ -904,21 +905,28 @@ live("on a phone, a view has the rooms in a strip, the house comes back with a b
     out.still = JSON.stringify(cells()) === JSON.stringify(before);
     const strip = $(".strip");
     strip.scrollLeft = 200;
+    const house = $(".house");
     await act("whole");
-    out.whole = [tall(), !!$(".strip"), !!$(".refold"), localStorage.getItem("ha-house-card.whole")];
+    out.whole = [tall(), seen(".strip"), seen(".refold"), localStorage.getItem("ha-house-card.whole")];
+    out.focus = card().shadowRoot.activeElement?.className;
     await view("info");
-    out.kept = !!$(".house");
+    out.kept = seen(".house");
     await act("whole");
-    out.back = [!!$(".strip"), !!$(".refold")];
+    out.back = [seen(".strip"), seen(".refold")];
+    out.refocus = card().shadowRoot.activeElement?.className;
+    $(".strip").scrollLeft = 200;
+    await view("comfort");
+    out.first = [$(".strip").scrollLeft, $(".house") === house];
     await view("home");
-    out.home = [tall(), !!$(".strip"), !!$(".refold")];
+    out.home = [tall(), seen(".strip"), seen(".refold")];
     return out;
   });
   const [tall] = r.house;
   assert.deepEqual(r.house.slice(1), [false, false]);
   assert.ok(tall < 460, `the house leaves room under it: ${tall}`);
   assert.ok(r.strip[0] < 130, `the strip is low: ${r.strip[0]}`);
-  assert.deepEqual([r.strip[1], r.strip[2][0], r.strip[3], r.still], [false, "whole", true, true]);
+  assert.deepEqual([r.strip[1], r.strip[2][0], r.strip[3], r.still], [false, "/whole", true, true]);
+  assert.deepEqual([r.focus, r.refocus, r.first], ["refold", "cell whole", [0, true]], "the focus follows, and another view starts at its first room");
   assert.deepEqual(r.whole, [tall, false, true, "1"]);
   assert.deepEqual([r.kept, r.back, r.home], [true, [true, false], [tall, false, false]]);
 });
@@ -973,7 +981,7 @@ for (const [name, width] of [["a narrow card on a wide screen", 390], ["a small 
       const mode = card()._mode();
       const before = tall();
       await view("security");
-      return [mode, tall() === before, !!$(".strip"), !!$(".refold")];
+      return [mode, tall() === before, seen(".strip"), seen(".refold")];
     });
     assert.deepEqual(r, [width === 390 ? "narrow" : "wide", true, false, false]);
   });

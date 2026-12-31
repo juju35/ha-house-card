@@ -78,6 +78,7 @@ export const HC_STYLES = `
 
   /* A phone: the rooms side by side over the list of a view, and what puts the house back there */
   .strip { display: flex; gap: 8px; padding: 2px 12px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--sky); color: var(--onsky); }
+  .stripped > :not(.strip), .scene:not(.stripped) > .strip { display: none; }
   .strip::-webkit-scrollbar { display: none; }
   .cell { flex: none; width: 100px; padding: 0; border: 0; background: none; text-align: center; --k: currentColor; }
   .thumb { position: relative; display: grid; place-items: center; height: 75px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.3); background: var(--glass); color: var(--onglass); --mdc-icon-size: 26px; }
