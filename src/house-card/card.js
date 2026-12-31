@@ -567,6 +567,8 @@ export class HouseCard extends HTMLElement {
     if (!room) return;
     this._model.clean = this._cleaning?.read(h, this._inventory, this._config, room, now);
     this._model.timed ||= this._model.clean?.how === "sent";
+    // At work as the room opens, it comes first; sent from there, it stays under the finger until the room is opened again
+    this._ahead ??= !!this._model.clean && this._model.clean.how !== "ready";
     this._trends ||= new HcTrends(() => this.isConnected && this._render());
     const unfolded = this._folds.get("history") ?? hcUnfold(this._config, room.id, "history") === true;
     this._model.trend = this._config.show_history === false ? null : hcTrend(h, this._inventory, this._config, room, { trends: this._trends, wanted: this._trend, unfolded, now, lang: this._lang, t });
@@ -593,6 +595,7 @@ export class HouseCard extends HTMLElement {
     if (!found || found === this._open) return;
     this._visited = found;
     this._folds = new Map();
+    this._ahead = null;
     this._open = found;
     this._wayBack.follow(this._handheld);
   }
@@ -919,16 +922,19 @@ export class HouseCard extends HTMLElement {
   _robots(m) {
     const { clean, detail } = m;
     const { lines = [], cards = [] } = detail?.blocks.find((x) => x.id === "robots") || {};
-    return this._lines({ lines: lines.filter((c) => c.id !== clean?.id) }) + this._clean(clean, !!clean && JSON.stringify(cards).includes(`"${clean.id}"`));
+    // A card names it by its entity or by its device
+    const names = clean ? [clean.id, this._hass.entities?.[clean.id]?.device_id].filter(Boolean) : [];
+    const told = JSON.stringify(cards);
+    return this._lines({ lines: lines.filter((c) => c.id !== clean?.id) }) + this._clean(clean, names.some((x) => told.includes(JSON.stringify(x))));
   }
 
   // The robot that cleans the open room, among its robots: its row, with its buttons, or the one that sends it. Shown by a card of its
-  // own just above, only the button.
+  // own just above, which says what it does, only the button.
   _clean(c, shown) {
     if (!c) return "";
     const asks = ["ready", "sent"].includes(c.how);
     const send = (kind) => `<button class="${kind} ghost cyan" data-act="clean" data-entity="${hcEsc(c.id)}"${c.how === "sent" ? " disabled" : ""}>${kind === "action" ? hcIcon("mdi:robot-vacuum") : ""}<span>${hcEsc(this._t(c.how === "sent" ? "clean_sent" : "clean_room"))}</span></button>`;
-    if (asks && shown) return `<div class="does">${send("action")}</div>`;
+    if (shown) return asks ? `<div class="does">${send("action")}</div>` : "";
     const round = (act, icon) => `<button class="round ghost" data-act="${act}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(act === "halt" ? "pause" : act))}">${hcIcon(icon)}</button>`;
     const words = asks ? hcEsc(c.state) : [`<b>${hcEsc(c.state)}</b>`, ...c.done.map(hcEsc)].join(" · ");
     const acts = asks ? send("send") : `${c.how === "work" ? round("halt", "mdi:pause") : c.how === "still" ? round("resume", "mdi:play") : ""}${c.how === "back" ? "" : round("dock", "mdi:home-import-outline")}`;
@@ -974,7 +980,8 @@ export class HouseCard extends HTMLElement {
     if (this._model.trend) blocks.push({ id: "history", cards: [] });
     if (this._model.clean && !blocks.some((x) => x.id === "robots")) blocks.push({ id: "robots", cards: [] });
     blocks.push({ id: "cards", cards: hcList(own.cards) });
-    blocks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    const rank = (id) => (id === "robots" && this._ahead ? -1 : order.indexOf(id));
+    blocks.sort((a, b) => rank(a.id) - rank(b.id));
     return { key: JSON.stringify([room.id, known, blocks]), known, blocks };
   }
 
@@ -1036,7 +1043,9 @@ export class HouseCard extends HTMLElement {
       const own = parts.get(id) || part("lines");
       this._lineSlots.set(id, own);
       cards.forEach(add);
-      nodes.push(own);
+      // Before the Room card too
+      if (known && id === "robots" && this._ahead) nodes.unshift(own);
+      else nodes.push(own);
     }
     if (room) nodes.push((this._hint = (same && this._hint) || part("lines")));
     const { cards } = this._el;
@@ -1296,6 +1305,7 @@ export class HouseCard extends HTMLElement {
     if (id) this._leaving = false;
     if (id !== this._open) {
       this._folds = new Map();
+      this._ahead = null;
       this._trend = null;
     }
     this._open = id;

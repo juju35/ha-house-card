@@ -2909,6 +2909,47 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
   assert.deepEqual(r, { asked: 1, sent: true, once: 1, same: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
 });
 
+live("a robot at work comes first in its room as it opens, and never moves while it is open", { hass: makeHass({ cleans: true, quiet: true, rich: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const press = async (s) => { $(s).click(); await frame(); await frame(); };
+    const rank = () => [...card().shadowRoot.querySelectorAll(".cards > *")].filter((x) => x.offsetHeight).findIndex((x) => x.querySelector('[data-id="clean"]'));
+    await press('.room[data-id="living"]');
+    const out = [rank() > 0];
+    const was = rank();
+    await press('[data-act="clean"]');
+    out.push(rank() === was);
+    set({ "vacuum.robot": { state: "cleaning" } });
+    await frame();
+    out.push(rank() === was);
+    await press(".back");
+    await press('.room[data-id="living"]');
+    out.push(rank());
+    set({ "vacuum.robot": { state: "docked" } });
+    await frame();
+    out.push(rank());
+    await press(".back");
+    await press('.room[data-id="living"]');
+    return [...out, rank() === was];
+  });
+  assert.deepEqual(r, [true, true, true, 0, 0, true]);
+});
+
+live("a robot shown by its own card has the button alone under it, and nothing twice at work", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS + minis("vacuum") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const robot = (state) => ({ ...h, states: { ...h.states, "vacuum.robot": { ...h.states["vacuum.robot"], state } }, entities: { ...h.entities, "vacuum.robot": { ...h.entities["vacuum.robot"], platform: "roborock" } } });
+    card().hass = robot("docked");
+    $('.room[data-id="living"]').click();
+    for (let i = 0; i < 4; i++) await frame();
+    const out = [!!$('.does [data-act="clean"]'), !!$('[data-id="clean"]')];
+    $('[data-act="clean"]').click();
+    card().hass = robot("cleaning");
+    for (let i = 0; i < 4; i++) await frame();
+    return [...out, !!$('[data-act="clean"]'), !!$('[data-id="clean"]')];
+  });
+  assert.deepEqual(r, [true, false, false, false]);
+});
+
 live("a robot that Home Assistant refuses to send can be asked again at once", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
   const r = await page.evaluate(async () => {
     card().hass = { ...card().hass, callService: () => Promise.reject(new Error("no")) };
