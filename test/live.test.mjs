@@ -987,11 +987,13 @@ live("on its side, the bars of the browser that come and go do not change the wi
   const all = [await read()];
   for (const height of [340, 390]) {
     await page.setViewportSize({ width: 844, height });
+    await page.waitForFunction((h) => innerHeight === h, height, { timeout: 5000 });
     all.push(await read());
   }
   assert.ok(all[0] > 280 && all.every((w) => w === all[0]), `${all}`);
   await page.setViewportSize({ width: 700, height: 340 });
-  assert.notEqual(await read(), all[0], "another screen is measured again");
+  // Another screen is measured again
+  await page.waitForFunction((was) => Math.round($(".scene").getBoundingClientRect().width) !== was, all[0], { timeout: 5000 });
 });
 
 live("the keyboard of a tablet does not make it a phone on its side", { ...PROJECTS, width: 1240, height: 390, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 1280, height: 800 } });` }, async (page) => {
@@ -1013,9 +1015,13 @@ live("on a phone scrolled down, a view keeps its bar under the finger", { ...PRO
 
 for (const [name, width] of [["a narrow card on a wide screen", 390], ["a small tablet", 700], ["a computer", 1240]])
   live(`${name} keeps its whole house in every view`, { ...PROJECTS, width, setup: FEEDS + VIEWS + PRESS }, async (page) => {
-    if (width === 390) await page.setViewportSize({ width: 1280, height: 900 });
+    if (width === 390) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      // WebKit without a window tells the new size late
+      await page.waitForFunction(() => innerWidth === 1280 && card()._mode() === "narrow", null, { timeout: 5000 });
+    }
     const r = await page.evaluate(async () => {
-      await new Promise((done) => setTimeout(done, 100));
+      await frame();
       const mode = card()._mode();
       const before = tall();
       await view("security");
