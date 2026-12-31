@@ -13,11 +13,8 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/images/icon.svg" alt="House card" width="120"></p>
 
-<p align="center">💛 <b>This project is free and open source.</b> If it is useful in your home, you can support my work with a coffee: it helps me maintain it, fix bugs and add new features. Thank you!</p>
-
-<p align="center"><a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a></p>
-
-<p align="center">⭐ Another way to help, for free: <a href="https://github.com/juju35/ha-house-card">star the project on GitHub</a>, so that others find it.</p>
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-house-card">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-house-card/main/images/wip.svg" alt="Work in progress: House Card works, it still changes a lot and needs to be tried in real homes" width="720"></p>
 
