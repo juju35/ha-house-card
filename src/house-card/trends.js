@@ -103,6 +103,8 @@ export const hcTrendCard = ({ kinds, picked, level, unfolded, text, wait, chart 
   const choice = kinds.length > 1 ? `<div class="kinds" role="group" aria-label="${hcEsc(t("fam_history"))}">${kinds.map((k) => `<button class="kind ghost" data-id="${k.kind}" data-act="trend" aria-pressed="${k.kind === picked}">${hcEsc(k.name)}</button>`).join("")}</div>` : "";
   const curve = chart
     ? `<div class="plot"><svg viewBox="0 0 100 ${HC_HEIGHT}" preserveAspectRatio="none" aria-hidden="true">${chart.bands.map(([a, b, l]) => `<rect class="band ${l}" y="${a}" width="100" height="${(b - a).toFixed(1)}"/>`).join("")}<path class="trace" d="${chart.d}"/></svg>${chart.limits.map(([top, v]) => `<i style="top:${top}%">${hcEsc(v)}</i>`).join("")}<span style="left:${chart.end[0]}%;top:${chart.end[1]}%"></span></div><div class="hours">${chart.hours.map((h) => `<i>${hcEsc(h)}</i>`).join("")}</div>`
-    : '<div class="plot"></div><div class="hours"><i>&nbsp;</i></div>';
+    : wait
+      ? '<div class="plot"></div><div class="hours"><i>&nbsp;</i></div>'
+      : "";
   return `<div class="rows"><div class="trend ${level}">${head}${choice}${curve}</div></div>`;
 };

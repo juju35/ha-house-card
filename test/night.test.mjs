@@ -5,7 +5,7 @@ import { hcHeardRole, hcSoundKind } from "../src/house-card/heard.js";
 import { hcLeaving } from "../src/house-card/leaving.js";
 import { hcBands, hcInventory, hcRead, hcTrendKinds } from "../src/house-card/model.js";
 import { hcHour, hcMoon, hcTrees } from "../src/house-card/moment.js";
-import { hcTrend } from "../src/house-card/trends.js";
+import { hcTrend, hcTrendCard } from "../src/house-card/trends.js";
 import { makeHass, NOW } from "../scripts/screenshots/mock.mjs";
 
 const t = (key, vars = {}) => [key, ...Object.values(vars)].join(" ");
@@ -126,6 +126,12 @@ test("dawn and dusk by the sun, the moon by the date, the trees by the season", 
   const on = (day, latitude = 48, wanted = "auto") => hcTrees(wanted, Date.parse(`${day}T12:00:00`), latitude);
   assert.deepEqual(["2026-01-10", "2026-04-10", "2026-07-10", "2026-10-10"].map((d) => on(d)), ["winter", "spring", "summer", "autumn"]);
   assert.deepEqual([on("2026-01-10", -34), on("2026-01-10", 10), on("2026-07-10", 48, "christmas"), on("2026-07-10", 48, "none")], ["summer", "summer", "winter", "summer"]);
+});
+
+test("the last 24 hours: their place is kept while they come, and given back without any", () => {
+  const card = (more) => hcTrendCard({ kinds: [{ kind: "co2", name: "CO₂" }], picked: "co2", level: "green", unfolded: true, text: "", chart: null, ...more }, { t: (key) => key });
+  assert.match(card({ wait: true }), /class="plot"/);
+  assert.doesNotMatch(card({ wait: false }), /class="plot"/);
 });
 
 test("the last 24 hours: the worst measure first, its curve in its box, its limits; nothing outside", () => {
