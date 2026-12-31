@@ -52,9 +52,13 @@ export class HcCleaning {
       const at = hcMapped(inventory.rooms, hass.states[inventory.where?.get(id)]?.state, config, hass.areas)?.id;
       // Sent here, it is on its way
       if (how && how !== "base" && [at, sent?.room].includes(room.id)) return { id, how, name: hcName(hass.states[id], id), state: hcStateText(hass, hass.states[id]), done: (inventory.cleaned?.get(id) || []).map((x) => hass.states[x]).filter((st) => Number.parseFloat(st?.state) > 0).map((st) => hcStateText(hass, st)) };
-      if (how === "base" && this._areas.get(id)?.has(room.id)) ready ??= { id, how: sent && now - sent.at <= HC_START ? "sent" : "ready" };
+      if (how === "base" && this._areas.get(id)?.has(room.id)) ready ??= { id, how: sent?.room === room.id && now - sent.at <= HC_START ? "sent" : "ready", name: hcName(hass.states[id], id), state: hcStateText(hass, hass.states[id]) };
     }
     return ready;
+  }
+
+  forget(id) {
+    this._sent.delete(id);
   }
 
   send(id, room, now) {

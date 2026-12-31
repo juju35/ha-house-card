@@ -653,7 +653,8 @@ export class HouseCard extends HTMLElement {
     hcFill(el.about, room ? this._about(m, room) : "");
     hcHide(el.sheet, !room);
     this._mount(room, cards);
-    for (const x of (room && m.detail?.blocks) || []) hcFill(this._lineSlots.get(x.id), this._lines(x));
+    for (const x of (room && m.detail?.blocks) || []) if (x.id !== "robots") hcFill(this._lineSlots.get(x.id), this._lines(x));
+    if (room && this._lineSlots.has("robots")) hcFill(this._lineSlots.get("robots"), this._robots(m));
     if (room && m.trend) hcFill(this._lineSlots.get("history"), hcTrendCard(m.trend, { t: (key, vars) => this._t(key, vars) }));
     if (this._hint) hcFill(this._hint, room && m.detail && !m.detail.rich && m.detail.missing.length ? `<div class="hint">${hcEsc(this._t("need_cards", { names: m.detail.missing.join(", ") }))}</div>` : "");
     this._laid = this._mode();
@@ -911,16 +912,27 @@ export class HouseCard extends HTMLElement {
     const others = wrong.filter((s) => s.kind !== "done").length - 1;
     const pills = r.alert ? `<span class="pill ${r.alert.level}">${hcEsc(r.alert.text)}</span>${others > 0 ? `<span class="pill others">+${others}</span>` : ""}` : "";
     const ground = outside ? `<img alt="" src="${hcYardPicture({ count: 1, w: 400, h: 150, night: this._night, sun: true, weather: this._sky, at: m.moment.at, season: m.moment.season })}">` : "";
-    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${pills}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows tiles">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${this._clean(m.clean)}${m.detail && !m.detail.blocks.length && !m.trend && !hcList(this._config.rooms?.[r.id]?.cards).length ? `<div class="empty">${hcEsc(this._t("no_entities"))}</div>` : ""}`;
+    return `<div class="roomtop"><div class="art">${ground}<img alt="" src="${this._picture(r, 400, 150, outside)}"></div><button class="back" data-act="back" aria-label="${hcEsc(this._t("back"))}"><span>${hcIcon("mdi:arrow-left")}</span></button><div class="roomtext"><div class="roomhead"><h2>${hcEsc(r.name)}</h2>${pills}</div><div class="facts">${facts}</div></div></div>${own.length ? `<div class="rows tiles">${own.map((s) => this._row(s, "", "more")).join("")}</div>` : ""}${m.detail && !m.detail.blocks.length && !m.trend && !m.clean && !hcList(this._config.rooms?.[r.id]?.cards).length ? `<div class="empty">${hcEsc(this._t("no_entities"))}</div>` : ""}`;
   }
 
-  // The robot that is there, with its buttons, else the button that sends one
-  _clean(c) {
+  // The robots of the open room, the one that cleans it last, told once
+  _robots(m) {
+    const { clean, detail } = m;
+    const { lines = [], cards = [] } = detail?.blocks.find((x) => x.id === "robots") || {};
+    return this._lines({ lines: lines.filter((c) => c.id !== clean?.id) }) + this._clean(clean, !!clean && JSON.stringify(cards).includes(`"${clean.id}"`));
+  }
+
+  // The robot that cleans the open room, among its robots: its row, with its buttons, or the one that sends it. Shown by a card of its
+  // own just above, only the button.
+  _clean(c, shown) {
     if (!c) return "";
-    if (["ready", "sent"].includes(c.how)) return `<div class="does"><button class="action ghost cyan" data-act="clean" data-entity="${hcEsc(c.id)}"${c.how === "sent" ? " disabled" : ""}>${hcIcon("mdi:robot-vacuum")}<span>${hcEsc(this._t("clean_room"))}</span></button></div>`;
+    const asks = ["ready", "sent"].includes(c.how);
+    const send = (kind) => `<button class="${kind} ghost cyan" data-act="clean" data-entity="${hcEsc(c.id)}"${c.how === "sent" ? " disabled" : ""}>${kind === "action" ? hcIcon("mdi:robot-vacuum") : ""}<span>${hcEsc(this._t(c.how === "sent" ? "clean_sent" : "clean_room"))}</span></button>`;
+    if (asks && shown) return `<div class="does">${send("action")}</div>`;
     const round = (act, icon) => `<button class="round ghost" data-act="${act}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(act === "halt" ? "pause" : act))}">${hcIcon(icon)}</button>`;
-    const words = [`<b>${hcEsc(c.how === "work" ? this._t("cleans_here") : c.state)}</b>`, ...c.done.map(hcEsc)].join(" · ");
-    return `<div class="rows"><div class="row cyan" data-id="clean"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon("mdi:robot-vacuum")}</span><span class="words"><span class="name">${hcEsc(c.name)}</span><span class="state">${words}</span></span></button>${c.how === "work" ? round("halt", "mdi:pause") : c.how === "still" ? round("resume", "mdi:play") : ""}${c.how === "back" ? "" : round("dock", "mdi:home-import-outline")}</div></div>`;
+    const words = asks ? hcEsc(c.state) : [`<b>${hcEsc(c.how === "work" ? this._t("cleans_here") : c.state)}</b>`, ...c.done.map(hcEsc)].join(" · ");
+    const acts = asks ? send("send") : `${c.how === "work" ? round("halt", "mdi:pause") : c.how === "still" ? round("resume", "mdi:play") : ""}${c.how === "back" ? "" : round("dock", "mdi:home-import-outline")}`;
+    return `<div class="rows"><div class="row cyan" data-id="clean"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon("mdi:robot-vacuum")}</span><span class="words"><span class="name">${hcEsc(c.name)}</span><span class="state">${words}</span></span></button>${acts}</div></div>`;
   }
 
   // The simple lines: what no installed card shows.
@@ -960,6 +972,7 @@ export class HouseCard extends HTMLElement {
     // Those of the config, at their place among the others
     const order = hcCardOrder(this._config, room.id);
     if (this._model.trend) blocks.push({ id: "history", cards: [] });
+    if (this._model.clean && !blocks.some((x) => x.id === "robots")) blocks.push({ id: "robots", cards: [] });
     blocks.push({ id: "cards", cards: hcList(own.cards) });
     blocks.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     return { key: JSON.stringify([room.id, known, blocks]), known, blocks };
@@ -1400,7 +1413,11 @@ export class HouseCard extends HTMLElement {
       case "clean":
         this._cleaning.send(entity, this._open, Date.now());
         this._render();
-        return hcCall(h, "vacuum", "clean_area", { entity_id: entity, cleaning_area_id: [this._open] });
+        // Refused, which Home Assistant says, it can be asked again at once
+        return Promise.resolve(h.callService("vacuum", "clean_area", { entity_id: entity, cleaning_area_id: [this._open] })).catch(() => {
+          this._cleaning.forget(entity);
+          this._render();
+        });
       case "halt":
         return hcCall(h, "vacuum", "pause", { entity_id: entity });
       case "resume":

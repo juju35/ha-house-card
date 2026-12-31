@@ -430,6 +430,7 @@ export default {
   night_kept: "Μένουν ως έχουν: {names}",
   leave_alarm: "Όπλιση συναγερμού για τη νύχτα",
   clean_room: "Καθάρισε αυτό το δωμάτιο",
+  clean_sent: "Το αίτημα στάλθηκε",
   cleans_here: "Καθαρίζει αυτό το δωμάτιο",
   resume: "Συνέχεια",
   fam_history: "Τελευταίες 24 ώρες",

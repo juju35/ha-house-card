@@ -2888,7 +2888,9 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     const asked = window.asked.filter((x) => x === "config/entity_registry/get").length;
     button().click();
     await frame();
-    const sent = button().disabled;
+    const sent = button().disabled && button().textContent === "Request sent" && !!button().closest(".cards");
+    // Told once, in its row among the devices
+    const once = [...card().shadowRoot.querySelectorAll(".sheet .name")].filter((x) => x.textContent === "Robot vacuum").length;
     set({ "vacuum.robot": { state: "cleaning" } });
     await frame();
     const row = [...card().shadowRoot.querySelectorAll('[data-id="clean"] .round')].map((b) => b.dataset.act);
@@ -2900,9 +2902,22 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     $(".back").click();
     $('.room[data-id="bedroom"]').click();
     await frame();
-    return { asked, sent, row, calls, unmapped: !button() };
+    return { asked, sent, once, row, calls, unmapped: !button() };
   });
-  assert.deepEqual(r, { asked: 1, sent: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+  assert.deepEqual(r, { asked: 1, sent: true, once: 1, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+});
+
+live("a robot that Home Assistant refuses to send can be asked again at once", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    card().hass = { ...card().hass, callService: () => Promise.reject(new Error("no")) };
+    $('.room[data-id="living"]').click();
+    await frame();
+    $('[data-act="clean"]').click();
+    const sent = $('[data-act="clean"]').disabled;
+    await frame();
+    return [sent, $('[data-act="clean"]').disabled];
+  });
+  assert.deepEqual(r, [true, false]);
 });
 
 live("the last 24 hours: asked for once unfolded, once a measure, and nothing written for nothing", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {

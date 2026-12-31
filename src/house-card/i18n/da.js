@@ -430,6 +430,7 @@ export default {
   night_kept: "Forbliver, som de er: {names}",
   leave_alarm: "Slå alarmen til for natten",
   clean_room: "Gør dette rum rent",
+  clean_sent: "Opgave sendt",
   cleans_here: "Gør dette rum rent nu",
   resume: "Genoptag",
   fam_history: "Seneste 24 timer",

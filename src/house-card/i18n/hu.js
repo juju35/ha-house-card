@@ -430,6 +430,7 @@ export default {
   night_kept: "Változatlanul marad: {names}",
   leave_alarm: "Riasztó élesítése éjszakára",
   clean_room: "A szoba takarítása",
+  clean_sent: "Kérés elküldve",
   cleans_here: "Ezt a szobát takarítja",
   resume: "Folytatás",
   fam_history: "Az elmúlt 24 óra",

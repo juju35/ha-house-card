@@ -430,6 +430,7 @@ export default {
   night_kept: "Ostane, kot je: {names}",
   leave_alarm: "Vklopi alarm za noč",
   clean_room: "Očisti ta prostor",
+  clean_sent: "Zahteva poslana",
   cleans_here: "Čisti ta prostor",
   resume: "Nadaljuj",
   fam_history: "Zadnjih 24 ur",

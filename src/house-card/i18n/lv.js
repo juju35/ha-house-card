@@ -430,6 +430,7 @@ export default {
   night_kept: "Paliek, kā ir: {names}",
   leave_alarm: "Ieslēgt signalizāciju naktij",
   clean_room: "Iztīrīt šo istabu",
+  clean_sent: "Pieprasījums nosūtīts",
   cleans_here: "Tīra šo istabu",
   resume: "Turpināt",
   fam_history: "Pēdējās 24 stundas",

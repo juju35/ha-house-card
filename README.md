@@ -373,7 +373,7 @@ The button makes the list of what is still on, open or unlocked, as *I'm leaving
 
 ### Clean this room
 
-In an open room, a button sends the robot vacuum there (the action `vacuum.clean_area`). It shows when the robot knows that action and its map is matched with your areas: in Home Assistant, open the robot, then its settings, and give an area to each room of its map.
+In an open room, the row of the robot vacuum, among the devices, has a button that sends it there (the action `vacuum.clean_area`). The row then says what it does and what it has cleaned, with a pause and the way back to its base. It shows when the robot knows that action and its map is matched with your areas: in Home Assistant, open the robot, then its settings, and give an area to each room of its map.
 
 ### A link to a room
 

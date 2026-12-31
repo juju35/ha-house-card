@@ -431,6 +431,7 @@ export default {
   night_kept: "Left as they are: {names}",
   leave_alarm: "Arm the alarm for the night",
   clean_room: "Clean this room",
+  clean_sent: "Request sent",
   cleans_here: "Cleaning this room",
   resume: "Resume",
   fam_history: "Last 24 hours",

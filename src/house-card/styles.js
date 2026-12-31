@@ -269,6 +269,8 @@ export const HC_STYLES = `
   .tiles .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; overflow-wrap: anywhere; }
   .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .does { display: flex; padding: 2px 12px 8px; }
+  .send { flex: none; max-width: 55%; min-height: 40px; padding: 4px 14px; border-radius: 20px; color: var(--k); border-color: color-mix(in srgb, var(--k) 45%, transparent); font-size: 13.5px; line-height: 17px; font-weight: 600; }
+  .send[disabled], .does .action[disabled] { cursor: default; opacity: .7; }
   /* The last 24 hours: the curve over the colours of its limits */
   .trend { padding-bottom: 10px; border-radius: 10px; background: var(--tile); }
   .kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 10px; }

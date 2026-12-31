@@ -430,6 +430,7 @@ export default {
   night_kept: "Pozostają bez zmian: {names}",
   leave_alarm: "Uzbrój alarm na noc",
   clean_room: "Posprzątaj ten pokój",
+  clean_sent: "Wysłano polecenie",
   cleans_here: "Sprząta ten pokój",
   resume: "Wznów",
   fam_history: "Ostatnie 24 godziny",

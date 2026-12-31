@@ -430,6 +430,7 @@ export default {
   night_kept: "Blijven zoals ze zijn: {names}",
   leave_alarm: "Alarm inschakelen voor de nacht",
   clean_room: "Deze kamer schoonmaken",
+  clean_sent: "Opdracht verstuurd",
   cleans_here: "Maakt deze kamer schoon",
   resume: "Hervatten",
   fam_history: "Laatste 24 uur",

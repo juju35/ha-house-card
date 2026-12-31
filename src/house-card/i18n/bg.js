@@ -430,6 +430,7 @@ export default {
   night_kept: "Остават както са: {names}",
   leave_alarm: "Включи алармата за нощта",
   clean_room: "Почисти тази стая",
+  clean_sent: "Заявката е изпратена",
   cleans_here: "Чисти тази стая",
   resume: "Продължи",
   fam_history: "Последните 24 часа",
