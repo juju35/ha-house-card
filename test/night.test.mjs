@@ -197,4 +197,6 @@ test("several robots: those that know the room, of its floor, each to be chosen;
   robot("twin", "living", ["living"], { title: "Other", on: { connections: [["mac", "AA:BB"]] } });
   h.devices.down.connections = [["mac", "aa:bb"]];
   assert.deepEqual((await offered("living")).of, ["down ready"]);
+  h.states["vacuum.down"].state = "unavailable";
+  assert.deepEqual((await offered("living")).of, ["twin ready"], "one that does not answer hides no other");
 });

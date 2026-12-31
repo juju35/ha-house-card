@@ -69,7 +69,8 @@ export class HcCleaning {
       // Sent here, it is on its way
       if (how && how !== "base" && [at, to].includes(room.id)) return [told(id, how)];
       if (how === "base" && to === room.id) return [told(id, "sent")];
-      if (this._areas.get(id)?.has(room.id) && !known.some((x) => hcSameRobot(hass, x.id, id))) known.push({ id, how });
+      // One that does not answer hides no other
+      if (how && this._areas.get(id)?.has(room.id) && !known.some((x) => hcSameRobot(hass, x.id, id))) known.push({ id, how });
     }
     // A robot does not climb stairs: those of the floor, busy or not, or else those of another. The one that lives there first
     const home = new Map(known.map(({ id }) => [id, inventory.rooms.find((r) => r.robots.includes(id))]));

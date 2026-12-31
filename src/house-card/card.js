@@ -48,9 +48,9 @@ const HC_SLIM = 530;
 // The screen of a phone: a narrow card in a column of a wider one is not on a phone, and stays as it is
 const HC_PHONE = 600;
 // A phone lying on its side: a touch screen whose short side is under this. The house stands beside what is read, as high as the
-// screen lets it be, within these: its width in pixels at least, its share of the card at most.
+// screen lets it be, within these: its width in pixels at least, its share of the card at most, and by how much the bars of a browser change the height.
 const HC_SHORT_SIDE = 500;
-const HC_BESIDE = { least: 260, most: 0.42 };
+const HC_BESIDE = { least: 260, most: 0.42, bars: 0.25 };
 // A room of the house, or of the strip
 const HC_ROOM = ".room, .cell[data-act='room']";
 // On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
@@ -331,6 +331,7 @@ export class HouseCard extends HTMLElement {
     this._phone = lying || this._onPhone();
     this._short = this._tooTall(width);
     this._rise = this._toFill(width);
+    if (this._inventory) this._beside(true);
     // Over the whole screen, the house is as wide as the height of the screen lets it be
     if (was === [this._wide, this._broad, this._phone, this._lying, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
@@ -1242,12 +1243,18 @@ export class HouseCard extends HTMLElement {
     this._beside();
   }
 
-  // A phone on its side: the house as wide as the height of the screen lets it be, under the bar of Home Assistant
-  _beside() {
+  // A phone on its side: the house as wide as the height of the screen lets it be, under the bar of Home Assistant. Measured when the
+  // plan or the screen changes, not at each drawing, and never for the bars of the browser, that come and go with a scroll.
+  _beside(measured = false) {
     const { plan, yards } = this._lying ? this._plan("phone", this._short) : {};
+    const key = plan ? `${innerWidth} ${this.clientWidth} ${plan.key}` : "";
+    const same = key === (this._sideOf ?? "");
+    if (same && (!plan || !measured)) return;
+    this._sideOf = key;
+    if (!same || Math.abs(innerHeight - this._sideTall) > this._sideTall * HC_BESIDE.bars) this._sideTall = innerHeight;
     const top = plan ? this.getBoundingClientRect().top + scrollY : 0;
     const under = top >= 0 && top < innerHeight / 2 ? top : 56;
-    const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (innerHeight - under) / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))) : 0;
+    const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (this._sideTall - under) / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))) : 0;
     for (const [name, value] of [["--beside", plan ? `${wide}px` : ""], ["--under", plan ? `${Math.round(under)}px` : ""]]) if (this.style.getPropertyValue(name) !== value) this.style.setProperty(name, value);
   }
 
@@ -1426,7 +1433,7 @@ export class HouseCard extends HTMLElement {
         // Refused, which Home Assistant says, it can be asked again at once
         return Promise.resolve(h.callService("vacuum", "clean_area", { entity_id: entity, cleaning_area_id: [this._open] })).catch(() => {
           this._cleaning.forget(entity);
-          this._render();
+          if (this.isConnected) this._render();
         });
       case "halt":
         return hcCall(h, "vacuum", "pause", { entity_id: entity });

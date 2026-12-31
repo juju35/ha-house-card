@@ -982,6 +982,18 @@ live("a phone on its side: the house at the left as high as the screen, what is 
   assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
 });
 
+live("on its side, the bars of the browser that come and go do not change the width of the house", { ...PROJECTS, width: 812, height: 390, setup: FEEDS + VIEWS + PRESS + TOUCH }, async (page) => {
+  const read = () => page.evaluate(async () => (await new Promise((done) => setTimeout(done, 150)), Math.round($(".scene").getBoundingClientRect().width)));
+  const all = [await read()];
+  for (const height of [340, 390]) {
+    await page.setViewportSize({ width: 844, height });
+    all.push(await read());
+  }
+  assert.ok(all[0] > 280 && all.every((w) => w === all[0]), `${all}`);
+  await page.setViewportSize({ width: 700, height: 340 });
+  assert.notEqual(await read(), all[0], "another screen is measured again");
+});
+
 live("the keyboard of a tablet does not make it a phone on its side", { ...PROJECTS, width: 1240, height: 390, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 1280, height: 800 } });` }, async (page) => {
   assert.deepEqual(await page.evaluate(() => [card()._mode(), !!card()._lying]), ["wide", false]);
 });
