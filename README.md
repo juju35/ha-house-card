@@ -139,6 +139,8 @@ On a computer, give it room: a **Panel** view, or a section with a wide `column_
 
 The floors of a tall house are lower, so that the people, the buttons and the lists are not far under it. In a view (*Info*, *Comfort*, *Security*…) the rooms stand side by side in a strip that slides, those with something to say first: a tap opens one, a long press switches its lights. *House*, at the start of the strip, shows the whole house again, with what the view draws on it, and the button in its sky puts it back in the strip. The browser remembers which one you want.
 
+On its side, the house stays at the left, as high as the screen, and the rest goes by at its right: the tabs, the lists, the open room.
+
 A fuller example:
 
 ```yaml

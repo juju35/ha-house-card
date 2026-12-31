@@ -345,6 +345,23 @@ export const HC_STYLES = `
   ha-card:not(.wide) .person { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }
   ha-card:not(.wide) .person .words { max-width: 100%; }
   ha-card:not(.wide) .who .face { width: 32px; height: 32px; }
+  /* A phone on its side: the house stays at the left, under the bar of Home Assistant, the rest goes by at its right */
+  ha-card.lying { overflow: clip; }
+  .lying .body { display: grid; grid-template: auto auto auto 1fr / var(--beside, 300px) minmax(0, 1fr); }
+  .lying .home, ha-card.lying.roomed .home { display: contents; }
+  .lying .scene { grid-area: 1 / 1 / 5 / 2; align-self: start; position: sticky; top: var(--under, 56px); max-height: calc(100vh - var(--under, 56px)); overflow: hidden auto; scrollbar-width: none; background: var(--sky); }
+  .lying .scene::-webkit-scrollbar { display: none; }
+  .lying > .body > .side, .lying .head, .lying .bar, .lying .views { grid-column: 2; }
+  .lying .side, .lying .views { border-left: 1px solid var(--line); }
+  .lying .side { grid-row: 4; }
+  ha-card.lying.roomed :is(.head, .bar, .views) { display: none; }
+  .lying .room .face { width: 24px; height: 24px; }
+  .lying .room .chip { width: 22px; height: 22px; --mdc-icon-size: 14px; }
+  .phone .art { max-width: 50%; }
+  .lying .chip.said:not(:empty) b { display: none; }
+  .lying .room .chip.said { width: 22px; padding: 0; display: grid; }
+  /* Where a name and its figure do not go side by side, the figure goes under, out of sight: a whole name first */
+  .phone .what { flex-wrap: wrap; height: 16px; overflow: hidden; }
 
   /* The mini card: the header alone, the house at its right */
   .mini { position: relative; height: 90px; cursor: pointer; overflow: hidden; background: var(--sky); color: var(--onsky); }

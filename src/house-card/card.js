@@ -47,6 +47,10 @@ const HC_BROAD = 560;
 const HC_SLIM = 530;
 // The screen of a phone: a narrow card in a column of a wider one is not on a phone, and stays as it is
 const HC_PHONE = 600;
+// A phone lying on its side: a touch screen whose short side is under this. The house stands beside what is read, as high as the
+// screen lets it be, within these: its width in pixels at least, its share of the card at most.
+const HC_SHORT_SIDE = 500;
+const HC_BESIDE = { least: 260, most: 0.42 };
 // A room of the house, or of the strip
 const HC_ROOM = ".room, .cell[data-act='room']";
 // On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
@@ -316,17 +320,19 @@ export class HouseCard extends HTMLElement {
   }
 
   _sized(width) {
-    const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
+    const lying = this._onSide(width);
+    const wide = !lying && width >= (this._wide ? HC_NARROW : HC_WIDE);
     // The screen given to the cameras is not the one of the house
     if (!width || this._wall) return;
-    const was = [!!this._wide, !!this._broad, !!this._phone, !!this._short, this._rise].join();
+    const was = [!!this._wide, !!this._broad, !!this._phone, !!this._lying, !!this._short, this._rise].join();
     this._wide = wide;
-    this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
-    this._phone = this._onPhone();
+    this._lying = lying;
+    this._broad = !lying && width >= (this._broad ? HC_SLIM : HC_BROAD);
+    this._phone = lying || this._onPhone();
     this._short = this._tooTall(width);
     this._rise = this._toFill(width);
     // Over the whole screen, the house is as wide as the height of the screen lets it be
-    if (was === [this._wide, this._broad, this._phone, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
+    if (was === [this._wide, this._broad, this._phone, this._lying, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
     requestAnimationFrame(() => {
       if (!this.isConnected) return;
@@ -375,7 +381,7 @@ export class HouseCard extends HTMLElement {
     if (fits && this.style.getPropertyValue("--full") !== `${full}px`) this.style.setProperty("--full", `${full}px`);
     const { plan, yards } = fits && this._wide ? this._plan("wide", this._short) : {};
     if (!plan) this._narrow("");
-    if (fits && !this._wide) return this._above(full);
+    if (fits && !this._wide) return this._lying ? 0 : this._above(full);
     if (!plan) return 0;
     const home = width * HC_HOME;
     const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0);
@@ -466,9 +472,15 @@ export class HouseCard extends HTMLElement {
     return !this._broad && !this.preview && globalThis.innerWidth < HC_PHONE;
   }
 
-  // The rooms in a strip in place of the house: on a phone, over the list of a view
+  // The short side of the screen, not of the window: the keyboard of a tablet makes the window as low as a phone
+  _onSide(width) {
+    const { width: w = 0, height: h = 0 } = globalThis.screen || {};
+    return width >= HC_BROAD && !this.preview && globalThis.innerWidth > globalThis.innerHeight && Math.min(w, h) < HC_SHORT_SIDE && !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+  }
+
+  // The rooms in a strip in place of the house: on a phone held upright, over the list of a view
   get _stripped() {
-    return !!this._phone && !!this._view && !this._whole && this._inventory.rooms.length > 0;
+    return !!this._phone && !this._lying && !!this._view && !this._whole && this._inventory.rooms.length > 0;
   }
 
   _render() {
@@ -485,9 +497,10 @@ export class HouseCard extends HTMLElement {
         this._waited = true;
         return;
       }
-      this._wide = this.clientWidth >= HC_WIDE;
-      this._broad = this.clientWidth >= HC_BROAD;
-      this._phone = this._onPhone();
+      this._lying = this._onSide(this.clientWidth);
+      this._wide = !this._lying && this.clientWidth >= HC_WIDE;
+      this._broad = !this._lying && this.clientWidth >= HC_BROAD;
+      this._phone = this._lying || this._onPhone();
     }
     this._lang = hcLang(HC_I18N, h, this._config);
     if (!this._inventory) {
@@ -537,7 +550,7 @@ export class HouseCard extends HTMLElement {
     const sun = h.states["sun.sun"];
     this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._phone, this._whole, this._short, this._rise, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._phone, this._lying, this._whole, this._short, this._rise, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._still(() => {
@@ -609,7 +622,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _classes(extra = "") {
-    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${this._sky ? `sky-${this._sky} ` : ""}${this._model?.moment.at ? `${this._model.moment.at} ` : ""}${extra}`.trim();
+    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${this._phone ? "phone " : ""}${this._lying ? "lying " : ""}${this._sky ? `sky-${this._sky} ` : ""}${this._model?.moment.at ? `${this._model.moment.at} ` : ""}${extra}`.trim();
     if (this._frame.className !== name) this._frame.className = name;
   }
 
@@ -742,8 +755,9 @@ export class HouseCard extends HTMLElement {
       const width = 100 / ids.length;
       hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky, at: this._model.moment.at, season: this._model.moment.season })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs), this._coming(m, !i)]);
     });
-    const folder = this._phone && model.view ? this._refold() : this._folder;
-    if (!this._phone || !model.view) folder?.remove();
+    const upright = this._phone && !this._lying && model.view;
+    const folder = upright ? this._refold() : this._folder;
+    if (!upright) folder?.remove();
     else if (folder.parentNode !== this._el.scene) this._el.scene.append(folder);
   }
 
@@ -1203,6 +1217,16 @@ export class HouseCard extends HTMLElement {
     const { plan, yards } = spread && this._wide ? this._plan("wide", this._short) : {};
     const width = plan ? `${Math.max(HC_WIDE, Math.floor((innerHeight - (this._el.views.hidden && !this._replay ? HC_HEAD : HC_BARS)) / HC_HOME / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))}px` : "";
     if (this.style.getPropertyValue("--spread") !== width) this.style.setProperty("--spread", width);
+    this._beside();
+  }
+
+  // A phone on its side: the house as wide as the height of the screen lets it be, under the bar of Home Assistant
+  _beside() {
+    const { plan, yards } = this._lying ? this._plan("phone", this._short) : {};
+    const top = plan ? this.getBoundingClientRect().top + scrollY : 0;
+    const under = top >= 0 && top < innerHeight / 2 ? top : 56;
+    const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (innerHeight - under) / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))) : 0;
+    for (const [name, value] of [["--beside", plan ? `${wide}px` : ""], ["--under", plan ? `${Math.round(under)}px` : ""]]) if (this.style.getPropertyValue(name) !== value) this.style.setProperty(name, value);
   }
 
   _openWall() {

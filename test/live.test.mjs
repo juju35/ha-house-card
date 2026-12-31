@@ -960,6 +960,32 @@ live("in the strip, the rooms that draw much come first, and a long press switch
   assert.deepEqual(r, [true, ["homeassistant.turn_off"]]);
 });
 
+const TOUCH = `{ const media = window.matchMedia.bind(window);
+window.matchMedia = (q) => (q === "(pointer: coarse)" ? { matches: true, addEventListener() {}, removeEventListener() {} } : media(q)); }`;
+live("a phone on its side: the house at the left as high as the screen, what is read at its right, the room too", { ...PROJECTS, width: 812, height: 390, setup: FEEDS + VIEWS + PRESS + TOUCH }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const box = (s) => $(s).getBoundingClientRect();
+    const beside = (s) => Math.round(box(s).left) >= Math.round(box(".scene").right);
+    const out = [card()._mode(), beside(".head"), beside(".views"), beside(".side"), box(".scene").bottom <= innerHeight + 1];
+    await view("security");
+    out.push(!seen(".strip"), seen(".house"), !seen(".refold"));
+    scrollTo(0, 200);
+    await frame();
+    out.push(scrollY > 100, Math.round(box(".scene").top) <= 60 && box(".scene").top >= 0);
+    $('.room[data-id="living"]').click();
+    await frame();
+    out.push(seen(".house"), seen(".sheet"), beside(".sheet"), seen(".head"), document.documentElement.scrollWidth <= innerWidth);
+    await act("back");
+    out.push(seen(".sheet"), seen(".head"));
+    return out;
+  });
+  assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
+});
+
+live("the keyboard of a tablet does not make it a phone on its side", { ...PROJECTS, width: 1240, height: 390, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 1280, height: 800 } });` }, async (page) => {
+  assert.deepEqual(await page.evaluate(() => [card()._mode(), !!card()._lying]), ["wide", false]);
+});
+
 live("on a phone scrolled down, a view keeps its bar under the finger", { ...PROJECTS, height: 480, setup: FEEDS + VIEWS + PRESS }, async (page) => {
   const r = await page.evaluate(async () => {
     const at = () => Math.round($(".views").getBoundingClientRect().top);

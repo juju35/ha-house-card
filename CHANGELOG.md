@@ -3,7 +3,8 @@
 ## 1.22.0 - 2026-12-31
 
 ### Features
-- **On a phone, the house leaves room for what is under it.** The floors of a tall house are lower, and in a view (*Info*, *Comfort*, *Security*…) the rooms stand side by side in a strip that slides, those with something to say first: the list of the view comes at once. *House*, at the start of the strip, puts the whole house back, and the browser remembers it. Nothing changes on a tablet, on a computer or in a narrow column of a wide screen.
+- **On a phone, the house leaves room for what is under it.** The floors of a tall house are lower, and in a view (*Info*, *Comfort*, *Security*…) the rooms stand side by side in a strip that slides, those with something to say first: the list of the view comes at once. *House*, at the start of the strip, puts the whole house back, and the browser remembers it.
+- **A phone on its side** has the house at the left, as high as the screen, and what is read at its right: the tabs, the lists, the room you open. It showed the roof alone. Nothing changes on a tablet, on a computer or in a narrow column of a wide screen.
 
 ## 1.21.0 - 2026-12-31
 
