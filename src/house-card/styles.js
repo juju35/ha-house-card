@@ -365,6 +365,9 @@ export const HC_STYLES = `
   .lying .room .chip.said { width: 22px; padding: 0; display: grid; }
   /* Where a name and its figure do not go side by side, the figure goes under, out of sight: a whole name first */
   .phone .what { flex-wrap: wrap; height: 16px; overflow: hidden; }
+  ha-card.lying.roomy .tag { width: max-content; }
+  .lying.roomy .what { height: auto; max-height: 32px; row-gap: 0; }
+  .lying.roomy .what > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-align: center; }
 
   /* The mini card: the header alone, the house at its right */
   .mini { position: relative; height: 90px; cursor: pointer; overflow: hidden; background: var(--sky); color: var(--onsky); }

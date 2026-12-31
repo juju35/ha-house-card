@@ -51,6 +51,8 @@ const HC_PHONE = 600;
 // screen lets it be, within these: its width in pixels at least, its share of the card at most, and by how much the bars of a browser change the height.
 const HC_SHORT_SIDE = 500;
 const HC_BESIDE = { least: 260, most: 0.42, bars: 0.25 };
+// Rooms this high, in the units of the plan, have a name on two lines when it needs them
+const HC_TWO_LINES = 100;
 // A room of the house, or of the strip
 const HC_ROOM = ".room, .cell[data-act='room']";
 // On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
@@ -330,8 +332,8 @@ export class HouseCard extends HTMLElement {
     this._broad = !lying && width >= (this._broad ? HC_SLIM : HC_BROAD);
     this._phone = lying || this._onPhone();
     this._short = this._tooTall(width);
-    this._rise = this._toFill(width);
     if (this._inventory) this._beside(true);
+    this._rise = this._toFill(width);
     // Over the whole screen, the house is as wide as the height of the screen lets it be
     if (was === [this._wide, this._broad, this._phone, this._lying, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
@@ -382,7 +384,8 @@ export class HouseCard extends HTMLElement {
     if (fits && this.style.getPropertyValue("--full") !== `${full}px`) this.style.setProperty("--full", `${full}px`);
     const { plan, yards } = fits && this._wide ? this._plan("wide", this._short) : {};
     if (!plan) this._narrow("");
-    if (fits && !this._wide) return this._lying ? 0 : this._above(full);
+    if (this._lying && this._inventory) return this._beside();
+    if (fits && !this._wide) return this._above(full);
     if (!plan) return 0;
     const home = width * HC_HOME;
     const tall = home / plan.ratio + yards.reduce((sum, { w, h }) => sum + (home * h) / w, 0);
@@ -626,7 +629,7 @@ export class HouseCard extends HTMLElement {
   }
 
   _classes(extra = "") {
-    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${this._phone ? "phone " : ""}${this._lying ? "lying " : ""}${this._sky ? `sky-${this._sky} ` : ""}${this._model?.moment.at ? `${this._model.moment.at} ` : ""}${extra}`.trim();
+    const name = `${this._dark ? "dark " : ""}${this._night ? "night " : ""}${this._wide ? "wide " : ""}${this._phone ? "phone " : ""}${this._lying ? "lying " : ""}${this._lying && this._plan("phone", this._short, this._rise).tall >= HC_TWO_LINES ? "roomy " : ""}${this._sky ? `sky-${this._sky} ` : ""}${this._model?.moment.at ? `${this._model.moment.at} ` : ""}${extra}`.trim();
     if (this._frame.className !== name) this._frame.className = name;
   }
 
@@ -1244,18 +1247,22 @@ export class HouseCard extends HTMLElement {
   }
 
   // A phone on its side: the house as wide as the height of the screen lets it be, under the bar of Home Assistant. Measured when the
-  // plan or the screen changes, not at each drawing, and never for the bars of the browser, that come and go with a scroll.
+  // plan or the screen changes, not at each drawing, and never for the bars of the browser, that come and go with a scroll. A screen higher than that, a phone unfolded, has its floors higher: what is left, in the units of the
+  // plan, is returned.
   _beside(measured = false) {
     const { plan, yards } = this._lying ? this._plan("phone", this._short) : {};
     const key = plan ? `${innerWidth} ${this.clientWidth} ${plan.key}` : "";
     const same = key === (this._sideOf ?? "");
-    if (same && (!plan || !measured)) return;
+    if (same && (!plan || !measured)) return this._spare || 0;
     this._sideOf = key;
     if (!same || Math.abs(innerHeight - this._sideTall) > this._sideTall * HC_BESIDE.bars) this._sideTall = innerHeight;
     const top = plan ? this.getBoundingClientRect().top + scrollY : 0;
     const under = top >= 0 && top < innerHeight / 2 ? top : 56;
-    const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (this._sideTall - under) / (1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0))))) : 0;
+    const shape = plan ? 1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0) : 1;
+    const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (this._sideTall - under) / shape))) : 0;
+    this._spare = plan ? Math.max(0, Math.floor(((this._sideTall - under) / wide - shape) * plan.w)) : 0;
     for (const [name, value] of [["--beside", plan ? `${wide}px` : ""], ["--under", plan ? `${Math.round(under)}px` : ""]]) if (this.style.getPropertyValue(name) !== value) this.style.setProperty(name, value);
+    return this._spare;
   }
 
   _openWall() {
