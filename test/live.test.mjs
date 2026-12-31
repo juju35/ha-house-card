@@ -982,6 +982,24 @@ live("a phone on its side: the house at the left as high as the screen, what is 
   assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
 });
 
+live("an unfolded phone: the house beside the lists is as high as the screen, whatever its kind", { ...PROJECTS, width: 786, height: 675, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
+  for (const style of ["juju35", "apartment", "country"]) {
+    const r = await page.evaluate(async (house_style) => {
+      card().setConfig({ house_style });
+      for (let i = 0; i < 6; i++) await frame();
+      await new Promise((done) => setTimeout(done, 200));
+      const scene = $(".scene");
+      const left = innerHeight - Math.round(scene.getBoundingClientRect().top + scrollY) - scene.scrollHeight;
+      const wide = scene.offsetWidth;
+      $('.room[data-id="living"]').click();
+      await frame();
+      return [card()._lying, Math.abs(left) <= 3, scene.offsetWidth === wide, Math.abs(innerHeight - Math.round(scene.getBoundingClientRect().top) - scene.scrollHeight) <= 3];
+    }, style);
+    assert.deepEqual(r, [true, true, true, true], style);
+    await page.evaluate(() => act("back"));
+  }
+});
+
 live("on its side, the bars of the browser that come and go do not change the width of the house", { ...PROJECTS, width: 812, height: 390, setup: FEEDS + VIEWS + PRESS + TOUCH }, async (page) => {
   const read = () => page.evaluate(async () => (await new Promise((done) => setTimeout(done, 150)), Math.round($(".scene").getBoundingClientRect().width)));
   const all = [await read()];

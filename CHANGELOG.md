@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.1 - 2027-01-01
+
+### Fixes
+- On an unfolded phone, the house beside the lists is as high as the screen: its floors are higher and long names of rooms go on two lines. It stood small at the top, over an empty space.
+
 ## 1.22.0 - 2026-12-31
 
 ### Features

@@ -14,7 +14,8 @@ const HC_SIZES = {
 const HC_YARDS = { wide: { w: 800, h: 120, per: 4 }, narrow: { w: 390, h: 104, per: 2 }, phone: { w: 390, h: 104, per: 2 } };
 // On a phone the floors share this height, within these two: the house of one or two floors keeps its own, a taller one leaves
 // room under it for what is read there.
-const HC_FLOORS = { all: 312, least: 78, most: 112 };
+// Beside the lists of a phone on its side, as much more as the screen has, up to `tall`.
+const HC_FLOORS = { all: 312, least: 78, most: 112, tall: 140 };
 const hcLow = (rows) => Math.max(HC_FLOORS.least, Math.min(HC_FLOORS.most, Math.floor(HC_FLOORS.all / rows))) - HC_FLOORS.most;
 
 // `list` in rows of `per` at most, as even as possible.
@@ -52,13 +53,17 @@ export const hcLayout = (rooms, mode, look = "juju35", short = false, rise = 0) 
   const floors = [...house.flatMap((ids) => hcRows(ids, size.per).map((row) => ({ rooms: row }))), ...hcFloors(at("basement"), size.per).flatMap((ids) => hcRows(ids, size.per).map((row) => ({ under: true, rooms: row })))];
   const open = HC_YARDS[mode];
   const rows = open && !beside ? hcRows(outside, open.per) : [];
-  const low = mode === "phone" ? hcLow(floors.length + rows.length || 1) : Math.min(0, rise);
+  const count = floors.length + rows.length || 1;
+  const least = hcLow(count);
+  const grown = Math.min(Math.floor(Math.max(0, rise) / count), HC_FLOORS.tall - HC_FLOORS.most - least);
+  const low = mode === "phone" ? least + grown : Math.min(0, rise);
+  const air = Math.max(0, rise) - (mode === "phone" ? grown * count : 0);
   const yards = rows.map((row) => ({ w: open.w, h: open.h + low, ids: row.map((r) => r.id) }));
   if (!floors.length) {
     // Only an attic: it is then a room like another
     if (!loft) return { plan: null, yards };
     floors.push({ rooms: [loft.id] });
   }
-  const plan = hmPlan({ ...size, rh: size.rh + low, air: Math.max(0, rise), look, short, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
-  return { plan: { ...plan, key: JSON.stringify([look, mode, short, rise, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
+  const plan = hmPlan({ ...size, rh: size.rh + low, air, look, short, floors, loft: floors[0].rooms[0] === loft?.id ? null : loft?.id, yard: beside ? { id: outside[0].id, x: 580, w: 212, h: 128 } : null });
+  return { tall: size.rh + low, plan: { ...plan, key: JSON.stringify([look, mode, short, rise, beside, floors.map((f) => [f.under, f.rooms.length])]) }, yards };
 };
