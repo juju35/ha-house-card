@@ -2,11 +2,12 @@
 // Drawn in pieces, each a picture of its own: the shell (the sky, the garden, the walls, the roof and its loft) with the
 // rooms left empty, then every room alone, laid over it in percents. A light turned on draws one room again, not the house.
 import { haR, haRng } from "./scenery.js";
+import { haMoment } from "./seasons-art.js";
 import { haEffect } from "./effects.js";
 import { haLamps, haLight } from "./lamps.js";
 import { HA_GEAR_DROP, haMachines } from "./machines.js";
 import { HA_FAN_STYLE, HA_TURNING } from "./fans.js";
-import { haAir, haOutside, haSkyOf } from "./weather.js";
+import { haOutside, haSkyOf, haSkyStops } from "./weather.js";
 import { HR_STATE, hrDefs, hrPaint } from "./house-kit.js";
 import { haLg, haRad, haRoom, haView } from "./rooms.js";
 import { hrTree } from "./rooms-outdoors.js";
@@ -29,6 +30,7 @@ const haSlab = (x, y, w, c) => `<rect x="${x - 3}" y="${y}" width="${w + 6}" hei
  * `tv`: its television, on or off, null without one; `gear`, `fans`: its appliances and what stirs its air (fans.js), `{ k, on }`; `still`: without animation; `fx`: what is wrong in it (effects.js); `weather`: through its windows.
  */
 export const hmRoomPicture = ({ type, w, h, lamps = [], low = 0, night = false, heat = false, openings = [], tv = null, gear = [], fans = [], still = false, fx = null, weather = null, car }) => {
+  haMoment({ night });
   Object.assign(HR_STATE, { weather, run: gear.filter((g) => g.on).map((g) => g.k) });
   const room = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, heat, openings, drop: gear.flatMap((g) => HA_GEAR_DROP[type]?.[g.k] || []), car });
   Object.assign(HR_STATE, { weather: null, run: [] });
@@ -50,7 +52,8 @@ const haHung = (type, lamps, view, h, low) => {
 };
 
 /** One place outside, without its ground nor its sky: it stands on those of the shell or of the yard. */
-export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = false, fx = null, weather = null, car }) => {
+export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = false, fx = null, weather = null, car, season }) => {
+  haMoment({ night, season });
   HR_STATE.weather = weather;
   const art = haRoom({ type, w, h, on: lamps.some((l) => l.b), night, open: true, car });
   HR_STATE.weather = null;
@@ -111,8 +114,9 @@ export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x
 
 /**
  * The shell of a plan: everything but the rooms. `loft`: its lamps and what is wrong in it, `{ lamps, fx }`; `solar`: panels on the roof;
- * `weather`: null for a clear sky, else one of HA_WEATHER. */
-export const hmShellPicture = (plan, { loft = null, night = false, solar = false, weather = null }) => {
+ * `weather`: null for a clear sky, else one of HA_WEATHER; `at`, `moon`, `south`, `season`: see haMoment. */
+export const hmShellPicture = (plan, { loft = null, night = false, solar = false, weather = null, at, moon, south, season }) => {
+  haMoment({ night, at, moon, south, season });
   const { w, x0, x1, top, levels, bottom, ground, grass, height } = plan;
   if (plan.look) {
     const { defs, art } = HA_OTHERS.haLookPicture({ ...plan, night, solar, weather });
@@ -134,12 +138,13 @@ export const hmShellPicture = (plan, { loft = null, night = false, solar = false
   const out = haShell({ w, x0, X1: x1, top, G: grass, H: height, loft, ground, night, solar, weather, over: plan.air });
   HR_STATE.weather = null;
   const art = `<rect width="${w}" height="${height}" fill="url(#air)"/>${out.back}${soil}${out.behind}${walls}<rect x="${x0}" y="${bottom}" width="${bw}" height="${HA_SLAB}" fill="${beam}"/>${haSlab(x0, bottom, bw, slab)}${out.front}`;
-  return haPicture(w, height, `${haLg("air", ...haAir(weather, night))}${haLg("soil", "#8d755d", "#6f5a46")}${haDefs(art, night)}`, art);
+  return haPicture(w, height, `<linearGradient id="air" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${grass}">${haSkyStops(weather, night, 1)}</linearGradient>${haLg("soil", "#8d755d", "#6f5a46")}${haDefs(art, night)}`, art);
 };
 
 /** The grass under the places outside, `count` of them side by side, a tree where two meet; `sun`: in its sky, when
  * the house is not beside it. */
-export const hmYardPicture = ({ count, w, h, night = false, sun = false, weather = null }) => {
+export const hmYardPicture = ({ count, w, h, night = false, sun = false, weather = null, at, season }) => {
+  haMoment({ night, at, season });
   const s = h / 284;
   const grass = haR(h - 14 * s);
   const [far, near] = ["h-hill", "h-hill2"].map((k, i) => haOutside(k, weather, night) ?? (night ? ["#1f4040", "#173230"] : ["#a5dc85", "#7cc45a"])[i]);
@@ -147,5 +152,5 @@ export const hmYardPicture = ({ count, w, h, night = false, sun = false, weather
   const trees = Array.from({ length: count - 1 }, (_, k) => hrPaint(hrTree(haR(((k + 1) * w) / count), haR(h - 5 * s), haR(s)), "", { on: true, night })).join("");
   const light = !sun || weather ? "" : night ? `<circle cx="${w - 24}" cy="22" r="9" fill="#e9e2c4"/>` : `<circle cx="${w - 24}" cy="22" r="18" fill="#ffc83c" opacity=".28"/><circle cx="${w - 24}" cy="22" r="11" fill="#ffc83c"/>`;
   const art = `<rect width="${w}" height="${h}" fill="url(#air)"/>${light}${sun ? clouds : ""}<path d="M0 ${haR(h * 0.6)}Q${haR(w * 0.16)} ${haR(h * 0.42)} ${haR(w * 0.36)} ${haR(h * 0.56)}T${haR(w * 0.7)} ${haR(h * 0.5)}T${w} ${haR(h * 0.54)}V${h}H0Z" fill="${far}"/><path d="M0 ${haR(h * 0.76)}Q${haR(w * 0.22)} ${haR(h * 0.62)} ${haR(w * 0.46)} ${haR(h * 0.74)}T${w} ${haR(h * 0.7)}V${h}H0Z" fill="${near}"/><rect y="${grass}" width="${w}" height="${haR(h - grass)}" fill="${weather === "snow" ? (night ? "#dfe8fb" : "#fff") : night ? "#357028" : "#6bb548"}"/>${trees}${fall}`;
-  return haPicture(w, h, haLg("air", ...(weather ? haAir(weather, night) : night ? ["#0c1430", "#35466f"] : ["#a8d8fb", "#eef8fd"])) + haDefs(art, night), art);
+  return haPicture(w, h, `<linearGradient id="air" x2="0" y2="1">${haSkyStops(weather, night, 0.62, weather ? 0 : 0.4)}</linearGradient>` + haDefs(art, night), art);
 };

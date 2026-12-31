@@ -80,7 +80,7 @@ test("hidden entities, configuration entities and groups of lights are left out"
 test("unavailable entities say nothing", () => {
   const h = update(makeHass(), Object.fromEntries(Object.keys(makeHass().states).map((id) => [id, { state: "unavailable" }])));
   const m = read(h);
-  assert.deepEqual([m.see.length, m.running.length, m.lit.length, m.temp], [0, 0, 0, null]);
+  assert.deepEqual([m.see.filter((x) => x.kind !== "mute").length, m.running.length, m.lit.length, m.temp], [0, 0, 0, null]);
   assert.ok(!JSON.stringify(m).includes("NaN"));
 });
 
@@ -201,8 +201,8 @@ test("everything guessed can be corrected: an entity, its role, its room, its na
   const h = makeHass({ quiet: true });
   h.states["switch.sideboard"] = { entity_id: "switch.sideboard", state: "on", attributes: { friendly_name: "Sideboard" } };
   h.entities["switch.sideboard"] = { entity_id: "switch.sideboard", area_id: "living", hidden: true };
-  h.states["binary_sensor.yaml"] = { entity_id: "binary_sensor.yaml", state: "on", last_changed: "2026-06-15T12:30:00Z", attributes: { friendly_name: "Contact" } };
-  h.states["cover.yard"] = { entity_id: "cover.yard", state: "open", last_changed: "2026-06-15T12:30:00Z", attributes: { device_class: "shutter" } };
+  h.states["binary_sensor.yaml"] = { entity_id: "binary_sensor.yaml", state: "on", last_changed: "2026-06-29T12:30:00Z", attributes: { friendly_name: "Contact" } };
+  h.states["cover.yard"] = { entity_id: "cover.yard", state: "open", last_changed: "2026-06-29T12:30:00Z", attributes: { device_class: "shutter" } };
   h.entities["cover.yard"] = { entity_id: "cover.yard", area_id: "living" };
   assert.ok(read(h).shades.includes("cover.yard"));
   const m = read(h, { entities: { "light.kitchen": "hidden", "switch.sideboard": { as: "light" }, "binary_sensor.yaml": { as: "leak", room: "bathroom", name: "Under the bath" }, "cover.yard": { as: "door", room: "garage" } } });

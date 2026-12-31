@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.20.0 - 2026-12-31
+
+### Features
+- **Good night**: a button makes the list of what is still on, open or unlocked before going to bed, and does what is ticked. The night lights and the rooms of the children are left as they are, and the alarm can be armed for the night. `show_night: false` takes the button away.
+- **A baby who cries, a pane that breaks, someone at the door**: drawn in their room and said in *To see to*, with a button to see the camera. They are found by themselves among the sounds of the cameras and the doorbells; `entities.<entity ID>.as` corrects them (`cry`, `glass`, `doorbell`).
+- **A detector that no longer answers** (leak, smoke, gas, carbon monoxide) is to see to after an hour.
+- **Clean this room**: in an open room, a button sends there a robot vacuum whose map is matched with your areas, then its row pauses it or sends it home.
+- **The last 24 hours of a room**: its temperature, its air, its humidity or its noise, a curve over the colours of its limits. `show_history: false` takes it away.
+- **A link to a room**: `?room=kitchen` at the end of the address of the dashboard opens it.
+- **The sky of the hour**: under a clear sky, dawn and dusk by the height of the sun, and the moon at its real phase. Day or night is still said by the theme.
+- **New clouds, trees, gulls, sun and moon**, those of the [Seasons theme](https://github.com/juju35/ha-seasons). The trees follow the season: in blossom, green, red or bare.
+- The building (`house_style: apartment`) stands alone in its street, between two trees: its sky is seen.
+
 ## 1.19.0 - 2026-12-30
 
 ### Features

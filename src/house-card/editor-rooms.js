@@ -13,7 +13,7 @@ import { HC_CARD_FAMILY, HC_CARD_ICONS, HC_GROUPED, HC_ROOM_LAYOUT, HC_STYLES_OF
 import { hcEsc, hcList, hcPlain, hcT } from "./helpers.js";
 import { HC_I18N } from "./i18n/hc-i18n.js";
 import { HC_LAMPS } from "./lamp-kinds.js";
-import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays } from "./model.js";
+import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays, hcTrendKinds } from "./model.js";
 import { HC_LOOKS } from "./people.js";
 import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
@@ -239,7 +239,7 @@ export class HouseRoomsEditor extends HTMLElement {
 
   // Those the room has something for
   _roomSections(room) {
-    const ids = hcCardOrder(this._config, room.id).filter((x) => (x === "cards" ? hcList(this._own(room.id).cards).length : hcFamily(this._hass, this._inventory, room, HC_CARD_FAMILY[x]).length));
+    const ids = hcCardOrder(this._config, room.id).filter((x) => (x === "cards" ? hcList(this._own(room.id).cards).length : x === "history" ? this._config.show_history !== false && hcTrendKinds(this._hass, this._inventory, room, (key) => key).length : hcFamily(this._hass, this._inventory, room, HC_CARD_FAMILY[x]).length));
     if (!ids.length) return "";
     const own = this._own(room.id);
     const back = HC_ROOM_LAYOUT.some((k) => own[k] != null) ? `<button class="text" data-id="unsection" data-do="unsection">${hcIco("mdi:restore")}${hcEsc(this._t("ed_like_house"))}</button>` : "";

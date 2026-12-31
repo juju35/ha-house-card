@@ -94,6 +94,31 @@ const HA_EFFECTS = {
     const note = (nx, ny, k, f) => `<g transform="translate(${haR(nx)} ${ny}) scale(${k})">${haFill("M-2 6a4.500 3.500 -20 1 1 -2 -3V-10L9 -13V2a4.500 3.500 -20 1 1 -2 -3V-8L-2 -5Z", f, 'stroke="#fff" stroke-width=".8"')}</g>`;
     return arc(6, 1) + arc(17, 0.75) + arc(28, 0.45) + `<rect x="${haR(x - 14)}" y="${y - 23}" width="28" height="46" rx="4" fill="#2b3342" stroke="#fff" stroke-width="1.2"/>` + haDot(x, y + 8, 9.5, "#4d5a70") + haDot(x, y + 8, 4, "#1a212c") + haDot(x, y - 12, 5, "#4d5a70") + haDot(x, y - 12, 2, "#1a212c") + note(x + w * 0.3, 56, 1.05, "#8a4fe0") + note(x + w * 0.45, 68, 0.85, c);
   },
+  // A baby cries: its face in a bubble, and its voice
+  cry: (w, night) => {
+    const [x, y] = [w * 0.62, 80];
+    const arc = (r, o) => haLine([1, -1].map((d) => `M${haR(x + d * r)} ${haR(y - r * 0.55)}Q${haR(x + d * r * 1.28)} ${y} ${haR(x + d * r)} ${haR(y + r * 0.55)}`).join(""), night ? "#ff9db0" : "#e5486a", 3, `opacity="${o}"`);
+    return haWide(w, "#ff5a7a", night ? 0.16 : 0.12) + arc(27, 1) + arc(37, 0.7) + arc(47, 0.4) + `<circle cx="${haR(x)}" cy="${y}" r="21" fill="#fff"/>` + haFill(`M${haR(x - 7)} ${y + 18}L${haR(x - 14)} ${y + 34}L${haR(x + 4)} ${y + 20}Z`, "#fff") + `<g transform="translate(${haR(x)} ${y})"><circle r="16" fill="#ffd9b8"/>${haLine("M-3 -15q3 -5 6 -1q1 3 -3 3", "#8a5a34", 2)}${haLine("M-10 -4q3 -3 6 0M4 -4q3 -3 6 0", "#5a3a2a", 1.8)}<path d="M-6 3Q0 0 6 3Q6 12 0 12T-6 3Z" fill="#a8324a"/><path d="M-3 10q3 -3 6 0q-3 3 -6 0Z" fill="#ff8a9a"/>${haFill("M-9 0q-4 6 0 8q4 -2 0 -8M9 0q-4 6 0 8q4 -2 0 -8", "#4aa3f0")}</g>`;
+  },
+  // A pane broken: its cracks, and what fell
+  glass: (w, night) => {
+    const [x, y] = [w * 0.56, 76];
+    const next = haRng(29);
+    const rays = Array.from({ length: 11 }, (_, i) => {
+      const a = (i / 11) * 2 * Math.PI + next() * 0.3;
+      const [r1, r2] = [8 + next() * 6, 18 + next() * 12];
+      return `M${haR(x)} ${y}L${haR(x + Math.cos(a) * r1)} ${haR(y + Math.sin(a) * r1 * 0.9)}L${haR(x + Math.cos(a + 0.16) * r2)} ${haR(y + Math.sin(a + 0.16) * r2 * 0.9)}`;
+    }).join("");
+    const ring = (r) => `M${Array.from({ length: 9 }, (_, i) => `${haR(x + Math.cos((i / 9) * 6.283) * r * (0.8 + next() * 0.4))} ${haR(y + Math.sin((i / 9) * 6.283) * r * (0.7 + next() * 0.4))}`).join("L")}Z`;
+    const shard = (sx, s, t) => `<path d="M0 -10L6 5L-5 7Z" transform="translate(${haR(sx)} ${haR(106 + (s % 3))}) rotate(${t}) scale(${haR(0.6 + (s % 4) * 0.2)})" fill="#d6efff" stroke="#fff" stroke-width="1"/>`;
+    return haWide(w, "#ff3b2f", night ? 0.2 : 0.14) + haLine(rays, "#fff", 2.2) + haLine(ring(10) + ring(18), "#fff", 1.5, 'opacity=".8"') + Array.from({ length: 9 }, (_, i) => shard(w * (0.24 + i * 0.065), i, i * 67)).join("") + haAlarm(22, "#ff3b2f");
+  },
+  // Someone at the door
+  ring: (w, night, { type }) => {
+    const c = night ? "#ffd66b" : "#d98a00";
+    const bell = `<g transform="translate(${haR(w * 0.24)} 82) scale(.86)">${haLine("M-24 -10q-6 10 0 20M24 -10q6 10 0 20", c, 3)}${haLine("M-32 -15q-9 15 0 30M32 -15q9 15 0 30", c, 3, 'opacity=".55"')}<g transform="rotate(14)">${haFill("M0 -19q4 0 4 4q10 4 10 17q0 9 5 13H-19q5 -4 5 -13q0 -13 10 -17q0 -4 4 -4Z", "#ffc83c", 'stroke="#fff" stroke-width="1.6"')}${haDot(3, 20, 4, "#ffc83c")}</g></g>`;
+    return haWide(w, "#ffc83c", night ? 0.12 : 0.14) + hfFolk("facade", w, { night }) + bell;
+  },
   // Someone, doing what is done there
   motion: (w, night, { type, ...who }) => hfFolk(type, w, { night, ...who }),
 };

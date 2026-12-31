@@ -7,8 +7,8 @@ import { hcClock, hcList, hcNumber } from "./helpers.js";
 import { hcNetworkIds } from "./views-network.js";
 import { hcEvents, hcFamilyIds } from "./views-home.js";
 
-const HC_AGAIN = 600000;
-const HC_DAY = 86400000;
+export const HC_AGAIN = 600000;
+export const HC_DAY = 86400000;
 
 // Two curves in a box of 100 by 50. `lines`: { level, name, points: [[time, value]] }
 const hcCurves = (lines, now, hass, lang, floor) => {

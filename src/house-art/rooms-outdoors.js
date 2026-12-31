@@ -1,4 +1,5 @@
 // ── Outside: what stands on the grass, a terrace or a balcony, in the open air ──
+import { haTreeOf } from "./seasons-art.js";
 import { HR_FLOOR, hrC, hrCat, hrE, hrG, hrGrain, hrHalo, hrL, hrLeafy, hrN, hrP, hrPot, hrR, hrSh, hrU, hrWindow } from "./house-kit.js";
 import { hrArmchair, hrChair, hrCross, hrRug } from "./rooms-indoors.js";
 
@@ -6,7 +7,7 @@ export const hrSun = (x, y) => `<g class="h-day">${hrC(x, y, 31, "#ffc83c", 'opa
 export const hrHills = () => hrP("M-540 208Q-300 160 -120 212Q60 172 170 186T400 212T1080 190V282H-540z", "#8ccf6b", 'class="h-hill"') + hrP("M-540 240Q-200 214 0 238Q130 214 280 228T640 244T1080 236V282H-540z", "#5ba83f", 'class="h-hill2"');
 const hrGrass = (y = 266) => hrR(-540, y, 1620, 280 - y, "#6bb548") + hrL(`M-540 ${y + (280 - y) / 2}H1080`, "#5aa53a", 280 - y, 'stroke-dasharray="14 14" stroke-linecap="butt"');
 const hrDeck = (y = 260) => hrR(-540, y, 1620, 20, hrU("wood")) + hrL(`M-540 ${y + 1}H1080`, "#d9a566", 2) + hrL(`M-540 ${y + 10}H1080`, "#6b3c1c", 1, 'opacity=".5"') + hrN(26).map((i) => hrL(`M${-530 + i * 62} ${y + 2}v8M${-500 + i * 62} ${y + 10}v10`, "#6b3c1c", 1, 'opacity=".5"')).join("");
-export const hrTree = (x, y, k = 1) => hrG(x, y, hrE(0, -1, 34, 4, "#000", 'opacity=".2"') + hrP("M-7 0Q-3 -26 -6 -54H7Q4 -26 8 0z", hrU("wood2")) + hrL("M0 -40L-15 -58", "#6b3c1c", 5) + hrC(-30, -80, 22, hrU("leaf2")) + hrC(32, -80, 24, hrU("leaf2")) + hrC(2, -100, 32, hrU("leaf")) + hrC(-22, -96, 22, hrU("leaf2")) + hrC(24, -98, 23, hrU("leaf")) + hrC(-2, -76, 31, hrU("leaf2")) + hrE(-12, -122, 8, 3.200, "#fff", 'opacity=".4"') + hrE(20, -98, 8, 3.200, "#fff", 'opacity=".4"'), k);
+export const hrTree = (x, y, k = 1) => haTreeOf(x, y, k);
 export const hrBush = (x, y, k = 1) => hrG(x, y, hrE(0, -1, 30, 3, "#000", 'opacity=".2"') + hrC(-18, -13, 13, hrU("leaf2")) + hrC(18, -13, 13, hrU("leaf2")) + hrC(0, -22, 17, hrU("leaf")) + hrC(-7, -11, 11, hrU("leaf2")) + hrC(8, -11, 11, hrU("leaf")), k);
 const hrParasol = (x, y, w, h, fill, foot) => hrR(x - 2.500, y + 10, 5, foot - y - 10, fill === "red" ? "#fff" : hrU("wood"), 2) + hrP(`M${x - w / 2} ${y + h}Q${x - w * .33} ${y} ${x} ${y}T${x + w / 2} ${y + h}q-${w / 12} -7 -${w / 6} 0t-${w / 6} 0t-${w / 6} 0t-${w / 6} 0t-${w / 6} 0t-${w / 6} 0z`, hrU(fill)) + [-1, 1].map((d) => hrP(`M${x} ${y}q${d * w * .2} ${h * .25} ${d * w / 3} ${h}q${-d * w / 12} -7 ${-d * w / 6} 0q${-d * 2} -${h * .75} ${-d * w / 6} -${h}z`, "#fff", 'opacity=".88"')).join("") + hrC(x, y - 1, 4.500, "#e8b84a");
 const hrGlass = (x, y, c = "#ffd9a0") => hrP(`M${x - 5} ${y - 12}h10l-1.500 12h-7z`, c, 'stroke="#fff" stroke-width="1"');

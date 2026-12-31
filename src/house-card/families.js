@@ -309,7 +309,7 @@ export const hcModels = (hass, config, room, family, c) => {
 };
 
 // The cards of an open room, in the order they come: what the air and the detectors say, then what is open, lit, warm, and what runs.
-const HC_CARD_ORDER = ["environment", "safety", "cameras", "openings", "covers", "locks", "lights", "heating", "air", "media", "appliances", "robots", "plugs", "cards"];
+const HC_CARD_ORDER = ["environment", "history", "safety", "cameras", "openings", "covers", "locks", "lights", "heating", "air", "media", "appliances", "robots", "plugs", "cards"];
 const hcFamilyOf = (id) => (id === "environment" ? "measures" : id);
 /** The family of a card of an open room, by its name in `card_order` and `unfold`. */
 export const HC_CARD_FAMILY = Object.fromEntries(HC_CARD_ORDER.slice(0, -1).map((id) => [id, hcFamilyOf(id)]));
@@ -333,7 +333,7 @@ export const HC_ROOM_LAYOUT = ["card_order", "unfold", "section_order", "open_se
 /** The name of a card of an open room, by its key in the translations. */
 export const hcCardName = (id) => (id === "cards" ? "ed_other_cards" : `fam_${hcFamilyOf(id)}`);
 /** Its icon. */
-export const HC_CARD_ICONS = { cards: "mdi:card-plus-outline", environment: "mdi:leaf", safety: "mdi:shield-check", cameras: "mdi:cctv", openings: "mdi:window-closed-variant", covers: "mdi:window-shutter", locks: "mdi:lock", lights: "mdi:lightbulb-group", heating: "mdi:radiator", air: "mdi:fan", media: "mdi:television", appliances: "mdi:washing-machine", robots: "mdi:robot-vacuum", plugs: "mdi:power-plug" };
+export const HC_CARD_ICONS = { cards: "mdi:card-plus-outline", history: "mdi:chart-line", environment: "mdi:leaf", safety: "mdi:shield-check", cameras: "mdi:cctv", openings: "mdi:window-closed-variant", covers: "mdi:window-shutter", locks: "mdi:lock", lights: "mdi:lightbulb-group", heating: "mdi:radiator", air: "mdi:fan", media: "mdi:television", appliances: "mdi:washing-machine", robots: "mdi:robot-vacuum", plugs: "mdi:power-plug" };
 const hcSum = (level, parts, awake) => ({ level, state: parts.filter(Boolean).join(" · "), awake });
 const hcFirst = (list) => (list.length > 1 ? `${list[0]} +${list.length - 1}` : list[0]);
 const hcDumb = (c) => ["unavailable", "unknown"].includes(c.st.state);
@@ -396,7 +396,7 @@ export const hcDetail = (hass, inventory, config, roomId, { t, tn, lang, folds, 
   const missing = new Set();
   // The overviews, by card and by style: the air conditioners and the fans share theirs, at the place of the first
   const overs = new Map();
-  for (const id of order.filter((x) => x !== "cards")) {
+  for (const id of order.filter((x) => x !== "cards" && x !== "history")) {
     const family = hcFamilyOf(id);
     const unfold = hcUnfold(config, roomId, id);
     // `fold`, of the overviews: folded on their header

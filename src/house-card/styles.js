@@ -1,8 +1,9 @@
 // ── Styles ──
-import { HA_WEATHER, haAir } from "../house-art/weather.js";
+import { HA_WEATHER, haTop } from "../house-art/weather.js";
 
 // The header goes on from the sky of the house, whatever the weather
-const HC_SKY_STYLES = HA_WEATHER.map((w) => `ha-card.sky-${w} { --sky: ${haAir(w, false)[0]}; } ha-card.night.sky-${w} { --sky: ${haAir(w, true)[0]}; }`).join("\n  ");
+const hcSkyStyle = (name, sky, at) => `ha-card.${name} { --sky: ${haTop(sky, false, at)}; } ha-card.night.${name} { --sky: ${haTop(sky, true, at)}; }`;
+const HC_SKY_STYLES = [...["dawn", "dusk"].map((at) => hcSkyStyle(at, null, at)), ...HA_WEATHER.map((w) => hcSkyStyle(`sky-${w}`, w))].join("\n  ");
 export const HC_STYLES = `
   /* scroll-margin: the bar of Home Assistant covers the top of the page */
   :host { display: block; min-width: 0; scroll-margin-top: calc(var(--header-height, 56px) + 8px); }
@@ -13,7 +14,7 @@ export const HC_STYLES = `
     --card: var(--ha-card-background, var(--card-background-color, #fff));
     --text: var(--primary-text-color, #1c1e21); --sub: var(--secondary-text-color, #59626e);
     --tile: var(--secondary-background-color, #f3f4f6); --line: var(--divider-color, #d5d9df);
-    --glass: rgba(255,255,255,.94); --onglass: #1c1e21; --onsky: #1c1e21; --sky: #8ecbfb; --grass: #6bb548;
+    --glass: rgba(255,255,255,.94); --onglass: #1c1e21; --onsky: #1c1e21; --sky: ${haTop(null, false)}; --grass: #6bb548;
     position: relative; overflow: hidden; color: var(--text);
   }
   ha-card.dark {
@@ -21,7 +22,7 @@ export const HC_STYLES = `
     --edge-amber: #ffb454; --edge-red: #ff8f86; --edge-blue: #86b8ff; --tint: 22%;
     --glass: rgba(20,26,40,.9); --onglass: #f1f4f9;
   }
-  ha-card.night { --onsky: #fff; --sky: #0b1a44; --grass: #357028; }
+  ha-card.night { --onsky: #fff; --sky: ${haTop(null, true)}; --grass: #357028; }
   ${HC_SKY_STYLES}
   ha-card.sky-storm { --onsky: #fff; }
   .amber { --k: var(--amber); } .green { --k: var(--green); } .blue { --k: var(--blue); } .violet { --k: var(--violet); }
@@ -170,6 +171,8 @@ export const HC_STYLES = `
   .choice .go ha-icon { color: #fff; }
   .choice .go[disabled] { opacity: .5; }
 
+  .kept { margin: -2px 2px 10px; font-size: 13px; line-height: 18px; color: var(--sub); }
+
   /* The day again */
   .replay { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .when { flex: none; min-width: 58px; font-size: 12px; line-height: 15px; color: var(--sub); }
@@ -243,6 +246,19 @@ export const HC_STYLES = `
   .tiles .open { gap: 8px; }
   .tiles .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; overflow-wrap: anywhere; }
   .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .does { display: flex; padding: 2px 12px 8px; }
+  /* The last 24 hours: the curve over the colours of its limits */
+  .trend { padding-bottom: 10px; border-radius: 10px; background: var(--tile); }
+  .kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 10px; }
+  .kind { min-height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13px; font-weight: 500; }
+  .kind[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); font-weight: 600; background: color-mix(in srgb, var(--blue) 12%, transparent); }
+  .plot { position: relative; height: 120px; margin: 0 12px; --k: var(--blue); }
+  .plot svg { display: block; width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
+  .plot .band { fill: var(--k); opacity: .15; }
+  .plot i { position: absolute; left: 4px; padding: 0 4px; border-radius: 4px; transform: translateY(-50%); background: var(--tile); font-size: 11px; line-height: 14px; font-style: normal; color: var(--sub); }
+  .plot > span { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -8px; border-radius: 50%; background: var(--k); }
+  .trend .hours { margin: 4px 12px 0; font-size: 11px; line-height: 14px; color: var(--sub); }
+  .trend .hours i { font-style: normal; }
   .row.inner { margin-left: 20px; }
   .open > ha-icon { flex: none; color: var(--sub); }
   .roomed .cards { padding-bottom: 4px; }
