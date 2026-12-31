@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Zapnúť alarm na noc",
   clean_room: "Vyčistiť túto miestnosť",
   clean_sent: "Požiadavka odoslaná",
-  cleans_here: "Čistí túto miestnosť",
   resume: "Pokračovať",
   fam_history: "Posledných 24 hodín",
   trend_range: "{name}: od {a} do {b}",

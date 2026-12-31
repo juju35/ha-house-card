@@ -432,7 +432,6 @@ export default {
   leave_alarm: "Arm the alarm for the night",
   clean_room: "Clean this room",
   clean_sent: "Request sent",
-  cleans_here: "Cleaning this room",
   resume: "Resume",
   fam_history: "Last 24 hours",
   trend_range: "{name}: {a} to {b}",

@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Включи алармата за нощта",
   clean_room: "Почисти тази стая",
   clean_sent: "Заявката е изпратена",
-  cleans_here: "Чисти тази стая",
   resume: "Продължи",
   fam_history: "Последните 24 часа",
   trend_range: "{name}: от {a} до {b}",

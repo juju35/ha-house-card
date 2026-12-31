@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Larma på för natten",
   clean_room: "Städa det här rummet",
   clean_sent: "Uppdrag skickat",
-  cleans_here: "Städar det här rummet",
   resume: "Återuppta",
   fam_history: "Senaste 24 timmarna",
   trend_range: "{name}: {a} till {b}",

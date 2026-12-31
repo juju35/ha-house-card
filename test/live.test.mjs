@@ -2891,8 +2891,10 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     const sent = button().disabled && button().textContent === "Request sent" && !!button().closest(".cards");
     // Told once, in its row among the devices
     const once = [...card().shadowRoot.querySelectorAll(".sheet .name")].filter((x) => x.textContent === "Robot vacuum").length;
+    const high = $('[data-id="clean"]').offsetHeight;
     set({ "vacuum.robot": { state: "cleaning" } });
     await frame();
+    const same = $('[data-id="clean"]').offsetHeight === high;
     const row = [...card().shadowRoot.querySelectorAll('[data-id="clean"] .round')].map((b) => b.dataset.act);
     $('[data-act="halt"]').click();
     set({ "vacuum.robot": { state: "paused" } });
@@ -2902,9 +2904,9 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     $(".back").click();
     $('.room[data-id="bedroom"]').click();
     await frame();
-    return { asked, sent, once, row, calls, unmapped: !button() };
+    return { asked, sent, once, same, row, calls, unmapped: !button() };
   });
-  assert.deepEqual(r, { asked: 1, sent: true, once: 1, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+  assert.deepEqual(r, { asked: 1, sent: true, once: 1, same: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
 });
 
 live("a robot that Home Assistant refuses to send can be asked again at once", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {

@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Slå alarmen til for natten",
   clean_room: "Gør dette rum rent",
   clean_sent: "Opgave sendt",
-  cleans_here: "Gør dette rum rent nu",
   resume: "Genoptag",
   fam_history: "Seneste 24 timer",
   trend_range: "{name}: {a} til {b}",

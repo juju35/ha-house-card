@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Armează alarma pentru noapte",
   clean_room: "Curăță această cameră",
   clean_sent: "Cerere trimisă",
-  cleans_here: "Curăță această cameră acum",
   resume: "Reia",
   fam_history: "Ultimele 24 de ore",
   trend_range: "{name}: de la {a} la {b}",

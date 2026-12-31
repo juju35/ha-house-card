@@ -930,7 +930,7 @@ export class HouseCard extends HTMLElement {
     const send = (kind) => `<button class="${kind} ghost cyan" data-act="clean" data-entity="${hcEsc(c.id)}"${c.how === "sent" ? " disabled" : ""}>${kind === "action" ? hcIcon("mdi:robot-vacuum") : ""}<span>${hcEsc(this._t(c.how === "sent" ? "clean_sent" : "clean_room"))}</span></button>`;
     if (asks && shown) return `<div class="does">${send("action")}</div>`;
     const round = (act, icon) => `<button class="round ghost" data-act="${act}" data-entity="${hcEsc(c.id)}" aria-label="${hcEsc(this._t(act === "halt" ? "pause" : act))}">${hcIcon(icon)}</button>`;
-    const words = asks ? hcEsc(c.state) : [`<b>${hcEsc(c.how === "work" ? this._t("cleans_here") : c.state)}</b>`, ...c.done.map(hcEsc)].join(" · ");
+    const words = asks ? hcEsc(c.state) : [`<b>${hcEsc(c.state)}</b>`, ...c.done.map(hcEsc)].join(" · ");
     const acts = asks ? send("send") : `${c.how === "work" ? round("halt", "mdi:pause") : c.how === "still" ? round("resume", "mdi:play") : ""}${c.how === "back" ? "" : round("dock", "mdi:home-import-outline")}`;
     return `<div class="rows"><div class="row cyan" data-id="clean"><button class="open" data-act="more" data-entity="${hcEsc(c.id)}"><span class="ball">${hcIcon("mdi:robot-vacuum")}</span><span class="words"><span class="name">${hcEsc(c.name)}</span><span class="state">${words}</span></span></button>${acts}</div></div>`;
   }

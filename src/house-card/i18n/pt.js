@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Armar o alarme para a noite",
   clean_room: "Limpar esta divisão",
   clean_sent: "Pedido enviado",
-  cleans_here: "Limpa esta divisão",
   resume: "Retomar",
   fam_history: "Últimas 24 horas",
   trend_range: "{name}: de {a} a {b}",

@@ -431,7 +431,6 @@ export default {
   leave_alarm: "Укључи аларм за ноћ",
   clean_room: "Очисти ову просторију",
   clean_sent: "Захтев послат",
-  cleans_here: "Чисти ову просторију",
   resume: "Настави",
   fam_history: "Последња 24 сата",
   trend_range: "{name}: од {a} до {b}",
