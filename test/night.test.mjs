@@ -1,6 +1,7 @@
 // What is heard, the detectors that say nothing, going to bed, the moment of the sky, the last 24 hours.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { HcCleaning } from "../src/house-card/cleaning.js";
 import { hcHeardRole, hcSoundKind } from "../src/house-card/heard.js";
 import { hcLeaving } from "../src/house-card/leaving.js";
 import { hcBands, hcInventory, hcRead, hcTrendKinds } from "../src/house-card/model.js";
@@ -151,4 +152,49 @@ test("the last 24 hours: the worst measure first, its curve in its box, its limi
   assert.equal(show({ unfolded: false, trends: { read: () => assert.fail("nothing is asked for while it is folded") } }).chart, null);
   const terrace = inventory.rooms.find((x) => x.id === "terrace");
   assert.deepEqual(hcBands(h, inventory, {}, terrace, { kind: "temperature", raw: "°C" }), []);
+});
+
+test("several robots: those that know the room, of its floor, each to be chosen; never another", async () => {
+  const h = makeHass({ cleans: true });
+  const maps = {};
+  const robot = (name, area, rooms, more = {}) => {
+    const id = `vacuum.${name}`;
+    add(h, area, id, more.state ?? "docked", { friendly_name: more.title ?? name, supported_features: 16 + 16384 }, { device: name });
+    h.devices[name] = { id: name, name, ...more.on };
+    maps[id] = Object.fromEntries(rooms.map((r) => [r, ["1"]]));
+  };
+  delete h.states["vacuum.robot"];
+  delete h.entities["vacuum.robot"];
+  h.callWS = async ({ entity_id: id }) => ({ options: { vacuum: { area_mapping: maps[id] } } });
+  const offered = async (room) => {
+    const inventory = hcInventory(h, {});
+    const cleaning = new HcCleaning(() => {});
+    cleaning.know(h, inventory);
+    await new Promise((r) => setTimeout(r));
+    const ask = (id) => cleaning.read(h, inventory, {}, inventory.rooms.find((r) => r.id === id), at).map((x) => `${x.id.slice(7)} ${x.how}`);
+    return { of: ask(room), ask, cleaning };
+  };
+  robot("down", "living", ["living", "kitchen"]);
+  robot("up", "bedroom", ["bedroom", "kids", "living"]);
+  assert.deepEqual((await offered("living")).of, ["down ready"], "the one of the floor, though the other knows the room");
+  assert.deepEqual((await offered("kids")).of, ["up ready"]);
+  assert.deepEqual((await offered("bathroom")).of, [], "no map knows it");
+  maps["vacuum.up"].kitchen = [];
+  assert.deepEqual((await offered("kitchen")).of, ["down ready"], "an area without a zone of the map is not known");
+  // Two on the floor: both, then the one sent alone
+  robot("mop", "kitchen", ["living"]);
+  const two = await offered("living");
+  assert.deepEqual(two.of, ["down ready", "mop ready"]);
+  two.cleaning.send("vacuum.mop", "living", at);
+  assert.deepEqual(two.ask("living"), ["mop sent"]);
+  assert.deepEqual(two.ask("kitchen"), ["down ready"]);
+  // Busy elsewhere, it is not replaced by one that cannot come down
+  delete h.states["vacuum.mop"];
+  h.states["vacuum.down"].state = "cleaning";
+  assert.deepEqual((await offered("living")).of, []);
+  h.states["vacuum.down"].state = "docked";
+  // The same robot from another integration
+  robot("twin", "living", ["living"], { title: "Other", on: { connections: [["mac", "AA:BB"]] } });
+  h.devices.down.connections = [["mac", "aa:bb"]];
+  assert.deepEqual((await offered("living")).of, ["down ready"]);
 });
