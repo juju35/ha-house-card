@@ -65,7 +65,7 @@ export const hmOutsidePicture = ({ type, w, h, lamps = [], low = 0, night = fals
  * attic, under the roof; `w`, `x0`, `x1` the width of the picture and the outside of the walls, `rh` the height of a level;
  * `yard` the place beside the house, `{ id, x, w, h }`; `short` a building without its other floors; `air` more sky over the house. The places are in percents of the picture, `pw` and `ph` their size in it.
  */
-export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x0, x1, rh, short = false, air = 0 }) => {
+export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x0, x1, rh, short = false, air = 0, sky = 30 }) => {
   const placed = (boxes, height) => boxes.map((b) => ({ id: b.id, loft: !!b.loft, yard: !!b.yard, pw: haR(b.w), ph: haR(b.h), left: (b.x / w) * 100, top: (b.y / height) * 100, width: (b.w / w) * 100, height: (b.h / height) * 100 }));
   const beside = (grass) => (yard ? [{ id: yard.id, yard: true, x: yard.x, y: grass - yard.h + 6, w: yard.w, h: yard.h }] : []);
   if (look !== "juju35") {
@@ -73,7 +73,7 @@ export const hmPlan = ({ look = "juju35", floors, loft = null, yard = null, w, x
     return { ...rest, look, w, x0, x1, beside: !!yard, ratio: w / rest.height, places: placed([...boxes, ...beside(rest.grass)], rest.height) };
   }
   const bw = x1 - x0;
-  const top = Math.round(30 + (bw + 76) * 0.232) + air;
+  const top = Math.round(sky + (bw + 76) * 0.232) + air;
   const levels = [];
   const boxes = [];
   let y = top;

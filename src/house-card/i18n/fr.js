@@ -436,4 +436,6 @@ export default {
   trend_range: "{name} : de {a} à {b}",
   ed_show_night: "Afficher « Bonne nuit »",
   ed_show_history: "Afficher les dernières 24 h d’une pièce",
+  house_whole: "Afficher toute la maison",
+  house_strip: "Afficher les pièces en bande",
 };

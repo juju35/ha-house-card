@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: de la {a} la {b}",
   ed_show_night: "Arată „Noapte bună”",
   ed_show_history: "Arată ultimele 24 de ore ale unei camere",
+  house_whole: "Arată toată casa",
+  house_strip: "Arată camerele într-o bandă",
 };

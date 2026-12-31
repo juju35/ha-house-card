@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: od {a} do {b}",
   ed_show_night: "Pokaži »Lahko noč«",
   ed_show_history: "Pokaži zadnjih 24 ur prostora",
+  house_whole: "Prikaži celo hišo",
+  house_strip: "Prikaži prostore v traku",
 };

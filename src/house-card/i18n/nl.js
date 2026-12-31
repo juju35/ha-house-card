@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: {a} tot {b}",
   ed_show_night: "‘Welterusten’ tonen",
   ed_show_history: "De laatste 24 uur van een kamer tonen",
+  house_whole: "Het hele huis tonen",
+  house_strip: "De kamers in een strook tonen",
 };

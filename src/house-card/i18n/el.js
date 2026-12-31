@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: από {a} έως {b}",
   ed_show_night: "Εμφάνιση «Καληνύχτα»",
   ed_show_history: "Εμφάνιση των τελευταίων 24 ωρών ενός δωματίου",
+  house_whole: "Εμφάνιση όλου του σπιτιού",
+  house_strip: "Εμφάνιση των δωματίων σε λωρίδα",
 };

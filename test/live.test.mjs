@@ -889,10 +889,100 @@ live("a view for each project installed, none without", { ...PROJECTS, setup: FE
 live("without any project the card has no bar and no bell", {}, async (page) => {
   assert.deepEqual(await page.evaluate(() => [$(".views").hidden, !!$(".bell"), !!$(".goto")]), [true, false, false]);
 });
+const PRESS = `window.act = async (id) => { $('[data-act="' + id + '"]').click(); await frame(); };
+window.cells = () => [...card().shadowRoot.querySelectorAll(".cell")].map((c) => c.dataset.id);
+window.tall = () => Math.round($(".scene").getBoundingClientRect().height);`;
+live("on a phone, a view has the rooms in a strip, the house comes back with a button and the browser remembers it", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = { house: [tall(), !!$(".strip"), !!$(".refold")] };
+    await view("security");
+    out.strip = [tall(), !!$(".house"), cells().slice(0, 2), cells().length === card()._model.rooms.length + 1];
+    // A room that raises an alert is marked where it stands
+    const before = cells();
+    set({ "binary_sensor.kids_window": { state: "on" } });
+    await frame();
+    out.still = JSON.stringify(cells()) === JSON.stringify(before);
+    const strip = $(".strip");
+    strip.scrollLeft = 200;
+    await act("whole");
+    out.whole = [tall(), !!$(".strip"), !!$(".refold"), localStorage.getItem("ha-house-card.whole")];
+    await view("info");
+    out.kept = !!$(".house");
+    await act("whole");
+    out.back = [!!$(".strip"), !!$(".refold")];
+    await view("home");
+    out.home = [tall(), !!$(".strip"), !!$(".refold")];
+    return out;
+  });
+  const [tall] = r.house;
+  assert.deepEqual(r.house.slice(1), [false, false]);
+  assert.ok(tall < 460, `the house leaves room under it: ${tall}`);
+  assert.ok(r.strip[0] < 130, `the strip is low: ${r.strip[0]}`);
+  assert.deepEqual([r.strip[1], r.strip[2][0], r.strip[3], r.still], [false, "whole", true, true]);
+  assert.deepEqual(r.whole, [tall, false, true, "1"]);
+  assert.deepEqual([r.kept, r.back, r.home], [true, [true, false], [tall, false, false]]);
+});
+
+live("on a phone, a room pressed in the strip opens, and the strip comes back where it was slid", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    await view("comfort");
+    $(".strip").scrollLeft = 240;
+    const id = cells().at(-1);
+    $('.cell[data-id="' + id + '"]').click();
+    await frame();
+    const open = card()._open === id;
+    await act("back");
+    return [open, $(".strip").scrollLeft, card().shadowRoot.activeElement?.dataset.id === id];
+  });
+  assert.deepEqual(r, [true, 240, true]);
+});
+
+live("in the strip, the rooms that draw much come first, and a long press switches the lights of one", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    set({}, { callService: async (...a) => calls.push(a.slice(0, 2).join(".")) });
+    await view("energy");
+    const first = [...card().shadowRoot.querySelectorAll(".cell .said")].slice(1).map((x) => x.classList.contains("amber"));
+    const press = (type) => $('.cell[data-id="kitchen"] .thumb').dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: 5, clientY: 5 }));
+    press("pointerdown");
+    await new Promise((done) => setTimeout(done, 700));
+    press("pointerup");
+    return [first.lastIndexOf(true) < first.filter(Boolean).length && first[0], calls];
+  });
+  assert.deepEqual(r, [true, ["homeassistant.turn_off"]]);
+});
+
+live("on a phone scrolled down, a view keeps its bar under the finger", { ...PROJECTS, height: 480, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const at = () => Math.round($(".views").getBoundingClientRect().top);
+    scrollTo(0, 420);
+    await frame();
+    const was = at();
+    await view("upkeep");
+    return [was, at(), scrollY > 0];
+  });
+  assert.ok(Math.abs(r[0] - r[1]) <= 1, `${r}`);
+  assert.equal(r[2], true);
+});
+
+for (const [name, width] of [["a narrow card on a wide screen", 390], ["a small tablet", 700], ["a computer", 1240]])
+  live(`${name} keeps its whole house in every view`, { ...PROJECTS, width, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+    if (width === 390) await page.setViewportSize({ width: 1280, height: 900 });
+    const r = await page.evaluate(async () => {
+      await new Promise((done) => setTimeout(done, 100));
+      const mode = card()._mode();
+      const before = tall();
+      await view("security");
+      return [mode, tall() === before, !!$(".strip"), !!$(".refold")];
+    });
+    assert.deepEqual(r, [width === 390 ? "narrow" : "wide", true, false, false]);
+  });
+
 live("the flow of the energy is followed only while its view is shown", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = [window.followed || 0];
     await view("energy");
+    $('[data-act="whole"]').click();
     out.push(window.followed, !!$(".trace"), !!$(".over .flow"));
     await view("rules");
     out.push(window.followed);
@@ -1045,7 +1135,9 @@ live("the family: its inventory once, its calendars and its vote only in its vie
     const out = { start: [asked("family_panel/inventory"), asked("call_service"), window.voting || 0], see: rows().includes("School note to sign") };
     await view("family");
     out.open = [asked("call_service"), window.voting, rows()];
-    out.coming = $(".coming:not([hidden])")?.textContent;
+    out.coming = [...card().shadowRoot.querySelectorAll(".cell.away > :not(.thumb)")].map((x) => x.textContent).join("");
+    $('[data-act="whole"]').click();
+    out.whole = $(".coming:not([hidden])")?.textContent;
     await view("home");
     out.left = [window.voting, !!$(".coming:not([hidden])")];
     set({ "sensor.charlie_to_sign": { state: "0" } });
@@ -1056,7 +1148,7 @@ live("the family: its inventory once, its calendars and its vote only in its vie
   assert.deepEqual(r.start, [1, 0, 0]);
   assert.equal(r.see, true);
   assert.deepEqual(r.open, [1, 1, ["Swimming lesson", "Vegetable lasagne", "Recycling", "Charlie", "Film tonight or board game?"]]);
-  assert.equal(r.coming, "RobinBack in 18 min");
+  assert.deepEqual([r.coming, r.whole], ["RobinBack in 18 min", "RobinBack in 18 min"]);
   assert.deepEqual([r.left, r.signed], [[0, false], false]);
 });
 live("a user kept from Family Panel or Security Panel has neither view, and nothing is asked", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
@@ -1080,6 +1172,7 @@ live("a door is locked from the view of the security, never unlocked", { ...PROJ
     set({ "lock.front_door": { state: "unlocked" } });
     await frame();
     $('.lists [data-act="lock"]').click();
+    $('[data-act="whole"]').click();
     return [locked, calls, !!$(".over .pulse")];
   });
   assert.deepEqual(r, [false, [["lock", "lock", { entity_id: "lock.front_door" }]], true]);
@@ -1144,9 +1237,9 @@ for (const [name, width, per] of [["held sideways", 645, 5], ["held upright", 37
   live(`on a phone ${name}, the building loses its other floors too, and keeps so when the bars of the browser leave`, { config: { house_style: "apartment" }, width, height: 470 }, async (page) => {
     const read = () => page.evaluate(async () => (await frame(), await frame(), { house: $(".house").getBoundingClientRect().height, w: card()._layouts, bottom: $(".home").getBoundingClientRect().bottom + scrollY, stacked: $(".lists").getBoundingClientRect().top > $(".home").getBoundingClientRect().bottom - 1 }));
     const short = await read();
-    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["apartment wide", "apartment wide short"] : ["apartment narrow", "apartment narrow short"]);
+    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["apartment wide", "apartment wide short"] : ["apartment phone", "apartment phone short"]);
     assert.ok(short.stacked);
-    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "apartment wide" : "apartment narrow");
+    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "apartment wide" : "apartment phone");
     assert.ok(whole > 100, String(whole));
     await page.setViewportSize({ width: width + 32, height: Math.round(short.bottom + whole + 90) });
     await page.waitForTimeout(200);
@@ -1481,7 +1574,7 @@ live("the network: its inventory asked in its view alone, the devices that do no
     const asked = () => window.asked.filter((x) => x === "network_panel/inventory").length;
     const out = [asked()];
     await view("network");
-    out.push(asked(), rows(), $('.room[data-id="kids"] .tag b')?.textContent);
+    out.push(asked(), rows(), $('.cell[data-id="kids"] .said')?.textContent);
     set({ "light.kids_night_lamp": { state: "off" } });
     await frame();
     out.push(rows());

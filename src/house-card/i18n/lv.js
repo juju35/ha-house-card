@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: no {a} līdz {b}",
   ed_show_night: "Rādīt “Ar labu nakti”",
   ed_show_history: "Rādīt istabas pēdējās 24 stundas",
+  house_whole: "Rādīt visu māju",
+  house_strip: "Rādīt telpas joslā",
 };

@@ -25,6 +25,7 @@ import { HcTrends, hcTrend, hcTrendCard } from "./trends.js";
 import { hcLeave, hcLeaving, hcLeavingList } from "./leaving.js";
 import { hcSeason, hcSeasonOver } from "./seasons.js";
 import { HC_STEPS, HcReplay, hcReplayBar } from "./replay.js";
+import { HC_THUMB, hcKeepWhole, hcStripOrder, hcStripRoom, hcWholeKept } from "./strip.js";
 import { HcTablet } from "./tablet.js";
 import { HcWayBack } from "./way-back.js";
 import { hcAwaitWall, hcOpenWall, hcWallCameras, hcWallConfig } from "./camera-wall.js";
@@ -44,6 +45,10 @@ const HC_NARROW = 870;
 // rooms side by side, fewer floors, the lists under it. The same way, two widths.
 const HC_BROAD = 560;
 const HC_SLIM = 530;
+// The screen of a phone: a narrow card in a column of a wider one is not on a phone, and stays as it is
+const HC_PHONE = 600;
+// A room of the house, or of the strip
+const HC_ROOM = ".room, .cell[data-act='room']";
 // On a wide screen: the part of the house in the width (the columns of `.body`), the height of its header and of the bar of the views
 const HC_HOME = 1.62 / 2.62;
 const HC_BARS = 134;
@@ -233,9 +238,9 @@ export class HouseCard extends HTMLElement {
     root.addEventListener("pointerdown", (ev) => this._press(ev));
     for (const type of ["pointerup", "pointercancel", "pointermove"]) root.addEventListener(type, (ev) => this._release(ev));
     // A long press on a room must not open the menu of the browser over its picture
-    root.addEventListener("contextmenu", (ev) => ev.target.closest?.(".room") && ev.pointerType !== "mouse" && ev.preventDefault());
+    root.addEventListener("contextmenu", (ev) => ev.target.closest?.(HC_ROOM) && ev.pointerType !== "mouse" && ev.preventDefault());
     // Nor the mouse take the picture away
-    root.addEventListener("dragstart", (ev) => ev.target.closest?.(".room") && ev.preventDefault());
+    root.addEventListener("dragstart", (ev) => ev.target.closest?.(HC_ROOM) && ev.preventDefault());
     root.addEventListener("input", (ev) => {
       if (!this._replay || ev.target.type !== "range") return;
       this._replay.play(false);
@@ -249,6 +254,7 @@ export class HouseCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._whole ??= hcWholeKept();
     this._wayBack.start();
     this._sizes?.observe(this);
     this._onResize ||= () => this._sized(this.clientWidth);
@@ -313,13 +319,14 @@ export class HouseCard extends HTMLElement {
     const wide = width >= (this._wide ? HC_NARROW : HC_WIDE);
     // The screen given to the cameras is not the one of the house
     if (!width || this._wall) return;
-    const was = [!!this._wide, !!this._broad, !!this._short, this._rise].join();
+    const was = [!!this._wide, !!this._broad, !!this._phone, !!this._short, this._rise].join();
     this._wide = wide;
     this._broad = width >= (this._broad ? HC_SLIM : HC_BROAD);
+    this._phone = this._onPhone();
     this._short = this._tooTall(width);
     this._rise = this._toFill(width);
     // Over the whole screen, the house is as wide as the height of the screen lets it be
-    if (was === [this._wide, this._broad, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
+    if (was === [this._wide, this._broad, this._phone, this._short, this._rise].join()) return this._drawn && this._kind !== "mini" && this._stretch();
     // Drawn in the next frame: drawn at once, the new height would call the observer again (Safari says so)
     requestAnimationFrame(() => {
       if (!this.isConnected) return;
@@ -452,7 +459,16 @@ export class HouseCard extends HTMLElement {
   }
 
   _mode() {
-    return this._broad ? "wide" : "narrow";
+    return this._broad ? "wide" : this._phone ? "phone" : "narrow";
+  }
+
+  _onPhone() {
+    return !this._broad && !this.preview && globalThis.innerWidth < HC_PHONE;
+  }
+
+  // The rooms in a strip in place of the house: on a phone, over the list of a view
+  get _stripped() {
+    return !!this._phone && !!this._view && !this._whole && this._inventory.rooms.length > 0;
   }
 
   _render() {
@@ -471,6 +487,7 @@ export class HouseCard extends HTMLElement {
       }
       this._wide = this.clientWidth >= HC_WIDE;
       this._broad = this.clientWidth >= HC_BROAD;
+      this._phone = this._onPhone();
     }
     this._lang = hcLang(HC_I18N, h, this._config);
     if (!this._inventory) {
@@ -520,7 +537,7 @@ export class HouseCard extends HTMLElement {
     const sun = h.states["sun.sun"];
     this._dim = !!this._resting && this._spread && (sun ? sun.state === "below_horizon" : this._dark);
     // Nothing to write when all that is shown is the same
-    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._short, this._rise, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
+    const shown = JSON.stringify([this._model, this._lang, this._wide, this._broad, this._phone, this._whole, this._short, this._rise, this._open, this._dark, this._night, this._kind, this._tablet?.spread, this._dim]);
     if (shown !== this._shown) {
       this._shown = shown;
       this._still(() => {
@@ -705,6 +722,7 @@ export class HouseCard extends HTMLElement {
   _scene(model) {
     // What comes from outside says nothing of the rooms: the house stays as it is
     const m = model.view?.id === "info" ? { ...model, view: null } : model;
+    if (this._stripped) return this._strip(m);
     const { plan, yards } = this._plan(this._mode(), this._short, this._rise);
     const by = new Map(m.rooms.map((r) => [r.id, r]));
     const frame = plan || yards.length ? `${plan ? `<div class="house" style="aspect-ratio:${plan.ratio.toFixed(4)}"></div>` : ""}${yards.map(({ w, h }) => `<div class="yard" style="aspect-ratio:${w}/${h}"></div>`).join("")}` : `<div class="empty">${hcEsc(this._t("no_rooms"))}</div>`;
@@ -720,11 +738,65 @@ export class HouseCard extends HTMLElement {
       const width = 100 / ids.length;
       hcFillParts(boxes[i], [shell(hcYardPicture({ count: ids.length, w, h, night: this._night, weather: this._sky, at: this._model.moment.at, season: this._model.moment.season })), ...ids.map((id, k) => this._room(m, by.get(id), { yard: true, left: k * width, top: 0, width, height: 100, pw: Math.round(w / ids.length), ph: h })), hcYardOver({ w, h }, i ? { bins: [] } : m.signs), this._coming(m, !i)]);
     });
+    const folder = this._phone && model.view ? this._refold() : this._folder;
+    if (!this._phone || !model.view) folder?.remove();
+    else if (folder.parentNode !== this._el.scene) this._el.scene.append(folder);
+  }
+
+  // The button that puts the house back in its strip, over the sky: one element, kept
+  _refold() {
+    if (!this._folder) {
+      this._folder = document.createElement("button");
+      this._folder.className = "refold";
+      this._folder.dataset.act = "whole";
+      this._folder.innerHTML = hcIcon("mdi:arrow-collapse-vertical");
+    }
+    const text = this._t("house_strip");
+    if (this._folder.title !== text) {
+      this._folder.title = text;
+      this._folder.setAttribute("aria-label", text);
+    }
+    return this._folder;
+  }
+
+  // The order is the one of the moment the view opens: a room never moves under the finger
+  _strip(m) {
+    const { plan, yards } = this._plan("phone", this._short);
+    const by = new Map(m.rooms.map((r) => [r.id, r]));
+    const says = (id) => this._says(m, by.get(id));
+    const ids = [...(plan?.places.map((p) => p.id) || []), ...yards.flatMap((y) => y.ids)].filter((id) => by.has(id));
+    if (this._ranks?.length !== ids.length || this._ranks.some((id) => !ids.includes(id))) this._ranks = hcStripOrder(ids, says);
+    if (this._framed !== "strip") {
+      this._framed = "strip";
+      this._el.scene.innerHTML = '<div class="strip"></div>';
+    }
+    const all = this._t("house_whole");
+    hcFillParts(this._el.scene.firstChild, [
+      `<button class="cell whole" data-id="whole" data-act="whole" title="${hcEsc(all)}" aria-label="${hcEsc(all)}"><span class="thumb">${hcIcon("mdi:home-search-outline")}</span><b>${hcEsc(this._t("title"))}</b><span class="said"></span></button>`,
+      ...this._away(m, true).map((p) => `<button class="cell away" data-id="${hcEsc(p.id)}" data-act="more" data-entity="${hcEsc(p.id)}"><span class="thumb">${this._face(p)}</span><b>${hcEsc(p.name)}</b><span class="said ${p.level}">${hcEsc(p.place)}</span></button>`),
+      ...this._ranks.map((id) => {
+        const r = by.get(id);
+        const here = this._here(m, id);
+        return hcStripRoom({ id, name: r.name, src: this._picture(r, HC_THUMB.w, HC_THUMB.h, r.place === "outside"), s: says(id), faces: here.map((q) => this._face(q)).join(""), icon: hcIcon, label: this._label(m, r, says(id), here) });
+      }),
+    ]);
+  }
+
+  _here(m, id) {
+    return m.view && !["family", "security"].includes(m.view.id) ? [] : m.people.filter((q) => q.room === id);
+  }
+
+  _label(m, r, says, here) {
+    return [r.name, says.value, says.alert?.text, says.chip?.text, r.lit.length ? this._tn("lights_on", r.lit.length) : "", ...here.map((q) => q.name)].filter(Boolean).join(", ");
+  }
+
+  _away(m, here) {
+    return here ? m.people.filter((p) => m.view?.coming?.includes(p.id)) : [];
   }
 
   // Those away, on their way or not: outside, in the view of the family. On a phone in the first row under the house.
   _coming(m, here) {
-    const list = here ? m.people.filter((p) => m.view?.coming?.includes(p.id)) : [];
+    const list = this._away(m, here);
     return `<div class="coming"${list.length ? "" : " hidden"}>${list.map((p) => `<span>${this._face(p)}<span><b>${hcEsc(p.name)}</b>${hcEsc(p.place)}</span></span>`).join("")}</div>`;
   }
 
@@ -741,8 +813,8 @@ export class HouseCard extends HTMLElement {
 
   _room(m, r, p) {
     const says = this._says(m, r);
-    const here = m.view && !["family", "security"].includes(m.view.id) ? [] : m.people.filter((q) => q.room === r.id);
-    const label = [r.name, says.value, says.alert?.text, says.chip?.text, r.lit.length ? this._tn("lights_on", r.lit.length) : "", ...here.map((q) => q.name)].filter(Boolean).join(", ");
+    const here = this._here(m, r.id);
+    const label = this._label(m, r, says, here);
     const at = [p.left, p.top, p.width, p.height].map((v) => v.toFixed(3));
     const { alert, chip } = says;
     const cable = r.parked?.how === "charging" && !p.loft && !p.yard ? hcCable(r.type, p.pw, p.ph, r.openings) : "";
@@ -1075,7 +1147,7 @@ export class HouseCard extends HTMLElement {
   _press(ev) {
     this._held = false;
     clearTimeout(this._holding);
-    const room = ev.target.closest?.(".room");
+    const room = ev.target.closest?.(HC_ROOM);
     if (!room || ev.button || this._replay) return;
     const { id } = room.dataset;
     this._from = [ev.clientX, ev.clientY];
@@ -1247,6 +1319,10 @@ export class HouseCard extends HTMLElement {
       }
       case "view":
         return this._turn(id === "home" || (id === this._view && HC_VIEWS[id].bell) ? null : id);
+      case "whole":
+        this._whole = !this._whole;
+        hcKeepWhole(this._whole);
+        return this._lower(() => this._render());
       case "done":
         return hcCall(h, "maintenance", "done", { item: entity });
       case "lock":
@@ -1325,9 +1401,22 @@ export class HouseCard extends HTMLElement {
   // Another view of the house: an open room closes.
   _turn(view, leaving = false) {
     this._leaveInfo();
-    this._view = view;
-    this._leaving = leaving;
-    this._show(null);
+    if (view !== this._view) this._ranks = null;
+    this._lower(() => {
+      this._view = view;
+      this._leaving = leaving;
+      this._show(null);
+    });
+  }
+
+  // The house gives way to its strip: the bar of the views stays under the finger as long as there is a page above it, never its
+  // list alone. The other way nothing moves: the house is what is looked at.
+  _lower(change) {
+    const at = () => this._el?.views.getBoundingClientRect().top ?? 0;
+    const before = at();
+    change();
+    const moved = this._phone && this._stripped ? at() - before : 0;
+    if (moved < 0) window.scrollBy(0, moved);
   }
 
   // The next time, it opens on what counts then
@@ -1362,12 +1451,16 @@ export class HouseCard extends HTMLElement {
   // On a phone the room takes the place of the house, and would open on its middle.
   _go(id) {
     const left = this._open;
+    const strip = () => this._el?.scene.querySelector(".strip");
+    if (id && !left) this._slid = strip()?.scrollLeft;
     this._show(id);
+    // Hidden behind the room, the strip went back to its start
+    if (!id && this._slid && strip()) strip().scrollLeft = this._slid;
     this._toTop();
     // On a phone, back on the house: from the top of the page, when the card is on its first screen. Not from a window over the page
     if (!id && this._handheld && scrollY && this.getBoundingClientRect().top + scrollY < innerHeight / 2 && !hcBoxed(this)) scrollTo({ top: 0 });
     // The focus goes in the room, then back to it
-    const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(".room")].find((el) => el.dataset.id === left);
+    const to = id ? this.shadowRoot.querySelector(".back") : [...this.shadowRoot.querySelectorAll(HC_ROOM)].find((el) => el.dataset.id === left);
     to?.focus({ preventScroll: true });
   }
 

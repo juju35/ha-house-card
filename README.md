@@ -69,7 +69,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **A link to a room**: `?room=kitchen` at the end of the address of the dashboard opens it.
 - **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
-- **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
+- **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it, and in a view [the rooms stand in a strip](#on-a-phone) so that its list comes at once.
 - **Light on your dashboard**: a light changes one picture, the updates of the rest of your home change nothing, and the page never moves by itself.
 
 ### House mini
@@ -134,6 +134,10 @@ type: custom:house-card
 ```
 
 On a computer, give it room: a **Panel** view, or a section with a wide `column_span`. From 900 px the lists stand beside the house; from 560 px (a phone held sideways, a small tablet) they stay under it, with more rooms side by side than on a phone.
+
+#### On a phone
+
+The floors of a tall house are lower, so that the people, the buttons and the lists are not far under it. In a view (*Info*, *Comfort*, *Security*…) the rooms stand side by side in a strip that slides, those with something to say first: a tap opens one, a long press switches its lights. *House*, at the start of the strip, shows the whole house again, with what the view draws on it, and the button in its sky puts it back in the strip. The browser remembers which one you want.
 
 A fuller example:
 

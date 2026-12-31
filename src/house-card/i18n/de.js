@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: {a} bis {b}",
   ed_show_night: "„Gute Nacht“ anzeigen",
   ed_show_history: "Die letzten 24 Stunden eines Raums anzeigen",
+  house_whole: "Das ganze Haus zeigen",
+  house_strip: "Räume als Leiste zeigen",
 };

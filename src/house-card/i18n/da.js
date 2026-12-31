@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: {a} til {b}",
   ed_show_night: "Vis “Godnat”",
   ed_show_history: "Vis de seneste 24 timer i et rum",
+  house_whole: "Vis hele huset",
+  house_strip: "Vis rummene i en stribe",
 };

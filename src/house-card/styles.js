@@ -76,6 +76,27 @@ export const HC_STYLES = `
   .face > img, .face > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
   .grey .face > * { filter: grayscale(1); opacity: .75; }
 
+  /* A phone: the rooms side by side over the list of a view, and what puts the house back there */
+  .strip { display: flex; gap: 8px; padding: 2px 12px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--sky); color: var(--onsky); }
+  .strip::-webkit-scrollbar { display: none; }
+  .cell { flex: none; width: 100px; padding: 0; border: 0; background: none; text-align: center; --k: currentColor; }
+  .thumb { position: relative; display: grid; place-items: center; height: 75px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.3); background: var(--glass); color: var(--onglass); --mdc-icon-size: 26px; }
+  .thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .cell.at-amber .thumb::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
+  .cell.at-blue .thumb::after { box-shadow: inset 0 0 0 2px var(--edge-blue); }
+  .cell.at-red .thumb::after { box-shadow: inset 0 0 0 3px var(--edge-red); }
+  .cell .who .face { width: 30px; height: 30px; }
+  .away .face { width: 52px; height: 52px; }
+  .cell { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .cell.pressed .thumb::after { box-shadow: inset 0 0 0 5px #ffd23f; transition: box-shadow .35s .15s; }
+  .cell > b { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell > .said { display: block; width: max-content; max-width: 100%; box-sizing: border-box; min-height: 17px; margin: 1px auto 0; font-size: 12px; line-height: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell > .said:is(.amber, .red, .blue, .green, .violet, .cyan, .grey):not(:empty) { padding: 0 5px; border-radius: 9px; background: var(--glass); color: var(--k); }
+  .cell.whole { width: 56px; }
+  .cell:focus-visible { outline-offset: 0; border-radius: 12px; }
+  .refold { position: absolute; z-index: 2; top: 78px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 21px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
   /* The views: the bar under the house, the bell, what is laid over the drawing */
   .views { display: flex; padding: 0 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
   .view { flex: 1 0 48px; min-width: 0; height: 60px; padding: 0; border: 0; background: transparent; color: var(--sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; --mdc-icon-size: 22px; }

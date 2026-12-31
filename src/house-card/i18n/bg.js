@@ -436,4 +436,6 @@ export default {
   trend_range: "{name}: от {a} до {b}",
   ed_show_night: "Покажи „Лека нощ“",
   ed_show_history: "Покажи последните 24 часа на стая",
+  house_whole: "Покажи цялата къща",
+  house_strip: "Покажи стаите в лента",
 };
