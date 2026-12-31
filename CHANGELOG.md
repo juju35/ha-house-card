@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.0 - 2026-12-31
+
+### Features
+- **Your town in the Info view**, in its header and with the weather. It is found by itself with Météo-France; `info.city` sets it with another integration, or takes it away (`false`).
+
+### Fixes
+- The header of the Info view tells the next bus or train by its line, its destination and its time. It listed the destinations alone, which read as a list of towns.
+
 ## 1.20.0 - 2026-12-31
 
 ### Features

@@ -40,7 +40,7 @@ const shots = [
   ...pair("house-states", { width: 390, mock: { trouble: true, quiet: true } }),
   ...pair("house-rain", { width: 390, mock: { weather: "rainy" } }),
   ...pair("house-snow", { width: 390, mock: { weather: "snowy" } }),
-  ...pair("view-info", { width: 390, mock: { projects: true }, view: "info", config: { info: { wero: { url: "https://example.com/pay" }, wifi: { ssid: "Guests" } } } }),
+  ...pair("view-info", { width: 390, mock: { projects: true }, view: "info", config: { info: { city: "Riverside", wero: { url: "https://example.com/pay" }, wifi: { ssid: "Guests" } } } }),
   ...pair("view-comfort", { width: 390, mock: { projects: true }, view: "comfort" }),
   ...pair("view-security", { width: 390, mock: { projects: true }, view: "security" }),
   ...pair("view-family", { width: 390, mock: { projects: true }, view: "family" }),

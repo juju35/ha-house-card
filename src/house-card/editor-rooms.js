@@ -219,8 +219,8 @@ export class HouseRoomsEditor extends HTMLElement {
     const several = (name, domain) => ({ name, selector: { entity: { multiple: true, filter: { domain } } } });
     const text = (name, type = "text") => ({ name, selector: { text: { type } } });
     return [
-      [several("calendars", "calendar"), several("lists", "todo"), text("wero", "url"), text("wifi"), text("wifi_password", "password")],
-      { calendars: hcList(own.calendars), lists: hcList(own.lists), wero: hcObject(own.wero).url ?? "", wifi: hcObject(own.wifi).ssid ?? "", wifi_password: hcObject(own.wifi).password ?? "" },
+      [text("city"), several("calendars", "calendar"), several("lists", "todo"), text("wero", "url"), text("wifi"), text("wifi_password", "password")],
+      { city: typeof own.city === "string" ? own.city : "", calendars: hcList(own.calendars), lists: hcList(own.lists), wero: hcObject(own.wero).url ?? "", wifi: hcObject(own.wifi).ssid ?? "", wifi_password: hcObject(own.wifi).password ?? "" },
     ];
   }
 
@@ -470,8 +470,8 @@ export class HouseRoomsEditor extends HTMLElement {
 
   _form(form, value) {
     if (form === "f-info") {
-      const { wero, wifi } = hcInfoConfig(this._config);
-      return this._sendInfo({ calendars: value.calendars, lists: value.lists, wero: hcWith(hcObject(wero), { url: value.wero || undefined }), wifi: hcWith(hcObject(wifi), { ssid: value.wifi || undefined, password: value.wifi_password || undefined }) });
+      const { wero, wifi, city } = hcInfoConfig(this._config);
+      return this._sendInfo({ city: value.city || (city === false ? false : undefined), calendars: value.calendars, lists: value.lists, wero: hcWith(hcObject(wero), { url: value.wero || undefined }), wifi: hcWith(hcObject(wifi), { ssid: value.wifi || undefined, password: value.wifi_password || undefined }) });
     }
     const id = this._room;
     if (form === "f-add") {

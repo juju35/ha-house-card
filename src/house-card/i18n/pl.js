@@ -414,6 +414,7 @@ export default {
   ed_calendars: "Kalendarze",
   ed_lists: "Listy zadań",
   ed_wero: "Link Wero",
+  ed_city: "Miejscowość",
   ed_wifi: "Nazwa Wi-Fi",
   ed_wifi_password: "Hasło Wi-Fi",
   silent: "Czujnik milczy",

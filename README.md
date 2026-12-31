@@ -336,6 +336,7 @@ info:
   hide: [bins]
   unfold:
     transport: true                 # always; false: never; auto by default
+  city: Riverside                   # false for none
   calendars: [calendar.family]      # instead of those found
   lists: [todo.shopping]
   wero:                             # the options of Wero Card
@@ -349,6 +350,8 @@ info:
     school:
       school_days: [mon, tue, thu, fri]
 ```
+
+Under the title, the header tells your town and what comes first: the next bus with its line and its time, the parcels of the day… The town is the name of the weather entity of [Météo-France](https://www.home-assistant.io/integrations/meteo_france/); with another integration, write it in `city` (**Town** in the visual editor).
 
 A Wi-Fi password written here can be read by whoever can open the dashboard: `password_entity` keeps it out of it.
 

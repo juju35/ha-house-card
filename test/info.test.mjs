@@ -84,6 +84,22 @@ test("the weather: the rain to come, and the alerts in their colour", () => {
   assert.equal(family(info(put(home(), "meteo_france", "sensor.weather_alert", "Vert", { Orages: "Vert" })), "weather").tiles.length, 1);
 });
 
+test("the header: the town, then the next departure by its line and its time, not a list of places", () => {
+  const under = (hass, config) => info(hass, config).under;
+  const only = { hide: ["parcels", "agenda", "school", "lists", "bins"] };
+  assert.equal(under(home(), { ...only, city: " Riverside " }), "Riverside · C4 → Station · 4 min");
+  assert.equal(under(home(), only), "C4 → Station · 4 min");
+  const hass = home();
+  hass.states["weather.home"].attributes.friendly_name = "Rennes";
+  assert.equal(under(hass, only), "C4 → Station · 4 min", "the name of any other weather is not a town");
+  hass.entities["weather.home"].platform = "meteo_france";
+  assert.equal(under(hass, only), "Rennes · C4 → Station · 4 min");
+  assert.match(family(info(hass, only), "weather").sub, /^Rennes · 14° · /);
+  assert.equal(under(hass, { ...only, city: false }), "C4 → Station · 4 min");
+  // The weather says it itself
+  assert.match(under(hass, { hide: [...only.hide, "transport"], cards: [{ type: "markdown" }] }), /^Rennes · 14° · /);
+});
+
 test("hidden, folded, in another order, with other cards and the options of a card", () => {
   const config = { order: ["lists", "cards"], hide: ["bins"], unfold: { lists: true, parcels: false }, cards: [{ type: "markdown", content: "a" }], options: { parcels: { max_events: 2, type: "custom:other" } } };
   const view = info(home(), config);
