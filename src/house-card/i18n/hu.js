@@ -430,10 +430,12 @@ export default {
   night_kept: "Változatlanul marad: {names}",
   leave_alarm: "Riasztó élesítése éjszakára",
   clean_room: "A szoba takarítása",
-  cleans_here: "Ezt a szobát takarítja",
+  clean_sent: "Kérés elküldve",
   resume: "Folytatás",
   fam_history: "Az elmúlt 24 óra",
   trend_range: "{name}: {a} – {b}",
   ed_show_night: "A „Jó éjszakát” megjelenítése",
   ed_show_history: "Egy szoba elmúlt 24 órájának megjelenítése",
+  house_whole: "A teljes ház megjelenítése",
+  house_strip: "A szobák megjelenítése sávban",
 };

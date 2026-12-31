@@ -430,10 +430,12 @@ export default {
   night_kept: "Blijven zoals ze zijn: {names}",
   leave_alarm: "Alarm inschakelen voor de nacht",
   clean_room: "Deze kamer schoonmaken",
-  cleans_here: "Maakt deze kamer schoon",
+  clean_sent: "Opdracht verstuurd",
   resume: "Hervatten",
   fam_history: "Laatste 24 uur",
   trend_range: "{name}: {a} tot {b}",
   ed_show_night: "‘Welterusten’ tonen",
   ed_show_history: "De laatste 24 uur van een kamer tonen",
+  house_whole: "Het hele huis tonen",
+  house_strip: "De kamers in een strook tonen",
 };

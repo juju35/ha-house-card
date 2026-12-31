@@ -430,10 +430,12 @@ export default {
   night_kept: "Залишається як є: {names}",
   leave_alarm: "Увімкнути охорону на ніч",
   clean_room: "Прибрати цю кімнату",
-  cleans_here: "Прибирає цю кімнату",
+  clean_sent: "Запит надіслано",
   resume: "Продовжити",
   fam_history: "Останні 24 години",
   trend_range: "{name}: від {a} до {b}",
   ed_show_night: "Показувати «На добраніч»",
   ed_show_history: "Показувати останні 24 години кімнати",
+  house_whole: "Показати весь дім",
+  house_strip: "Показати кімнати стрічкою",
 };

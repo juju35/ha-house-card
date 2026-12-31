@@ -430,10 +430,12 @@ export default {
   night_kept: "Rămân cum sunt: {names}",
   leave_alarm: "Armează alarma pentru noapte",
   clean_room: "Curăță această cameră",
-  cleans_here: "Curăță această cameră acum",
+  clean_sent: "Cerere trimisă",
   resume: "Reia",
   fam_history: "Ultimele 24 de ore",
   trend_range: "{name}: de la {a} la {b}",
   ed_show_night: "Arată „Noapte bună”",
   ed_show_history: "Arată ultimele 24 de ore ale unei camere",
+  house_whole: "Arată toată casa",
+  house_strip: "Arată camerele într-o bandă",
 };

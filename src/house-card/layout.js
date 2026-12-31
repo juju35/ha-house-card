@@ -7,9 +7,15 @@ const HC_SIZES = {
   wide: { w: 800, x0: 96, x1: 704, rh: 136, per: 5 },
   terrace: { w: 800, x0: 96, x1: 566, rh: 136, per: 3 },
   narrow: { w: 390, x0: 22, x1: 368, rh: 112, per: 3 },
+  // A phone: see hcLow
+  phone: { w: 390, x0: 22, x1: 368, rh: 112, per: 3, sky: 12 },
   mini: { w: 4800, x0: 4090, x1: 4510, rh: 128, per: 4 },
 };
-const HC_YARDS = { wide: { w: 800, h: 120, per: 4 }, narrow: { w: 390, h: 104, per: 2 } };
+const HC_YARDS = { wide: { w: 800, h: 120, per: 4 }, narrow: { w: 390, h: 104, per: 2 }, phone: { w: 390, h: 104, per: 2 } };
+// On a phone the floors share this height, within these two: the house of one or two floors keeps its own, a taller one leaves
+// room under it for what is read there.
+const HC_FLOORS = { all: 312, least: 78, most: 112 };
+const hcLow = (rows) => Math.max(HC_FLOORS.least, Math.min(HC_FLOORS.most, Math.floor(HC_FLOORS.all / rows))) - HC_FLOORS.most;
 
 // `list` in rows of `per` at most, as even as possible.
 const hcRows = (list, per) => {
@@ -34,7 +40,6 @@ const hcFloors = (rooms, per) => {
 /** The plan of the house (null without a room), and the rows of places outside, under it. `short`: a building without its other floors;
  * `rise`: for the house to fill the screen, the sky it has more over it, or what each floor and row outside is lower by. */
 export const hcLayout = (rooms, mode, look = "juju35", short = false, rise = 0) => {
-  const low = Math.min(0, rise);
   const at = (place) => rooms.filter((r) => r.place === place);
   const outside = at("outside");
   // A building stands in a street: the garden goes under it
@@ -46,7 +51,9 @@ export const hcLayout = (rooms, mode, look = "juju35", short = false, rise = 0) 
   const house = hcFloors([...more.map((r) => ({ ...r, level: 99 })), ...at("house")], size.per);
   const floors = [...house.flatMap((ids) => hcRows(ids, size.per).map((row) => ({ rooms: row }))), ...hcFloors(at("basement"), size.per).flatMap((ids) => hcRows(ids, size.per).map((row) => ({ under: true, rooms: row })))];
   const open = HC_YARDS[mode];
-  const yards = open && !beside ? hcRows(outside, open.per).map((row) => ({ w: open.w, h: open.h + low, ids: row.map((r) => r.id) })) : [];
+  const rows = open && !beside ? hcRows(outside, open.per) : [];
+  const low = mode === "phone" ? hcLow(floors.length + rows.length || 1) : Math.min(0, rise);
+  const yards = rows.map((row) => ({ w: open.w, h: open.h + low, ids: row.map((r) => r.id) }));
   if (!floors.length) {
     // Only an attic: it is then a room like another
     if (!loft) return { plan: null, yards };

@@ -430,10 +430,12 @@ export default {
   night_kept: "Laissés tels quels : {names}",
   leave_alarm: "Armer l’alarme pour la nuit",
   clean_room: "Nettoyer cette pièce",
-  cleans_here: "Nettoie cette pièce",
+  clean_sent: "Demande envoyée",
   resume: "Reprendre",
   fam_history: "Dernières 24 h",
   trend_range: "{name} : de {a} à {b}",
   ed_show_night: "Afficher « Bonne nuit »",
   ed_show_history: "Afficher les dernières 24 h d’une pièce",
+  house_whole: "Afficher toute la maison",
+  house_strip: "Afficher les pièces en bande",
 };

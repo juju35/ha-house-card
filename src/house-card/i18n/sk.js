@@ -430,10 +430,12 @@ export default {
   night_kept: "Zostáva bez zmeny: {names}",
   leave_alarm: "Zapnúť alarm na noc",
   clean_room: "Vyčistiť túto miestnosť",
-  cleans_here: "Čistí túto miestnosť",
+  clean_sent: "Požiadavka odoslaná",
   resume: "Pokračovať",
   fam_history: "Posledných 24 hodín",
   trend_range: "{name}: od {a} do {b}",
   ed_show_night: "Zobraziť „Dobrú noc“",
   ed_show_history: "Zobraziť posledných 24 hodín miestnosti",
+  house_whole: "Zobraziť celý dom",
+  house_strip: "Zobraziť miestnosti v páse",
 };

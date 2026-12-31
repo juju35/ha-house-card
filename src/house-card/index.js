@@ -35,6 +35,7 @@ import "./night.js";
 import "./leaving.js";
 import "./seasons.js";
 import "./replay.js";
+import "./strip.js";
 import "./tablet.js";
 import "./way-back.js";
 import "./card.js";

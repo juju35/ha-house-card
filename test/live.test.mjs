@@ -889,10 +889,152 @@ live("a view for each project installed, none without", { ...PROJECTS, setup: FE
 live("without any project the card has no bar and no bell", {}, async (page) => {
   assert.deepEqual(await page.evaluate(() => [$(".views").hidden, !!$(".bell"), !!$(".goto")]), [true, false, false]);
 });
+const PRESS = `window.act = async (id) => { $('[data-act="' + id + '"]').click(); await frame(); };
+window.seen = (s) => !!$(s)?.offsetHeight;
+window.cells = () => [...card().shadowRoot.querySelectorAll(".cell")].map((c) => c.dataset.id);
+window.tall = () => Math.round($(".scene").getBoundingClientRect().height);`;
+live("on a phone, a view has the rooms in a strip, the house comes back with a button and the browser remembers it", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = { house: [tall(), seen(".strip"), seen(".refold")] };
+    await view("security");
+    out.strip = [tall(), seen(".house"), cells().slice(0, 2), cells().length === card()._model.rooms.length + 1];
+    // A room that raises an alert is marked where it stands
+    const before = cells();
+    set({ "binary_sensor.kids_window": { state: "on" } });
+    await frame();
+    out.still = JSON.stringify(cells()) === JSON.stringify(before);
+    const strip = $(".strip");
+    strip.scrollLeft = 200;
+    const house = $(".house");
+    await act("whole");
+    out.whole = [tall(), seen(".strip"), seen(".refold"), localStorage.getItem("ha-house-card.whole")];
+    out.focus = card().shadowRoot.activeElement?.className;
+    await view("info");
+    out.kept = seen(".house");
+    await act("whole");
+    out.back = [seen(".strip"), seen(".refold")];
+    out.refocus = card().shadowRoot.activeElement?.className;
+    $(".strip").scrollLeft = 200;
+    await view("comfort");
+    out.first = [$(".strip").scrollLeft, $(".house") === house];
+    await view("home");
+    out.home = [tall(), seen(".strip"), seen(".refold")];
+    return out;
+  });
+  const [tall] = r.house;
+  assert.deepEqual(r.house.slice(1), [false, false]);
+  assert.ok(tall < 460, `the house leaves room under it: ${tall}`);
+  assert.ok(r.strip[0] < 130, `the strip is low: ${r.strip[0]}`);
+  assert.deepEqual([r.strip[1], r.strip[2][0], r.strip[3], r.still], [false, "/whole", true, true]);
+  assert.deepEqual([r.focus, r.refocus, r.first], ["refold", "cell whole", [0, true]], "the focus follows, and another view starts at its first room");
+  assert.deepEqual(r.whole, [tall, false, true, "1"]);
+  assert.deepEqual([r.kept, r.back, r.home], [true, [true, false], [tall, false, false]]);
+});
+
+live("on a phone, a room pressed in the strip opens, and the strip comes back where it was slid", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    await view("comfort");
+    $(".strip").scrollLeft = 240;
+    const id = cells().at(-1);
+    $('.cell[data-id="' + id + '"]').click();
+    await frame();
+    const open = card()._open === id;
+    await act("back");
+    return [open, $(".strip").scrollLeft, card().shadowRoot.activeElement?.dataset.id === id];
+  });
+  assert.deepEqual(r, [true, 240, true]);
+});
+
+live("in the strip, the rooms that draw much come first, and a long press switches the lights of one", { ...PROJECTS, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const calls = [];
+    set({}, { callService: async (...a) => calls.push(a.slice(0, 2).join(".")) });
+    await view("energy");
+    const first = [...card().shadowRoot.querySelectorAll(".cell .said")].slice(1).map((x) => x.classList.contains("amber"));
+    const press = (type) => $('.cell[data-id="kitchen"] .thumb').dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: 5, clientY: 5 }));
+    press("pointerdown");
+    await new Promise((done) => setTimeout(done, 700));
+    press("pointerup");
+    return [first.lastIndexOf(true) < first.filter(Boolean).length && first[0], calls];
+  });
+  assert.deepEqual(r, [true, ["homeassistant.turn_off"]]);
+});
+
+const TOUCH = `{ const media = window.matchMedia.bind(window);
+window.matchMedia = (q) => (q === "(pointer: coarse)" ? { matches: true, addEventListener() {}, removeEventListener() {} } : media(q)); }`;
+live("a phone on its side: the house at the left as high as the screen, what is read at its right, the room too", { ...PROJECTS, width: 812, height: 390, setup: FEEDS + VIEWS + PRESS + TOUCH }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const box = (s) => $(s).getBoundingClientRect();
+    const beside = (s) => Math.round(box(s).left) >= Math.round(box(".scene").right);
+    const out = [card()._mode(), beside(".head"), beside(".views"), beside(".side"), box(".scene").bottom <= innerHeight + 1];
+    await view("security");
+    out.push(!seen(".strip"), seen(".house"), !seen(".refold"));
+    scrollTo(0, 200);
+    await frame();
+    out.push(scrollY > 100, Math.round(box(".scene").top) <= 60 && box(".scene").top >= 0);
+    $('.room[data-id="living"]').click();
+    await frame();
+    out.push(seen(".house"), seen(".sheet"), beside(".sheet"), seen(".head"), document.documentElement.scrollWidth <= innerWidth);
+    await act("back");
+    out.push(seen(".sheet"), seen(".head"));
+    return out;
+  });
+  assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
+});
+
+live("on its side, the bars of the browser that come and go do not change the width of the house", { ...PROJECTS, width: 812, height: 390, setup: FEEDS + VIEWS + PRESS + TOUCH }, async (page) => {
+  const read = () => page.evaluate(async () => (await new Promise((done) => setTimeout(done, 150)), Math.round($(".scene").getBoundingClientRect().width)));
+  const all = [await read()];
+  for (const height of [340, 390]) {
+    await page.setViewportSize({ width: 844, height });
+    await page.waitForFunction((h) => innerHeight === h, height, { timeout: 5000 });
+    all.push(await read());
+  }
+  assert.ok(all[0] > 280 && all.every((w) => w === all[0]), `${all}`);
+  await page.setViewportSize({ width: 700, height: 340 });
+  // Another screen is measured again
+  await page.waitForFunction((was) => Math.round($(".scene").getBoundingClientRect().width) !== was, all[0], { timeout: 5000 });
+});
+
+live("the keyboard of a tablet does not make it a phone on its side", { ...PROJECTS, width: 1240, height: 390, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 1280, height: 800 } });` }, async (page) => {
+  assert.deepEqual(await page.evaluate(() => [card()._mode(), !!card()._lying]), ["wide", false]);
+});
+
+live("on a phone scrolled down, a view keeps its bar under the finger", { ...PROJECTS, height: 480, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const at = () => Math.round($(".views").getBoundingClientRect().top);
+    scrollTo(0, 420);
+    await frame();
+    const was = at();
+    await view("upkeep");
+    return [was, at(), scrollY > 0];
+  });
+  assert.ok(Math.abs(r[0] - r[1]) <= 1, `${r}`);
+  assert.equal(r[2], true);
+});
+
+for (const [name, width] of [["a narrow card on a wide screen", 390], ["a small tablet", 700], ["a computer", 1240]])
+  live(`${name} keeps its whole house in every view`, { ...PROJECTS, width, setup: FEEDS + VIEWS + PRESS }, async (page) => {
+    if (width === 390) {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      // WebKit without a window tells the new size late
+      await page.waitForFunction(() => innerWidth === 1280 && card()._mode() === "narrow", null, { timeout: 5000 });
+    }
+    const r = await page.evaluate(async () => {
+      await frame();
+      const mode = card()._mode();
+      const before = tall();
+      await view("security");
+      return [mode, tall() === before, seen(".strip"), seen(".refold")];
+    });
+    assert.deepEqual(r, [width === 390 ? "narrow" : "wide", true, false, false]);
+  });
+
 live("the flow of the energy is followed only while its view is shown", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = [window.followed || 0];
     await view("energy");
+    $('[data-act="whole"]').click();
     out.push(window.followed, !!$(".trace"), !!$(".over .flow"));
     await view("rules");
     out.push(window.followed);
@@ -1045,7 +1187,9 @@ live("the family: its inventory once, its calendars and its vote only in its vie
     const out = { start: [asked("family_panel/inventory"), asked("call_service"), window.voting || 0], see: rows().includes("School note to sign") };
     await view("family");
     out.open = [asked("call_service"), window.voting, rows()];
-    out.coming = $(".coming:not([hidden])")?.textContent;
+    out.coming = [...card().shadowRoot.querySelectorAll(".cell.away > :not(.thumb)")].map((x) => x.textContent).join("");
+    $('[data-act="whole"]').click();
+    out.whole = $(".coming:not([hidden])")?.textContent;
     await view("home");
     out.left = [window.voting, !!$(".coming:not([hidden])")];
     set({ "sensor.charlie_to_sign": { state: "0" } });
@@ -1056,7 +1200,7 @@ live("the family: its inventory once, its calendars and its vote only in its vie
   assert.deepEqual(r.start, [1, 0, 0]);
   assert.equal(r.see, true);
   assert.deepEqual(r.open, [1, 1, ["Swimming lesson", "Vegetable lasagne", "Recycling", "Charlie", "Film tonight or board game?"]]);
-  assert.equal(r.coming, "RobinBack in 18 min");
+  assert.deepEqual([r.coming, r.whole], ["RobinBack in 18 min", "RobinBack in 18 min"]);
   assert.deepEqual([r.left, r.signed], [[0, false], false]);
 });
 live("a user kept from Family Panel or Security Panel has neither view, and nothing is asked", { ...PROJECTS, setup: FEEDS + VIEWS }, async (page) => {
@@ -1080,6 +1224,7 @@ live("a door is locked from the view of the security, never unlocked", { ...PROJ
     set({ "lock.front_door": { state: "unlocked" } });
     await frame();
     $('.lists [data-act="lock"]').click();
+    $('[data-act="whole"]').click();
     return [locked, calls, !!$(".over .pulse")];
   });
   assert.deepEqual(r, [false, [["lock", "lock", { entity_id: "lock.front_door" }]], true]);
@@ -1144,9 +1289,9 @@ for (const [name, width, per] of [["held sideways", 645, 5], ["held upright", 37
   live(`on a phone ${name}, the building loses its other floors too, and keeps so when the bars of the browser leave`, { config: { house_style: "apartment" }, width, height: 470 }, async (page) => {
     const read = () => page.evaluate(async () => (await frame(), await frame(), { house: $(".house").getBoundingClientRect().height, w: card()._layouts, bottom: $(".home").getBoundingClientRect().bottom + scrollY, stacked: $(".lists").getBoundingClientRect().top > $(".home").getBoundingClientRect().bottom - 1 }));
     const short = await read();
-    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["apartment wide", "apartment wide short"] : ["apartment narrow", "apartment narrow short"]);
+    assert.deepEqual(Object.keys(short.w).sort(), per === 5 ? ["apartment wide", "apartment wide short"] : ["apartment phone", "apartment phone short"]);
     assert.ok(short.stacked);
-    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "apartment wide" : "apartment narrow");
+    const whole = await page.evaluate((mode) => { const [a, b] = [card()._layouts[mode], card()._layouts[`${mode} short`]].map((l) => l.plan.ratio); return card().clientWidth * (1 / a - 1 / b); }, per === 5 ? "apartment wide" : "apartment phone");
     assert.ok(whole > 100, String(whole));
     await page.setViewportSize({ width: width + 32, height: Math.round(short.bottom + whole + 90) });
     await page.waitForTimeout(200);
@@ -1481,7 +1626,7 @@ live("the network: its inventory asked in its view alone, the devices that do no
     const asked = () => window.asked.filter((x) => x === "network_panel/inventory").length;
     const out = [asked()];
     await view("network");
-    out.push(asked(), rows(), $('.room[data-id="kids"] .tag b')?.textContent);
+    out.push(asked(), rows(), $('.cell[data-id="kids"] .said')?.textContent);
     set({ "light.kids_night_lamp": { state: "off" } });
     await frame();
     out.push(rows());
@@ -2761,9 +2906,13 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     const asked = window.asked.filter((x) => x === "config/entity_registry/get").length;
     button().click();
     await frame();
-    const sent = button().disabled;
+    const sent = button().disabled && button().textContent === "Request sent" && !!button().closest(".cards");
+    // Told once, in its row among the devices
+    const once = [...card().shadowRoot.querySelectorAll(".sheet .name")].filter((x) => x.textContent === "Robot vacuum").length;
+    const high = $('[data-id="clean"]').offsetHeight;
     set({ "vacuum.robot": { state: "cleaning" } });
     await frame();
+    const same = $('[data-id="clean"]').offsetHeight === high;
     const row = [...card().shadowRoot.querySelectorAll('[data-id="clean"] .round')].map((b) => b.dataset.act);
     $('[data-act="halt"]').click();
     set({ "vacuum.robot": { state: "paused" } });
@@ -2773,9 +2922,63 @@ live("the robot is sent to clean the open room, then paused, resumed or sent hom
     $(".back").click();
     $('.room[data-id="bedroom"]').click();
     await frame();
-    return { asked, sent, row, calls, unmapped: !button() };
+    return { asked, sent, once, same, row, calls, unmapped: !button() };
   });
-  assert.deepEqual(r, { asked: 1, sent: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+  assert.deepEqual(r, { asked: 1, sent: true, once: 1, same: true, row: ["halt", "dock"], calls: [["vacuum", "clean_area", { entity_id: "vacuum.robot", cleaning_area_id: ["living"] }], ["vacuum", "pause", { entity_id: "vacuum.robot" }], ["vacuum", "start", { entity_id: "vacuum.robot" }]], unmapped: true });
+});
+
+live("a robot at work comes first in its room as it opens, and never moves while it is open", { hass: makeHass({ cleans: true, quiet: true, rich: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const press = async (s) => { $(s).click(); await frame(); await frame(); };
+    const rank = () => [...card().shadowRoot.querySelectorAll(".cards > *")].filter((x) => x.offsetHeight).findIndex((x) => x.querySelector('[data-id="clean"]'));
+    await press('.room[data-id="living"]');
+    const out = [rank() > 0];
+    const was = rank();
+    await press('[data-act="clean"]');
+    out.push(rank() === was);
+    set({ "vacuum.robot": { state: "cleaning" } });
+    await frame();
+    out.push(rank() === was);
+    await press(".back");
+    await press('.room[data-id="living"]');
+    out.push(rank());
+    set({ "vacuum.robot": { state: "docked" } });
+    await frame();
+    out.push(rank());
+    await press(".back");
+    await press('.room[data-id="living"]');
+    return [...out, rank() === was];
+  });
+  assert.deepEqual(r, [true, true, true, 0, 0, true]);
+});
+
+live("a robot shown by its own card has the button alone under it, and nothing twice at work", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS + minis("vacuum") }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const h = card().hass;
+    const robot = (state) => ({ ...h, states: { ...h.states, "vacuum.robot": { ...h.states["vacuum.robot"], state } }, entities: { ...h.entities, "vacuum.robot": { ...h.entities["vacuum.robot"], platform: "roborock" } } });
+    card().hass = robot("docked");
+    $('.room[data-id="living"]').click();
+    for (let i = 0; i < 4; i++) await frame();
+    const out = [!!$('.does [data-act="clean"]'), !!$('[data-id="clean"]')];
+    $('[data-act="clean"]').click();
+    card().hass = robot("cleaning");
+    for (let i = 0; i < 4; i++) await frame();
+    return [...out, !!$('[data-act="clean"]'), !!$('[data-id="clean"]')];
+  });
+  assert.deepEqual(r, [true, false, false, false]);
+});
+
+live("a robot that Home Assistant refuses to send can be asked again at once", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    card().hass = { ...card().hass, callService: () => Promise.reject(new Error("no")) };
+    $('.room[data-id="living"]').click();
+    await frame();
+    $('[data-act="clean"]').click();
+    const sent = $('[data-act="clean"]').disabled;
+    await frame();
+    return [sent, $('[data-act="clean"]').disabled];
+  });
+  assert.deepEqual(r, [true, false]);
 });
 
 live("the last 24 hours: asked for once unfolded, once a measure, and nothing written for nothing", { hass: makeHass({ cleans: true, quiet: true }), setup: FEEDS }, async (page) => {

@@ -430,10 +430,12 @@ export default {
   night_kept: "Остават както са: {names}",
   leave_alarm: "Включи алармата за нощта",
   clean_room: "Почисти тази стая",
-  cleans_here: "Чисти тази стая",
+  clean_sent: "Заявката е изпратена",
   resume: "Продължи",
   fam_history: "Последните 24 часа",
   trend_range: "{name}: от {a} до {b}",
   ed_show_night: "Покажи „Лека нощ“",
   ed_show_history: "Покажи последните 24 часа на стая",
+  house_whole: "Покажи цялата къща",
+  house_strip: "Покажи стаите в лента",
 };

@@ -76,6 +76,28 @@ export const HC_STYLES = `
   .face > img, .face > svg { width: 100%; height: 100%; object-fit: cover; display: block; }
   .grey .face > * { filter: grayscale(1); opacity: .75; }
 
+  /* A phone: the rooms side by side over the list of a view, and what puts the house back there */
+  .strip { display: flex; gap: 8px; padding: 2px 12px 10px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: var(--sky); color: var(--onsky); }
+  .stripped > :not(.strip), .scene:not(.stripped) > .strip { display: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .cell { flex: none; width: 100px; padding: 0; border: 0; background: none; text-align: center; --k: currentColor; }
+  .thumb { position: relative; display: grid; place-items: center; height: 75px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.3); background: var(--glass); color: var(--onglass); --mdc-icon-size: 26px; }
+  .thumb > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .cell.at-amber .thumb::after { box-shadow: inset 0 0 0 2px var(--edge-amber); }
+  .cell.at-blue .thumb::after { box-shadow: inset 0 0 0 2px var(--edge-blue); }
+  .cell.at-red .thumb::after { box-shadow: inset 0 0 0 3px var(--edge-red); }
+  .cell .who .face { width: 30px; height: 30px; }
+  .away .face { width: 52px; height: 52px; }
+  .cell { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .cell.pressed .thumb::after { box-shadow: inset 0 0 0 5px #ffd23f; transition: box-shadow .35s .15s; }
+  .cell > b { display: block; margin-top: 4px; font-size: 13px; line-height: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell > .said { display: block; width: max-content; max-width: 100%; box-sizing: border-box; min-height: 17px; margin: 1px auto 0; font-size: 12px; line-height: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell > .said:is(.amber, .red, .blue, .green, .violet, .cyan, .grey):not(:empty) { padding: 0 5px; border-radius: 9px; background: var(--glass); color: var(--k); }
+  .cell.whole { width: 56px; }
+  .cell:focus-visible { outline-offset: 0; border-radius: 12px; }
+  .refold { position: absolute; z-index: 2; top: 78px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--onglass); --mdc-icon-size: 21px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
   /* The views: the bar under the house, the bell, what is laid over the drawing */
   .views { display: flex; padding: 0 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
   .view { flex: 1 0 48px; min-width: 0; height: 60px; padding: 0; border: 0; background: transparent; color: var(--sub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; --mdc-icon-size: 22px; }
@@ -247,6 +269,9 @@ export const HC_STYLES = `
   .tiles .name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; overflow-wrap: anywhere; }
   .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .does { display: flex; padding: 2px 12px 8px; }
+  .row[data-id="clean"] .state { white-space: nowrap; text-overflow: ellipsis; }
+  .send { flex: none; max-width: 55%; min-height: 40px; padding: 4px 14px; border-radius: 20px; color: var(--k); border-color: color-mix(in srgb, var(--k) 45%, transparent); font-size: 13.5px; line-height: 17px; font-weight: 600; }
+  .send[disabled], .does .action[disabled] { cursor: default; opacity: .7; }
   /* The last 24 hours: the curve over the colours of its limits */
   .trend { padding-bottom: 10px; border-radius: 10px; background: var(--tile); }
   .kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 12px 10px; }
@@ -323,6 +348,23 @@ export const HC_STYLES = `
   ha-card:not(.wide) .person { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }
   ha-card:not(.wide) .person .words { max-width: 100%; }
   ha-card:not(.wide) .who .face { width: 32px; height: 32px; }
+  /* A phone on its side: the house stays at the left, under the bar of Home Assistant, the rest goes by at its right */
+  ha-card.lying { overflow: clip; }
+  .lying .body { display: grid; grid-template: auto auto auto 1fr / var(--beside, 300px) minmax(0, 1fr); }
+  .lying .home, ha-card.lying.roomed .home { display: contents; }
+  .lying .scene { grid-area: 1 / 1 / 5 / 2; align-self: start; position: sticky; top: var(--under, 56px); max-height: calc(100vh - var(--under, 56px)); overflow: hidden auto; scrollbar-width: none; background: var(--sky); }
+  .lying .scene::-webkit-scrollbar { display: none; }
+  .lying > .body > .side, .lying .head, .lying .bar, .lying .views { grid-column: 2; }
+  .lying .side, .lying .views { border-left: 1px solid var(--line); }
+  .lying .side { grid-row: 4; }
+  ha-card.lying.roomed :is(.head, .bar, .views) { display: none; }
+  ha-card.lying:not(.wide) .who .face { width: 24px; height: 24px; }
+  .lying .room .chip { width: 22px; height: 22px; --mdc-icon-size: 14px; }
+  .phone .art { width: 50%; aspect-ratio: auto; }
+  .lying .chip.said:not(:empty) b { display: none; }
+  .lying .room .chip.said { width: 22px; padding: 0; display: grid; }
+  /* Where a name and its figure do not go side by side, the figure goes under, out of sight: a whole name first */
+  .phone .what { flex-wrap: wrap; height: 16px; overflow: hidden; }
 
   /* The mini card: the header alone, the house at its right */
   .mini { position: relative; height: 90px; cursor: pointer; overflow: hidden; background: var(--sky); color: var(--onsky); }

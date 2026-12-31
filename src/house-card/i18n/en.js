@@ -431,10 +431,12 @@ export default {
   night_kept: "Left as they are: {names}",
   leave_alarm: "Arm the alarm for the night",
   clean_room: "Clean this room",
-  cleans_here: "Cleaning this room",
+  clean_sent: "Request sent",
   resume: "Resume",
   fam_history: "Last 24 hours",
   trend_range: "{name}: {a} to {b}",
   ed_show_night: "Show “Good night”",
   ed_show_history: "Show the last 24 hours of a room",
+  house_whole: "Show the whole house",
+  house_strip: "Show the rooms in a strip",
 };

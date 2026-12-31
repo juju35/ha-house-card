@@ -430,10 +430,12 @@ export default {
   night_kept: "Paliek, kā ir: {names}",
   leave_alarm: "Ieslēgt signalizāciju naktij",
   clean_room: "Iztīrīt šo istabu",
-  cleans_here: "Tīra šo istabu",
+  clean_sent: "Pieprasījums nosūtīts",
   resume: "Turpināt",
   fam_history: "Pēdējās 24 stundas",
   trend_range: "{name}: no {a} līdz {b}",
   ed_show_night: "Rādīt “Ar labu nakti”",
   ed_show_history: "Rādīt istabas pēdējās 24 stundas",
+  house_whole: "Rādīt visu māju",
+  house_strip: "Rādīt telpas joslā",
 };

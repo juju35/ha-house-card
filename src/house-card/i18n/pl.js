@@ -430,10 +430,12 @@ export default {
   night_kept: "Pozostają bez zmian: {names}",
   leave_alarm: "Uzbrój alarm na noc",
   clean_room: "Posprzątaj ten pokój",
-  cleans_here: "Sprząta ten pokój",
+  clean_sent: "Wysłano polecenie",
   resume: "Wznów",
   fam_history: "Ostatnie 24 godziny",
   trend_range: "{name}: od {a} do {b}",
   ed_show_night: "Pokaż „Dobranoc”",
   ed_show_history: "Pokaż ostatnie 24 godziny pokoju",
+  house_whole: "Pokaż cały dom",
+  house_strip: "Pokaż pokoje na pasku",
 };

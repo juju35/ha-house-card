@@ -93,12 +93,15 @@ export const pair = (file, extra = {}) => [
 export const launch = () =>
   process.env.BROWSER === "webkit" ? webkit.launch() : chromium.launch({ args: ["--disable-partial-raster"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 
+// Up to this width, the page is the screen of a phone: the card is not the same there as in a narrow column.
+const PHONE = 420;
+
 // A page ready to host a card: theme variables, the <ha-*> stand-ins and the card bundle loaded.
 // A new page per shot: the card's script declares top-level names, which cannot be evaluated twice in one page.
 // `ws`: a recorder mock, as script source defining window.__ws (the card's hass.callWS).
 // `lit`: a <ha-card> that lays its content out a microtask late, as Home Assistant's.
 export const openPage = async (browser, { theme, width, icons = {}, label = "", ws = "", lit = false, now = null }) => {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: Math.max(1000, width + 32), height: 2000 }, reducedMotion: "reduce" });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: width <= PHONE ? width + 32 : Math.max(1000, width + 32), height: 2000 }, reducedMotion: "reduce" });
   // `now`: a fixed clock, for what the card says of the hours gone by (the last night)
   if (now) await page.clock.setFixedTime(new Date(now));
   page.on("pageerror", (err) => console.error(`pageerror${label ? ` (${label})` : ""}: ${err.message}`));

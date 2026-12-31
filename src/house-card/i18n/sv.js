@@ -430,10 +430,12 @@ export default {
   night_kept: "Lämnas som de är: {names}",
   leave_alarm: "Larma på för natten",
   clean_room: "Städa det här rummet",
-  cleans_here: "Städar det här rummet",
+  clean_sent: "Uppdrag skickat",
   resume: "Återuppta",
   fam_history: "Senaste 24 timmarna",
   trend_range: "{name}: {a} till {b}",
   ed_show_night: "Visa ”God natt”",
   ed_show_history: "Visa ett rums senaste 24 timmar",
+  house_whole: "Visa hela huset",
+  house_strip: "Visa rummen i en remsa",
 };

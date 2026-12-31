@@ -430,10 +430,12 @@ export default {
   night_kept: "Остаётся как есть: {names}",
   leave_alarm: "Включить охрану на ночь",
   clean_room: "Убрать эту комнату",
-  cleans_here: "Убирает эту комнату",
+  clean_sent: "Запрос отправлен",
   resume: "Продолжить",
   fam_history: "Последние 24 часа",
   trend_range: "{name}: от {a} до {b}",
   ed_show_night: "Показывать «Спокойной ночи»",
   ed_show_history: "Показывать последние 24 часа комнаты",
+  house_whole: "Показать весь дом",
+  house_strip: "Показать комнаты лентой",
 };

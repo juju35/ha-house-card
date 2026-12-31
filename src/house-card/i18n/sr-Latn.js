@@ -430,10 +430,12 @@ export default {
   night_kept: "Ostaju kako jesu: {names}",
   leave_alarm: "Uključi alarm za noć",
   clean_room: "Očisti ovu prostoriju",
-  cleans_here: "Čisti ovu prostoriju",
+  clean_sent: "Zahtev poslat",
   resume: "Nastavi",
   fam_history: "Poslednja 24 sata",
   trend_range: "{name}: od {a} do {b}",
   ed_show_night: "Prikaži „Laku noć”",
   ed_show_history: "Prikaži poslednja 24 sata prostorije",
+  house_whole: "Prikaži celu kuću",
+  house_strip: "Prikaži sobe u traci",
 };

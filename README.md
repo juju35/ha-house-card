@@ -69,7 +69,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **A link to a room**: `?room=kitchen` at the end of the address of the dashboard opens it.
 - **A room for every device**: the visual editor lists what Home Assistant has in no area, and gives it a room in this card.
 - **All of it corrected in the visual editor**: the drawing, the order and the place of a room, the kind of each opening, lamp, fan and appliance, the window of each shutter, the card and the style of each family.
-- **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it.
+- **Computer and phone**: on a wide screen the lists and the open room stand beside the house, on a phone they go under it, and in a view [the rooms stand in a strip](#on-a-phone) so that its list comes at once.
 - **Light on your dashboard**: a light changes one picture, the updates of the rest of your home change nothing, and the page never moves by itself.
 
 ### House mini
@@ -134,6 +134,12 @@ type: custom:house-card
 ```
 
 On a computer, give it room: a **Panel** view, or a section with a wide `column_span`. From 900 px the lists stand beside the house; from 560 px (a phone held sideways, a small tablet) they stay under it, with more rooms side by side than on a phone.
+
+#### On a phone
+
+The floors of a tall house are lower, so that the people, the buttons and the lists are not far under it. In a view (*Info*, *Comfort*, *Security*…) the rooms stand side by side in a strip that slides, those with something to say first: a tap opens one, a long press switches its lights. *House*, at the start of the strip, shows the whole house again, with what the view draws on it, and the button in its sky puts it back in the strip. The browser remembers which one you want.
+
+On its side, the house stays at the left, as high as the screen, and the rest goes by at its right: the tabs, the lists, the open room.
 
 A fuller example:
 
@@ -367,7 +373,9 @@ The button makes the list of what is still on, open or unlocked, as *I'm leaving
 
 ### Clean this room
 
-In an open room, a button sends the robot vacuum there (the action `vacuum.clean_area`). It shows when the robot knows that action and its map is matched with your areas: in Home Assistant, open the robot, then its settings, and give an area to each room of its map.
+In an open room, the row of the robot vacuum, among the devices, has a button that sends it there (the action `vacuum.clean_area`). The row then says what it does and what it has cleaned, with a pause and the way back to its base. While it works there, it comes first when the room is opened.
+
+With several robots, only those whose map knows the room are offered, and among them those whose base is on the same floor. When more than one is left, each has its row and its button: press the one you want. It shows when the robot knows that action and its map is matched with your areas: in Home Assistant, open the robot, then its settings, and give an area to each room of its map.
 
 ### A link to a room
 
