@@ -32,7 +32,7 @@ cat <<EOF
 
 This project is free and open source. If it is useful in your home, you can support my work with a coffee: it helps me maintain it, fix bugs and add new features. Thank you!
 
-[![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/julienstep9)
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
 ⭐ Another way to help, for free: [star the project on GitHub](https://github.com/${GITHUB_REPOSITORY:-juju35/$(basename "$PWD")}), so that others find it.
 
