@@ -355,9 +355,9 @@ export const HC_STYLES = `
   .lying .side, .lying .views { border-left: 1px solid var(--line); }
   .lying .side { grid-row: 4; }
   ha-card.lying.roomed :is(.head, .bar, .views) { display: none; }
-  .lying .room .face { width: 24px; height: 24px; }
+  ha-card.lying:not(.wide) .who .face { width: 24px; height: 24px; }
   .lying .room .chip { width: 22px; height: 22px; --mdc-icon-size: 14px; }
-  .phone .art { max-width: 50%; }
+  .phone .art { width: 50%; aspect-ratio: auto; }
   .lying .chip.said:not(:empty) b { display: none; }
   .lying .room .chip.said { width: 22px; padding: 0; display: grid; }
   /* Where a name and its figure do not go side by side, the figure goes under, out of sight: a whole name first */
