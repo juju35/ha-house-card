@@ -28,9 +28,13 @@ notes="$(awk -v v="$1" -v prev="${2:-}" '
 [ -n "$notes" ] || exit 0
 
 cat <<EOF
-⭐ Enjoying this project? [Give it a star on GitHub](https://github.com/${GITHUB_REPOSITORY:-juju35/$(basename "$PWD")}): it helps others find it.
+## 💛 Support this project
+
+This project is free and open source. If it is useful in your home, you can support my work with a coffee: it helps me maintain it, fix bugs and add new features. Thank you!
 
 [![Buy Me a Coffee](https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png)](https://buymeacoffee.com/julienstep9)
+
+⭐ Another way to help, for free: [star the project on GitHub](https://github.com/${GITHUB_REPOSITORY:-juju35/$(basename "$PWD")}), so that others find it.
 
 ---
 
