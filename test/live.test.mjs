@@ -1697,6 +1697,51 @@ live("default_view: opened on the info, what concerns today is unfolded as after
   assert.equal(r[2], true);
 });
 
+live("default_view: a card touched while Home Assistant starts stays on what it shows", { ...PROJECTS, config: { default_view: "comfort" } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const at = card().parentNode;
+    const { _hass: h, _config: config } = card();
+    const entities = Object.fromEntries(Object.entries(h.entities).filter(([, e]) => e.platform !== "smart_comfort"));
+    const out = [];
+    for (const touch of [() => {}, () => $(".room").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true })), () => (card()._show("living"), card()._show(null))]) {
+      card().remove();
+      const el = document.createElement("house-card");
+      el.setConfig(config);
+      el.hass = { ...h, entities, config: { ...h.config, state: "STARTING" } };
+      at.append(el);
+      await new Promise((done) => setTimeout(done, 100));
+      touch();
+      el.hass = { ...h, config: { ...h.config, state: "RUNNING" } };
+      for (let i = 0; i < 60 && !el._inventory?.views.found?.comfort; i++) await new Promise((done) => setTimeout(done, 100));
+      await frame();
+      out.push(!!el._inventory.views.found.comfort, el._view ?? null);
+    }
+    return out;
+  });
+  assert.deepEqual(r, [true, "comfort", true, null, true, null]);
+});
+
+live("default_view: on a phone left alone, the card comes back to it without moving the page", { ...PROJECTS, width: 390, height: 844, config: { default_view: "comfort", tablet: true } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const wait = () => new Promise((done) => setTimeout(done, 150));
+    for (const [where, height] of [["prepend", 600], ["append", 2500]]) {
+      const space = document.createElement("div");
+      space.style.height = `${height}px`;
+      document.body[where](space);
+    }
+    await wait();
+    $('[data-act="view"][data-id="home"]').click();
+    await wait();
+    window.scrollTo(0, 700);
+    await wait();
+    const before = scrollY;
+    card()._tablet._rest(true);
+    await wait();
+    return [before, scrollY, card()._view];
+  });
+  assert.deepEqual(r, [700, 700, "comfort"]);
+});
+
 live("default_view: the mini card follows it once unfolded", { ...PROJECTS, tag: "house-mini-card", config: { default_view: "comfort" } }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = [card()._view ?? null];
