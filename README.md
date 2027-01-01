@@ -198,6 +198,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `season` | `auto` | The decorations: `christmas` (1 December to 6 January), `halloween` (15 October to 2 November), `spring` (20 March to 31 May, 21 September to 30 November in the southern hemisphere) or `none` |
 | `tablet` | `false` | On a wall tablet: a button for the full screen, back to the house after a minute, then dimmed at night. A touch wakes it |
 | `illustration_theme` | `auto` | `day` or `night` to keep one picture whatever the theme |
+| `animations` | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `full_height` | `auto` | The card goes down to the bottom of the screen in a **Panel** view, kiosk mode included, and on the wall tablet: the sky over the house takes the height that is left, and on a low screen the house is smaller and the lists beside it scroll in their column. `true` does it in any view, `false` never (YAML only) |
 | `use_cards` | `true` | Show an open room with your installed cards; `false`: with simple lines |
 | `card_order` | | The order of the cards of an open room: `environment`, `history` (the last 24 hours), `safety`, `cameras`, `openings`, `covers`, `locks`, `lights`, `heating`, `air`, `media`, `appliances`, `robots`, `plugs`, and `cards` for your own cards. Those left out come after, in this order. A room has its own with `rooms.<area ID>.card_order` |

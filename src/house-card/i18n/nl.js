@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Lijsten tonen",
   ed_open_after: "Opening melden na",
   ed_open_after_helper: "Een deur of raam dat korter open is, wordt alleen open getekend",
+  ed_animations: "Animaties",
   ed_illustration_theme: "Dag- of nachtafbeelding",
   ed_house_style: "Je huis",
   house_juju35: "juju35-huis",

@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Zobrazit seznamy",
   ed_open_after: "Hlásit otevření po",
   ed_open_after_helper: "Dveře nebo okno otevřené kratší dobu se jen nakreslí otevřené",
+  ed_animations: "Animace",
   ed_illustration_theme: "Denní nebo noční obrázek",
   ed_house_style: "Váš dům",
   house_juju35: "Dům juju35",

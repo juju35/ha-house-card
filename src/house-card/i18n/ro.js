@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Arată listele",
   ed_open_after: "Semnalează o deschidere după",
   ed_open_after_helper: "O ușă sau o fereastră deschisă de mai puțin timp este doar desenată deschisă",
+  ed_animations: "Animații",
   ed_illustration_theme: "Imagine de zi sau de noapte",
   ed_house_style: "Casa ta",
   house_juju35: "Casa juju35",

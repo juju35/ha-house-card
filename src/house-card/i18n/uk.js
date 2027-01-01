@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Показувати списки",
   ed_open_after: "Повідомляти про відкриття через",
   ed_open_after_helper: "Двері або вікно, відкриті менше цього часу, лише малюються відкритими",
+  ed_animations: "Анімації",
   ed_illustration_theme: "Денне або нічне зображення",
   ed_house_style: "Ваш будинок",
   house_juju35: "Будинок juju35",

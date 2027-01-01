@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Mostrar as listas",
   ed_open_after: "Assinalar uma abertura após",
   ed_open_after_helper: "Uma porta ou janela aberta há menos tempo é apenas desenhada aberta",
+  ed_animations: "Animações",
   ed_illustration_theme: "Imagem de dia ou de noite",
   ed_house_style: "A sua casa",
   house_juju35: "Casa juju35",

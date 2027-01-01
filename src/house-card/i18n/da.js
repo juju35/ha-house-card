@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Vis listerne",
   ed_open_after: "Meld en åbning efter",
   ed_open_after_helper: "En dør eller et vindue, der har været åbent i kortere tid, tegnes kun åbent",
+  ed_animations: "Animationer",
   ed_illustration_theme: "Dag- eller natbillede",
   ed_house_style: "Dit hus",
   house_juju35: "juju35-huset",

@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Listák megjelenítése",
   ed_open_after: "Nyitás jelzése ennyi idő után",
   ed_open_after_helper: "A rövidebb ideje nyitott ajtó vagy ablak csak nyitva látszik a rajzon",
+  ed_animations: "Animációk",
   ed_illustration_theme: "Nappali vagy éjszakai kép",
   ed_house_style: "A házad",
   house_juju35: "juju35 ház",

@@ -36,7 +36,7 @@ import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "
 const HC_RECOUNTS = 4;
 const HC_BURST = 3000;
 const HC_PAUSE = 800;
-const HC_DEFAULTS = { open_after: 10, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_night: true, show_replay: true, show_history: true, show_cameras: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, animations: true, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_night: true, show_replay: true, show_history: true, show_cameras: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -740,7 +740,7 @@ export class HouseCard extends HTMLElement {
     // `low`: the lamps hang under the name of the room, written at the top of its picture
     const car = room.parked?.how === "away" ? "" : room.car ? ccCarKey(room.car, this._redraw) : undefined;
     const look = { type, ...(car !== undefined && { car }), w: pw, h: ph, lamps, low, night: this._night, fx, weather: HC_GLAZED.has(type) || openings.some((o) => o.open || hcGlassed(o.t)) ? this._sky : null };
-    return outside ? hcOutsidePicture({ ...look, season: this._model.moment.season }) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(this._inventory.swept ? { swept: true } : {}), ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? { still: true } : {}) });
+    return outside ? hcOutsidePicture({ ...look, season: this._model.moment.season }) : hcRoomPicture({ ...look, heat: room.heat, openings, tv: room.tv, gear: room.gear, fans: room.fans, ...(this._inventory.swept ? { swept: true } : {}), ...(room.fans.some((f) => f.on && HA_TURNING.has(f.k)) && (this._config.animations === false || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) ? { still: true } : {}) });
   }
 
   _shell(plan, m) {
@@ -986,8 +986,8 @@ export class HouseCard extends HTMLElement {
     if (!room) return { key: "", blocks: [] };
     const own = this._config.rooms?.[room.id] || {};
     const { detail } = this._model;
-    const known = detail ? null : { show_environment: hcSenses(this._inventory.rooms.find((r) => r.id === room.id)), illustration: false, ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
-    const blocks = (detail?.blocks || []).map(({ id, cards }) => ({ id, cards }));
+    const known = detail ? null : { show_environment: hcSenses(this._inventory.rooms.find((r) => r.id === room.id)), illustration: false, ...(this._config.animations === false ? { animations: false } : {}), ...(own.card === true ? {} : own.card), type: "custom:room-card", area: room.id, embedded: true, ...(this._config.language ? { language: this._config.language } : {}) };
+    const blocks = (detail?.blocks || []).map(({ id, cards }) => ({ id, cards: cards.map((c) => this._calm(c)) }));
     // Those of the config, at their place among the others
     const order = hcCardOrder(this._config, room.id);
     if (this._model.trend) blocks.push({ id: "history", cards: [] });
@@ -1083,6 +1083,11 @@ export class HouseCard extends HTMLElement {
     return { node: el, card: el };
   }
 
+  // `animations: false` holds the cards the house opens still too. Those of the config keep their own options.
+  _calm(config) {
+    return this._config.animations === false && /^custom:/.test(config?.type) ? { animations: false, ...config } : config;
+  }
+
   _makeCard(config, only = null) {
     const node = document.createElement("div");
     node.className = "extra";
@@ -1123,7 +1128,7 @@ export class HouseCard extends HTMLElement {
       if (host.lastChild !== slot.node) host.replaceChildren(slot.node);
     };
     const tile = families.flatMap((f) => f.tiles || []).find((x) => x.id === this._tile);
-    if (tile && hosts.has("host")) put(tile.id, hosts.get("host"), tile.card, tile.only);
+    if (tile && hosts.has("host")) put(tile.id, hosts.get("host"), this._calm(tile.card), tile.only);
     families.find((f) => f.cards)?.cards.forEach((config, i) => {
       if (hosts.has(`own-${i}`)) put(`own-${i}`, hosts.get(`own-${i}`), config);
     });

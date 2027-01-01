@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Prikaži sezname",
   ed_open_after: "Sporoči odprtje po",
   ed_open_after_helper: "Vrata ali okno, odprta krajši čas, so samo narisana odprta",
+  ed_animations: "Animacije",
   ed_illustration_theme: "Dnevna ali nočna slika",
   ed_house_style: "Vaša hiša",
   house_juju35: "Hiša juju35",

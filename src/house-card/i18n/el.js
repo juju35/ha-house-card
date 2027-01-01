@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Εμφάνιση λιστών",
   ed_open_after: "Αναφορά ανοίγματος μετά από",
   ed_open_after_helper: "Πόρτα ή παράθυρο ανοιχτό για λιγότερο χρόνο σχεδιάζεται μόνο ανοιχτό",
+  ed_animations: "Κινούμενα σχέδια",
   ed_illustration_theme: "Εικόνα ημέρας ή νύχτας",
   ed_house_style: "Το σπίτι σας",
   house_juju35: "Σπίτι juju35",

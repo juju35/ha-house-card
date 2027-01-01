@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Listen anzeigen",
   ed_open_after: "Öffnung melden nach",
   ed_open_after_helper: "Eine kürzer geöffnete Tür oder ein Fenster wird nur offen gezeichnet",
+  ed_animations: "Animationen",
   ed_illustration_theme: "Tag- oder Nachtbild",
   ed_house_style: "Dein Haus",
   house_juju35: "juju35-Haus",
