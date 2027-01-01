@@ -99,6 +99,7 @@ export default {
   suggested: "Voorgestelde projecten: {n}",
   more_for_house: "Meer voor dit huis",
   ed_views: "Getoonde weergaven",
+  ed_default_view: "Weergave bij openen",
   ed_alarm: "Alarm",
   ed_bins: "Afvalinzameling",
   ed_car: "Auto",

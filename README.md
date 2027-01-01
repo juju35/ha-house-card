@@ -62,7 +62,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Good night**: the same list before going to bed. The night lights and the rooms of the children are left as they are, and the alarm can be armed for the night.
 - **Replay the day**: a slider goes through the last 24 hours, the lights, the openings, the shutters, the screens and who was home, by day and by night.
 - **A long press on a room** turns its lights on or off without opening it.
-- **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house after a minute, dimmed at night.
+- **On a wall tablet** (`tablet: true`): a button for the full screen, back to the house (or the `default_view`) after a minute, dimmed at night.
 - **A room opens at a tap**: its alerts, its environment, then its openings, its lights, its heating and air and its devices, a line each which says how they are and unfolds in place. Each is shown with [the overview or the mini card you have installed for it](#an-open-room), the lights and the shutters together in one, or on simple lines you can use as well. You can add any other card.
 - **Clean this room**: in an open room, [a button sends the robot](#clean-this-room) there, then its row pauses it or sends it home.
 - **The last 24 hours of a room**: its temperature, its CO₂, its humidity or its noise, a curve over the colours of its limits.
@@ -190,6 +190,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `open_after` | `10` | Minutes before an open door or window is reported. It is drawn open at once |
 | `thresholds` | see below | Limits of the air and of the comfort of the rooms |
 | `views` | those installed | The [views](#the-views) to show: a list among `info`, `comfort`, `security`, `energy`, `family`, `rules`, `network`, `upkeep`, `notify` and `starter`, or `false` for none |
+| `default_view` | `house` | The view the card opens on, and the one a [wall tablet](#options) comes back to: one of `views`, e.g. `info`. The house while its project is not there. A link to a room still opens the room, and the mini card follows it once unfolded |
 | `alarm` | the first one | The alarm, `false` for none (**YAML only**) |
 | `bins` | found | The sensors or calendars of the waste collection, `false` for none (**YAML only**) |
 | `car` | found | An entity of the car. **YAML only**: `false` for none, or its entities, `{ tracker, battery, charging, plug }` |

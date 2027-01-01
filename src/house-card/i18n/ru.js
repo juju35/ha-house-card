@@ -99,6 +99,7 @@ export default {
   suggested: "Предлагаемые проекты: {n}",
   more_for_house: "Ещё для этого дома",
   ed_views: "Показываемые виды",
+  ed_default_view: "Вид при открытии",
   ed_alarm: "Сигнализация",
   ed_bins: "Вывоз мусора",
   ed_car: "Машина",

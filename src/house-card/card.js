@@ -36,7 +36,7 @@ import { hcOutsidePicture, hcRoomPicture, hcShellPicture, hcYardPicture } from "
 const HC_RECOUNTS = 4;
 const HC_BURST = 3000;
 const HC_PAUSE = 800;
-const HC_DEFAULTS = { open_after: 10, animations: true, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_night: true, show_replay: true, show_history: true, show_cameras: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
+const HC_DEFAULTS = { open_after: 10, default_view: "house", animations: true, show_people: true, show_actions: true, show_lists: true, show_leaving: true, show_night: true, show_replay: true, show_history: true, show_cameras: true, show_remote: true, recordings_admin_only: false, tablet: false, full_height: "auto", season: "auto", illustration_theme: "auto", house_style: "juju35", card_style: "none", group_lights: true, group_covers: true, use_cards: true };
 // From this width the lists stand beside the house. Below the second one they go back under it: between the two nothing
 // moves, or a scrollbar coming and going would switch the layout for ever.
 const HC_WIDE = 900;
@@ -262,6 +262,7 @@ export class HouseCard extends HTMLElement {
   }
 
   connectedCallback() {
+    this._landing = true;
     this._whole ??= hcWholeKept();
     this._wayBack.start();
     this._sizes?.observe(this);
@@ -546,6 +547,7 @@ export class HouseCard extends HTMLElement {
       this._open = null;
       this._wayBack.drop();
     }
+    this._land(h);
     if (this._view && !this._inventory.views.found?.[this._view]) this._view = null;
     const now = Date.now();
     this._model.view = this._view ? hcViewRead(this._view, h, this._inventory, { m: this._model, lang: this._lang, t, tn: (base, n) => this._tn(base, n), now, language: this._config.language, tile: this._tile, feed: this._feeds?.read(this._view) }) : null;
@@ -585,6 +587,21 @@ export class HouseCard extends HTMLElement {
     this._trends ||= new HcTrends(() => this.isConnected && this._render());
     const unfolded = this._folds.get("history") ?? hcUnfold(this._config, room.id, "history") === true;
     this._model.trend = this._config.show_history === false ? null : hcTrend(h, this._inventory, this._config, room, { trends: this._trends, wanted: this._trend, unfolded, now, lang: this._lang, t });
+  }
+
+  // The view it opens on (`default_view`, #50), when its project is there; null for the house.
+  get _homeView() {
+    const view = this._config.default_view;
+    return Object.hasOwn(HC_VIEWS, view) && this._inventory?.views.found?.[view] ? view : null;
+  }
+
+  // As it opens, once: a room asked for in the address comes first. While Home Assistant starts, its projects come later.
+  _land(h) {
+    if (!this._landing || this._kind === "mini") return;
+    const view = this._homeView;
+    if (!view && h.config?.state && h.config.state !== "RUNNING" && !this._asked) return;
+    this._landing = false;
+    if (view && !this._asked && !this._open && !this._leaving && !this._replay) this._view = view;
   }
 
   // The room named in the address of the page (`?room=kitchen`), its ID or its name, or null
@@ -1321,7 +1338,7 @@ export class HouseCard extends HTMLElement {
     this._leaving = false;
     this._replay?.play(false);
     this._replay = null;
-    if (this._view || this._open) this._turn(null);
+    if ((this._view ?? null) !== this._homeView || this._open) this._turn(this._homeView);
     else this._render();
   }
 
@@ -1484,6 +1501,7 @@ export class HouseCard extends HTMLElement {
 
   // Another view of the house: an open room closes.
   _turn(view, leaving = false) {
+    this._landing = false;
     this._leaveInfo();
     const other = view !== this._view;
     if (other) this._ranks = null;

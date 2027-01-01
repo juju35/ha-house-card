@@ -73,6 +73,7 @@ export class HouseCardEditor extends HTMLElement {
         "mdi:eye-outline",
         ...["show_people", "show_actions", "show_leaving", "show_night", "show_replay", "show_history", "show_cameras", "show_lists"].map((name) => ({ name, selector: { boolean: {} } })),
         { name: "views", selector: { select: { multiple: true, mode: "list", options: texts("view_", ...Object.keys(HC_VIEWS)) } } },
+        hcSelect("default_view", [{ value: "house", label: t("title") }, ...texts("view_", ...Object.keys(HC_VIEWS))]),
         { name: "open_after", selector: { number: { min: 0, max: 240, mode: "box", unit_of_measurement: "min" } } },
         { name: "weather", selector: { entity: { filter: { domain: "weather" } } } },
         hcSelect("card_style", texts("style_", ...HC_STYLES_OF)),

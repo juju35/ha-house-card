@@ -99,6 +99,7 @@ export default {
   suggested: "Ieteiktie projekti: {n}",
   more_for_house: "Vēl šai mājai",
   ed_views: "Rādītie skati",
+  ed_default_view: "Skats, atverot",
   ed_alarm: "Signalizācija",
   ed_bins: "Atkritumu izvešana",
   ed_car: "Auto",
