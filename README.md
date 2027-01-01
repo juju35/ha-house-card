@@ -53,7 +53,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
 - **All the cameras on the whole screen**: [a button beside the bell](#all-the-cameras) shows them side by side, live.
-- **What comes from outside**: the [Info view](#the-info-view) gathers the weather and its alerts, the school, the calendars, the parcels, the next buses and trains, the bins, the lists and the codes for a guest, and opens your installed card for each.
+- **What comes from outside**: the [Info view](#the-info-view) gathers the weather and its alerts, the school, the calendars, the outings, the parcels, the next buses and trains, what is open nearby, the bins, the lists and the codes for a guest, and opens your installed card for each.
 - **The car, the bins, the alarm**: the car away, parked or charging in the garage, the bins out when they are collected, and a siren on the house, green when the alarm is set, red when it rings.
 - **Today**: the bins to take out and the next move of the shutters.
 - **People**: who is home and, with a sensor that knows, in which room. With their Home Assistant picture, or a drawn face.
@@ -327,16 +327,21 @@ The first view gathers what comes from outside the house. Each family is found b
 | Family | What it reads | The card it opens |
 |---|---|---|
 | `weather` | The weather entity and its forecast, the alerts of [Météo-France](https://www.home-assistant.io/integrations/meteo_france/) and [MeteoAlarm](https://www.home-assistant.io/integrations/meteoalarm/) | [Weather Card](https://github.com/juju35/ha-weather-card) |
-| `school` | A calendar of school holidays, known by its name, and [Holiday](https://www.home-assistant.io/integrations/holiday/) | [Family Day Card](https://github.com/juju35/ha-family-day-card) |
+| `saint` | [Saint of the Day](https://github.com/juju35/ha-saint-of-the-day): a line, with the name day of tomorrow | Its card |
+| `school` | A calendar of school holidays, known by its name, and [Holiday](https://www.home-assistant.io/integrations/holiday/); the next lunch of [School Canteen](https://github.com/juju35/ha-school-canteen) | [Family Day Card](https://github.com/juju35/ha-family-day-card), the card of the canteen |
 | `agenda` | Your calendars (local, Google, CalDAV, remote…), seven days ahead | [Calendar Card](https://github.com/juju35/ha-calendar-card) |
+| `outings` | The next outings of [Sorties France](https://github.com/juju35/ha-sorties-france) and the next film of each cinema of [Cinema Showtimes](https://github.com/juju35/ha-cinema-showtimes) | Their cards |
 | `parcels` | [Parcel](https://github.com/juju35/ha-parcel) | Its card, for this parcel alone |
 | `transport` | [Public Transport](https://github.com/juju35/ha-public-transport), [DB Infoscreen](https://github.com/FaserF/ha-db_infoscreen) | Its card, [Train Board Card](https://github.com/juju35/ha-train-board-card) |
+| `nearby` | The shops of [Shop Hours](https://github.com/juju35/ha-shop-hours), the nearest open pharmacy of [Pharmacies France](https://github.com/juju35/ha-pharmacies-france), [Déchetteries France](https://github.com/juju35/ha-dechetteries-france), the nearest free point of [Charging Stations France](https://github.com/juju35/ha-charging-stations-france), the cheapest fuels of [Carburants France](https://github.com/juju35/ha-carburants-france), the bans reported by [Baignades France](https://github.com/juju35/ha-baignades-france) | Their cards |
 | `bins` | The waste collection, as in the house | [Waste Card](https://github.com/juju35/ha-waste-card) |
 | `lists` | The to-do lists with something to do | [To-do Card](https://github.com/juju35/ha-todo-card) |
 | `share` | A Wero link and a Wi-Fi, to be given | [Wero Card](https://github.com/juju35/ha-wero-card), [Wi-Fi Card](https://github.com/juju35/ha-wifi-card), large over the page |
 | `cards` | Any other card | |
 
-The view shows as soon as there is more to say than the weather and the bins. The visual editor sets it under **Info view**; in YAML:
+Nearby, what is open comes first, the first to close on top, amber in its last hour. On a day the published hours say nothing of, such as a public holiday, the tile says *Hours not confirmed*. A bathing ban is told when one is reported; without one, the card never says that you may swim.
+
+The view shows as soon as there is more to say than the weather, the bins and the name day. The visual editor sets it under **Info view**; in YAML:
 
 ```yaml
 type: custom:house-card

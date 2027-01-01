@@ -135,7 +135,7 @@ export class HcFeeds {
     }
     const { now } = this._ctx;
     // Asked again at once when the config names others
-    const what = JSON.stringify([own.weather, own.diaries, own.school, own.holidays]);
+    const what = JSON.stringify([own.weather, own.diaries, own.outings, own.school, own.holidays]);
     if (this._told === what && now - this._toldAt < HC_AGAIN) return;
     this._told = what;
     this._toldAt = now;
@@ -145,7 +145,7 @@ export class HcFeeds {
     const far = [own.school, own.holidays].filter(Boolean);
     const days = (ids, n) => (ids.length ? this._ask("calendar", "get_events", ids, { start_date_time: new Date(now).toISOString(), end_date_time: new Date(now + n * HC_DAY).toISOString() }) : Promise.resolve({}));
     // One calendar refused must not hide the others
-    Promise.allSettled([days(own.diaries, 8), days(far, 180)]).then((all) => {
+    Promise.allSettled([days(own.diaries, 8), days(own.outings, 8), days(far, 180)]).then((all) => {
       const told = all.filter((r) => r.status === "fulfilled");
       if (told.length) keep({ events: hcEvents(Object.assign({}, ...told.map((r) => r.value))) });
     });

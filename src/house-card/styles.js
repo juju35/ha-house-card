@@ -159,7 +159,7 @@ export const HC_STYLES = `
   .state b { font-weight: 600; color: var(--k); }
 
   .ghost { background: transparent; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); transition: background .15s; }
-  .ghost:hover, .person:hover, .row:hover, .fam-head:hover { background: color-mix(in srgb, var(--edge-blue) 7%, var(--rest, transparent)); }
+  .ghost:hover, .person:hover, .row:hover, .fam-head:hover, .feast:hover { background: color-mix(in srgb, var(--edge-blue) 7%, var(--rest, transparent)); }
   .person, .row { --rest: var(--tile); }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
   .action { flex: 1 1 40%; min-width: 130px; height: 48px; padding: 0 10px; border-radius: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; }
@@ -303,6 +303,10 @@ export const HC_STYLES = `
           --fold-align: center; --fold-area: 0; --fold-radius: 10px; --fold-hover: none; --fold-corner: 0; --fold-wide: 100%; --fold-padding: 6px; --fold-place: start end; --fold-plate: none; }
   /* The view « Info »: its families have the header of the cards of a room */
   .info { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
+  .feast { width: 100%; min-height: 32px; padding: 2px 0; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; gap: 8px; color: var(--sub); font-size: 13px; line-height: 18px; text-align: left; --mdc-icon-size: 16px; }
+  .feast > ha-icon { flex: none; }
+  .feast b { color: var(--text); font-weight: 600; }
+  .feast span { flex: none; max-width: 55%; margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fam-head { width: 100%; min-height: 52px; padding: 6px 0; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
   .fam-head > ha-icon { flex: none; color: var(--sub); }
   .fam-head .name { font-size: 16px; line-height: 20px; }

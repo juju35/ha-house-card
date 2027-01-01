@@ -98,7 +98,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   entry a project, one reader each), `views-home.js` those of the security and the family, whose projects publish no sensor; `feeds.js` what a view asks for only while it is open; `view-parts.js` and `signs-art.js` write and draw them.
   A project is known by the platform of its entities, its sensors by their attributes, never by their entity ID (it changes with the language).
   What it publishes is another's text: always through `hcEsc`. The same fact is counted in one view only.
-- `info.js` finds and reads the view « Info » (`HC_INFO`: one entry a family, one reader each, `info` in the config), `info-view.js` draws it, `card.js` puts the cards in
+- `info.js` finds and reads the view « Info » (`HC_INFO`: one entry a family, one reader each, `info` in the config; what is around the home is in `info-around.js`, told by the platform and the `translation_key` of its entities), `info-view.js` draws it, `card.js` puts the cards in
   its `.host` elements (`_mountInfo`): they carry `data-keep`, which `hcFill` never writes in. The house under it stays as without a view.
 - `way-back.js` gives the gesture back of a phone to an open room, and to nothing else: the sidebar the app asks for, and a step in the history at the same address, which Home Assistant ignores.
 - `src/house-art/seasons-art.js` holds the clouds, the tree, the gull and the moon of `ha-seasons`, copied by a script: never edited by hand. A picture is drawn at a moment

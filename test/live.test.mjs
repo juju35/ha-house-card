@@ -1681,6 +1681,22 @@ for (const default_view of ["network", "nothing", "constructor", "house"])
     assert.deepEqual(await page.evaluate(() => [card()._view ?? null, card()._landing]), [null, false]);
   });
 
+live("default_view: opened on the info, what concerns today is unfolded as after a press", { hass: makeHass({ projects: true, around: true }), setup: FEEDS + VIEWS, config: { default_view: "info" } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const unfolded = () => [...card().shadowRoot.querySelectorAll('.fam-head[aria-expanded="true"]')].map((el) => el.dataset.id);
+    const wait = () => new Promise((done) => setTimeout(done, 300));
+    await wait();
+    const landed = unfolded();
+    await view("home");
+    await view("info");
+    await wait();
+    return [landed, unfolded(), window.asked.filter((x) => x === "todo/item/list").length > 0];
+  });
+  assert.ok(r[0].length, "something concerns today");
+  assert.deepEqual(r[0], r[1]);
+  assert.equal(r[2], true);
+});
+
 live("default_view: the mini card follows it once unfolded", { ...PROJECTS, tag: "house-mini-card", config: { default_view: "comfort" } }, async (page) => {
   const r = await page.evaluate(async () => {
     const out = [card()._view ?? null];
@@ -2841,6 +2857,27 @@ live("the info: nothing asked nor written while nothing changes, folded and unfo
   });
   assert.deepEqual(r, [0, 0, 0, false, "false"]);
 });
+live("the info: the name day opens its card under its line, Escape gives the focus back; the outings are asked for once", { ...INFO, hass: makeHass({ projects: true, around: true }) }, async (page) => {
+  const r = await page.evaluate(async () => {
+    customElements.define("saint-of-the-day-card", class extends HTMLElement { setConfig(c) { this.config = c; } });
+    await view("info");
+    const line = () => $(".feast");
+    const out = [line().textContent, $(".info").firstElementChild.dataset.id, line().getAttribute("aria-expanded")];
+    line().click();
+    await frame();
+    await frame();
+    out.push(line().getAttribute("aria-expanded"), $(".fam[data-id='f-saint'] .host saint-of-the-day-card")?.config.type);
+    line().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    await frame();
+    out.push(line().getAttribute("aria-expanded"), card().shadowRoot.activeElement === line());
+    const end = watch(), asked = window.asked.length;
+    for (let i = 0; i < 30; i++) set({ "sensor.elsewhere": { state: String(i) } });
+    const seen = await end();
+    return [...out, seen.nodes + seen.texts + seen.attributes.length, window.asked.length - asked];
+  });
+  assert.deepEqual(r, ["St Peter and St PaulTomorrow · St Martial", "f-saint", "false", "true", "custom:saint-of-the-day-card", "false", true, 0, 0]);
+});
+
 live("the info: a code shows large over the page, and leaves nothing behind", { ...INFO, config: { info: { ...INFO.config.info, unfold: { share: true } } } }, async (page) => {
   const r = await page.evaluate(async () => {
     await view("info");
@@ -2883,7 +2920,7 @@ live("the info in the editor: hidden, unfolded, moved, its Wi-Fi, its other card
   assert.deepEqual(r[1], { ...yaml, hide: ["bins"], unfold: { lists: true } });
   assert.deepEqual(r[3], yaml);
   assert.deepEqual(r[5], { ...yaml, wifi: { security: "SAE", ssid: "Guests" }, calendars: ["calendar.a"], cards: [{ type: "tile" }] });
-  assert.deepEqual(r[6].order.slice(0, 2), ["school", "weather"]);
+  assert.deepEqual(r[6].order.slice(0, 2), ["saint", "school"]);
 });
 live("the info: nothing folds nor closes by itself; the theme reaches the card of a parcel", INFO, async (page) => {
   const r = await page.evaluate(async () => {
