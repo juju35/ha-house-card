@@ -2967,6 +2967,30 @@ live("the info in the editor: hidden, unfolded, moved, its Wi-Fi, its other card
   assert.deepEqual(r[5], { ...yaml, wifi: { security: "SAE", ssid: "Guests" }, calendars: ["calendar.a"], cards: [{ type: "tile" }] });
   assert.deepEqual(r[6].order.slice(0, 2), ["saint", "school"]);
 });
+live("the fuels in the editor: those followed are offered, in the order chosen; none followed, no field and the YAML stays", { hass: makeHass({ projects: true, around: true }), setup: `customElements.define("ha-form", class extends HTMLElement {});` }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const open = (hass, info) => {
+      const ed = document.createElement("house-card-editor");
+      const sent = [];
+      ed.addEventListener("config-changed", (ev) => sent.push(ev.detail.config.info ?? null));
+      ed.setConfig({ type: "custom:house-card", info });
+      ed.hass = hass;
+      document.body.append(ed);
+      const form = ed.querySelector("house-rooms-editor").shadowRoot.querySelector('[data-id="f-info"]');
+      const write = (value) => form.dispatchEvent(new CustomEvent("value-changed", { bubbles: true, detail: { value: { ...form.data, ...value } } }));
+      return { form, write, sent };
+    };
+    const { hass } = card();
+    const one = open(hass, { fuels: ["e10", "E85"] });
+    const field = one.form.schema.find((x) => x.name === "fuels");
+    one.write({ fuels: ["E85", "E10"] });
+    one.write({ fuels: [] });
+    const two = open({ ...hass, entities: Object.fromEntries(Object.entries(hass.entities).filter(([, e]) => e.platform !== "carburants_france")) }, { fuels: ["E10"] });
+    two.write({ wifi: "Guests" });
+    return [field.selector.select.options, one.form.data.fuels, one.sent, two.form.schema.some((x) => x.name === "fuels"), two.sent];
+  });
+  assert.deepEqual(r, [["E10", "E85"], ["E10", "E85"], [{ fuels: ["E85", "E10"] }, null], false, [{ fuels: ["E10"], wifi: { ssid: "Guests" } }]]);
+});
 live("the info: nothing folds nor closes by itself; the theme reaches the card of a parcel", INFO, async (page) => {
   const r = await page.evaluate(async () => {
     const out = [];

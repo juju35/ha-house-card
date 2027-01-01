@@ -431,6 +431,7 @@ export default {
   ed_lists: "Takenlijsten",
   ed_wero: "Wero-link",
   ed_city: "Plaats",
+  ed_fuels: "Brandstoffen",
   ed_wifi: "Naam van de wifi",
   ed_wifi_password: "Wifi-wachtwoord",
   silent: "Sensor stil",

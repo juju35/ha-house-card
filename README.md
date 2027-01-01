@@ -339,7 +339,7 @@ The first view gathers what comes from outside the house. Each family is found b
 | `share` | A Wero link and a Wi-Fi, to be given | [Wero Card](https://github.com/juju35/ha-wero-card), [Wi-Fi Card](https://github.com/juju35/ha-wifi-card), large over the page |
 | `cards` | Any other card | |
 
-Nearby, what is open comes first, the first to close on top, amber in its last hour. On a day the published hours say nothing of, such as a public holiday, the tile says *Hours not confirmed*. A bathing ban is told when one is reported; without one, the card never says that you may swim.
+Nearby, what is open comes first, the first to close on top, amber in its last hour. On a day the published hours say nothing of, such as a public holiday, the tile says *Hours not confirmed*. A bathing ban is told when one is reported; without one, the card never says that you may swim. `fuels` chooses the fuels shown among those Carburants France follows (**Fuels** in the visual editor): each has the cheapest station, and opens the card sorted by its price.
 
 The view shows as soon as there is more to say than the weather, the bins and the name day. The visual editor sets it under **Info view**; in YAML:
 
@@ -353,6 +353,7 @@ info:
   city: Riverside                   # false for none
   calendars: [calendar.family]      # instead of those found
   lists: [todo.shopping]
+  fuels: [SP98]                     # the fuels of Nearby, in this order; the first two by default
   wero:                             # the options of Wero Card
     url: https://example.com/your-wero-link
   wifi:                             # the options of Wi-Fi Card

@@ -431,6 +431,7 @@ export default {
   ed_lists: "Списъци със задачи",
   ed_wero: "Връзка Wero",
   ed_city: "Град",
+  ed_fuels: "Горива",
   ed_wifi: "Име на Wi-Fi",
   ed_wifi_password: "Парола за Wi-Fi",
   silent: "Сензорът мълчи",

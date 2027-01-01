@@ -17,6 +17,7 @@ import { hcChanged, hcHasTv, hcInventory, hcIsTv, hcStrays, hcTrendKinds } from 
 import { HC_LOOKS } from "./people.js";
 import { ccCarKey, ccCarOf, ccWritten } from "./catalogue.js";
 import { hcRoomPicture } from "./pictures.js";
+import { hcFuelNames } from "./info-around.js";
 import { HC_INFO, hcInfoConfig, hcInfoOrder, hcInfoShown } from "./info.js";
 import { hcFill } from "./redraw.js";
 import { hcRoomPlace, hcRoomPlaces, hcRoomType } from "./room-types.js";
@@ -218,9 +219,13 @@ export class HouseRoomsEditor extends HTMLElement {
     this._list.querySelector('[data-of="info"]').setup({ hass: this._hass, lovelace: this._lovelace, room: "info", cards: hcList(own.cards), help: "ed_info_cards_help", t: (key, vars) => this._t(key, vars) });
     const several = (name, domain) => ({ name, selector: { entity: { multiple: true, filter: { domain } } } });
     const text = (name, type = "text") => ({ name, selector: { text: { type } } });
+    // Those followed, and those written by hand, whatever their case
+    const names = hcFuelNames(this._hass);
+    const chosen = hcList(own.fuels).map((x) => names.find((name) => name.toLowerCase() === String(x).trim().toLowerCase()) ?? String(x));
+    const fuels = names.length ? [{ name: "fuels", selector: { select: { multiple: true, reorder: true, mode: "dropdown", options: [...new Set([...names, ...chosen])] } } }] : [];
     return [
-      [text("city"), several("calendars", "calendar"), several("lists", "todo"), text("wero", "url"), text("wifi"), text("wifi_password", "password")],
-      { city: typeof own.city === "string" ? own.city : "", calendars: hcList(own.calendars), lists: hcList(own.lists), wero: hcObject(own.wero).url ?? "", wifi: hcObject(own.wifi).ssid ?? "", wifi_password: hcObject(own.wifi).password ?? "" },
+      [text("city"), several("calendars", "calendar"), several("lists", "todo"), ...fuels, text("wero", "url"), text("wifi"), text("wifi_password", "password")],
+      { city: typeof own.city === "string" ? own.city : "", calendars: hcList(own.calendars), lists: hcList(own.lists), ...(names.length ? { fuels: chosen } : {}), wero: hcObject(own.wero).url ?? "", wifi: hcObject(own.wifi).ssid ?? "", wifi_password: hcObject(own.wifi).password ?? "" },
     ];
   }
 
@@ -470,8 +475,8 @@ export class HouseRoomsEditor extends HTMLElement {
 
   _form(form, value) {
     if (form === "f-info") {
-      const { wero, wifi, city } = hcInfoConfig(this._config);
-      return this._sendInfo({ city: value.city || (city === false ? false : undefined), calendars: value.calendars, lists: value.lists, wero: hcWith(hcObject(wero), { url: value.wero || undefined }), wifi: hcWith(hcObject(wifi), { ssid: value.wifi || undefined, password: value.wifi_password || undefined }) });
+      const { wero, wifi, city, fuels } = hcInfoConfig(this._config);
+      return this._sendInfo({ city: value.city || (city === false ? false : undefined), calendars: value.calendars, lists: value.lists, fuels: value.fuels ?? fuels, wero: hcWith(hcObject(wero), { url: value.wero || undefined }), wifi: hcWith(hcObject(wifi), { ssid: value.wifi || undefined, password: value.wifi_password || undefined }) });
     }
     const id = this._room;
     if (form === "f-add") {

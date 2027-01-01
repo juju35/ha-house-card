@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.25.0 - 2027-01-01
+
+### Features
+- **Choose your fuels**: `info.fuels` names those shown under *Nearby*, in your order, instead of the first two that Carburants France follows. In YAML and in the visual editor, under **Info view**. A press opens the card on these fuels, sorted by the price of the one pressed.
+
 ## 1.24.1 - 2027-01-01
 
 ### Fixes

@@ -431,6 +431,7 @@ export default {
   ed_lists: "Liste de sarcini",
   ed_wero: "Link Wero",
   ed_city: "Localitate",
+  ed_fuels: "Carburanți",
   ed_wifi: "Numele Wi-Fi",
   ed_wifi_password: "Parola Wi-Fi",
   silent: "Senzor mut",

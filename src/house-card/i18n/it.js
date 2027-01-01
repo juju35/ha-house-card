@@ -431,6 +431,7 @@ export default {
   ed_lists: "Liste di cose da fare",
   ed_wero: "Link Wero",
   ed_city: "Città",
+  ed_fuels: "Carburanti",
   ed_wifi: "Nome del Wi-Fi",
   ed_wifi_password: "Password del Wi-Fi",
   silent: "Sensore muto",

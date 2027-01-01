@@ -24,7 +24,7 @@ export const hcAroundFound = (hass, of, kept) => {
     places: kept("nearby", [...of("shop_hours", "binary_sensor"), ...of("pharmacies_france"), ...of("dechetteries_france")], []),
     bathing: kept("nearby", of("baignades_france"), []),
     chargers: kept("nearby", keyed(of("charging_stations_france"), "nearest_free"), []),
-    fuels: kept("nearby", keyed(of("carburants_france"), "best_price").slice(0, HA_MOST.fuels), []),
+    fuels: kept("nearby", keyed(of("carburants_france"), "best_price"), []),
     films: kept("outings", keyed(cinemas, "next_movie").map((id) => [id, times.get(device(id))]).filter(([, time]) => time), []),
     outings: kept("outings", of("sorties_france", "calendar"), []),
     weekend: kept("outings", keyed(of("sorties_france"), "weekend"), []),
@@ -62,8 +62,12 @@ const haPlace = (hass, id) => {
   return near ? own("mdi:hospital-box-outline", near.name, { open: true, closed: false }[near.status] ?? null, near.next_change, { type: "custom:pharmacies-france-card", entity: id }) : [];
 };
 
+/** The names of the fuels followed, as their integration writes them ("E10", "Gazole"). */
+export const hcFuelNames = (hass) => [...new Set(Object.entries(hass.entities).filter(([, e]) => e.platform === "carburants_france" && e.translation_key === "best_price").map(([id]) => hcClean(hass.states[id]?.attributes.fuel, 12)).filter(Boolean))];
+const haFuelKey = (name) => String(name ?? "").trim().toLowerCase();
+
 /** What is open around: the shops, the nearest pharmacy, the recycling centre, a bathing ban, a free charging point, the cheapest fuel. */
-export const hcNearby = (hass, { places, bathing, chargers, fuels }, { t, lang, now }) => {
+export const hcNearby = (hass, { places, bathing, chargers, fuels, own }, { t, lang, now }) => {
   // What is open first, the first to close on top; then the first to open; then those nobody knows of
   const rank = (p) => (p.open ? 0 : p.open === false ? 1 : 2);
   const list = places.flatMap((id) => haPlace(hass, id)).sort((x, y) => rank(x) - rank(y) || (x.at || Infinity) - (y.at || Infinity) || 0);
@@ -79,10 +83,14 @@ export const hcNearby = (hass, { places, bathing, chargers, fuels }, { t, lang, 
     const a = hiAlive(hass, id)?.attributes;
     return a?.free ? [{ id, icon: "mdi:ev-station", level: "green", name: hcClean(a.name || a.operator || a.address, 40), state: haJoin(t("n_free", { n: a.free }), haFar(Number(hass.states[id].state), lang)), entity: id, card: { type: "custom:charging-stations-card", device: hass.entities[id]?.device_id } }] : [];
   });
-  const pumps = fuels.flatMap((id) => {
+  // Those chosen (`info.fuels`), in their order; else the first ones
+  const wanted = hcList(own.fuels).map(haFuelKey);
+  const fuelOf = (id) => haFuelKey(hass.states[id]?.attributes.fuel);
+  const shown = wanted.length ? fuels.filter((id) => wanted.includes(fuelOf(id))).sort((x, y) => wanted.indexOf(fuelOf(x)) - wanted.indexOf(fuelOf(y))) : fuels.slice(0, HA_MOST.fuels);
+  const pumps = shown.flatMap((id) => {
     const st = hiAlive(hass, id);
     const a = st?.attributes;
-    return st && Number(st.state) > 0 ? [{ id, icon: "mdi:gas-station", level: "blue", name: haJoin(hcClean(a.fuel, 12), `${hcNumber(Number(st.state), lang, 3)}\u00a0€`), state: haJoin(hcClean(a.brand || a.station_name || a.city, 30), haFar(a.distance, lang)), entity: id, card: { type: "custom:carburants-france-card" } }] : [];
+    return st && Number(st.state) > 0 ? [{ id, icon: "mdi:gas-station", level: "blue", name: haJoin(hcClean(a.fuel, 12), `${hcNumber(Number(st.state), lang, 3)}\u00a0€`), state: haJoin(hcClean(a.brand || a.station_name || a.city, 30), haFar(a.distance, lang)), entity: id, card: { type: "custom:carburants-france-card", sort_fuel: fuelOf(id), ...(wanted.length ? { fuels: wanted } : {}) } }] : [];
   });
   const all = [...banned, ...tiles, ...points, ...pumps];
   if (!all.length) return null;

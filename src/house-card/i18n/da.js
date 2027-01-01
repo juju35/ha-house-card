@@ -431,6 +431,7 @@ export default {
   ed_lists: "Opgavelister",
   ed_wero: "Wero-link",
   ed_city: "By",
+  ed_fuels: "Brændstoffer",
   ed_wifi: "Wi-Fi-navn",
   ed_wifi_password: "Wi-Fi-adgangskode",
   silent: "Sensor tavs",
