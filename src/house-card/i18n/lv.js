@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Rādīt sarakstus",
   ed_open_after: "Ziņot par atvēršanu pēc",
   ed_open_after_helper: "Durvis vai logs, kas atvērts īsāku laiku, tiek tikai uzzīmēts atvērts",
+  ed_animations: "Animācijas",
   ed_illustration_theme: "Dienas vai nakts attēls",
   ed_house_style: "Jūsu māja",
   house_juju35: "juju35 māja",

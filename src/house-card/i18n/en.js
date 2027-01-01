@@ -111,6 +111,7 @@ export default {
   ed_show_lists: "Show the lists",
   ed_open_after: "Report an opening after",
   ed_open_after_helper: "A door or a window open for less time is only drawn open",
+  ed_animations: "Animations",
   ed_illustration_theme: "Day or night picture",
   ed_house_style: "Your house",
   house_juju35: "juju35 house",

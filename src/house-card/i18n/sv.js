@@ -110,6 +110,7 @@ export default {
   ed_show_lists: "Visa listorna",
   ed_open_after: "Rapportera en öppning efter",
   ed_open_after_helper: "En dörr eller ett fönster som varit öppet kortare tid ritas bara öppet",
+  ed_animations: "Animationer",
   ed_illustration_theme: "Dag- eller nattbild",
   ed_house_style: "Ditt hus",
   house_juju35: "juju35-huset",

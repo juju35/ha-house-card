@@ -32,11 +32,12 @@ export const hcWallCameras = ({ rooms, fixes }, read) => {
   return list.length > 1 && read.some((r) => r.cameras.some((state) => state !== "hidden")) ? list : [];
 };
 
-export const hcWallConfig = (cameras, { recordings_admin_only: admins, rooms, language, cameras: house, camera_wall: own }) => ({
+export const hcWallConfig = (cameras, { recordings_admin_only: admins, rooms, language, animations, cameras: house, camera_wall: own }) => ({
   cameras,
   ...hcCameraSets("home", house, own),
   ...((admins || Object.values(rooms || {}).some((r) => r?.cameras?.recordings_admin_only)) && { recordings_admin_only: true }),
   ...(language && { language }),
+  ...(animations === false && { animations }),
 });
 
 /** Opens the wall in `root`, within the press: a browser gives its whole screen to nothing else. `turned`: called with true once it is on, false once
