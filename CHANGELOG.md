@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.24.1 - 2027-01-01
 
 ### Fixes
 - **`default_view`**: a card touched while Home Assistant starts stays on what it shows, the view no longer comes over it once its project is there.
