@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.24.1 - 2027-01-01
+
+### Fixes
+- **`default_view`**: a card touched while Home Assistant starts stays on what it shows, the view no longer comes over it once its project is there.
+- **`tablet: true` on a phone**: the page no longer moves up by itself when the card, left alone, comes back to its view.
+
 ## 1.24.0 - 2027-01-01
 
 ### Features

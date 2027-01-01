@@ -244,6 +244,8 @@ export class HouseCard extends HTMLElement {
       }
     });
     root.addEventListener("pointerdown", (ev) => this._press(ev));
+    // Touched: what is looked at is no longer changed for the view it opens on
+    for (const type of ["pointerdown", "keydown"]) root.addEventListener(type, () => (this._landing = false), true);
     for (const type of ["pointerup", "pointercancel", "pointermove"]) root.addEventListener(type, (ev) => this._release(ev));
     // A long press on a room must not open the menu of the browser over its picture
     root.addEventListener("contextmenu", (ev) => ev.target.closest?.(HC_ROOM) && ev.pointerType !== "mouse" && ev.preventDefault());
@@ -1352,7 +1354,10 @@ export class HouseCard extends HTMLElement {
 
   // ── What a press does ──
   _show(id) {
-    if (id) this._leaving = false;
+    if (id) {
+      this._leaving = false;
+      this._landing = false;
+    }
     if (id !== this._open) {
       this._folds = new Map();
       this._ahead = null;
@@ -1518,12 +1523,12 @@ export class HouseCard extends HTMLElement {
   }
 
   // The house gives way to its strip: the bar of the views stays under the finger as long as there is a page above it, never its
-  // list alone. The other way nothing moves: the house is what is looked at.
+  // list alone. The other way nothing moves: the house is what is looked at. Nor when a tablet left alone comes back by itself.
   _lower(change) {
     const at = () => this._el?.views.getBoundingClientRect().top ?? 0;
     const before = at();
     change();
-    const moved = this._phone && this._stripped ? at() - before : 0;
+    const moved = this._phone && this._stripped && !this._resting ? at() - before : 0;
     if (moved < 0) window.scrollBy(0, moved);
   }
 
