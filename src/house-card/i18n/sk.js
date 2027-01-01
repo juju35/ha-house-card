@@ -431,6 +431,7 @@ export default {
   ed_lists: "Zoznamy úloh",
   ed_wero: "Odkaz Wero",
   ed_city: "Mesto",
+  ed_fuels: "Palivá",
   ed_wifi: "Názov Wi-Fi",
   ed_wifi_password: "Heslo Wi-Fi",
   silent: "Senzor mlčí",

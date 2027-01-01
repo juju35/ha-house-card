@@ -431,6 +431,7 @@ export default {
   ed_lists: "Λίστες εργασιών",
   ed_wero: "Σύνδεσμος Wero",
   ed_city: "Πόλη",
+  ed_fuels: "Καύσιμα",
   ed_wifi: "Όνομα Wi-Fi",
   ed_wifi_password: "Κωδικός Wi-Fi",
   silent: "Ο αισθητήρας σιωπά",

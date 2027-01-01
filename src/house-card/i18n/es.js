@@ -431,6 +431,7 @@ export default {
   ed_lists: "Listas de tareas",
   ed_wero: "Enlace de Wero",
   ed_city: "Ciudad",
+  ed_fuels: "Combustibles",
   ed_wifi: "Nombre del Wi-Fi",
   ed_wifi_password: "Contraseña del Wi-Fi",
   silent: "Sensor mudo",

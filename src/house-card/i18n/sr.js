@@ -431,6 +431,7 @@ export default {
   ed_lists: "Листе обавеза",
   ed_wero: "Wero веза",
   ed_city: "Град",
+  ed_fuels: "Горива",
   ed_wifi: "Назив Wi-Fi мреже",
   ed_wifi_password: "Лозинка за Wi-Fi",
   silent: "Сензор не јавља",

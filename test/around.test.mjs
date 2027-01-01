@@ -112,3 +112,17 @@ test("what is hidden is neither read nor asked for", () => {
   assert.deepEqual([found.places, found.fuels, found.films, found.outings, found.weekend, found.lunch, found.saint], [[], [], [], [], [], [], null]);
   assert.ok(!found.ids.some((id) => /bakery|outings|rialto|saint|lunch|e10/.test(id)));
 });
+
+test("the fuels: the first two, or those chosen, in their order, whatever their case; the card opens on them", () => {
+  const hass = makeHass({ projects: true });
+  for (const [id, fuel, price] of [["e10", "E10", "1.807"], ["sp98", "SP98", "1.927"], ["gazole", "Gazole", "1.7"]]) put(hass, "carburants_france", "best_price", `sensor.${id}`, price, { fuel, brand: "Station" });
+  const tiles = (fuels) => family(info(hass, { fuels }), "nearby")?.tiles ?? [];
+  const names = (fuels) => tiles(fuels).map((x) => x.name.split(" ")[0]);
+  assert.deepEqual([names(), names([]), names("sp98"), names([" gazole", "E10", "E85"]), names(["E85"])], [["E10", "SP98"], ["E10", "SP98"], ["SP98"], ["Gazole", "E10"], []]);
+  const { card } = tiles(["SP98", "E10"])[1];
+  assert.deepEqual([card.sort_fuel, card.fuels], ["e10", ["sp98", "e10"]]);
+  assert.equal(tiles()[0].card.fuels, undefined);
+  // Its price not read yet: it comes once it is
+  hass.states["sensor.sp98"] = { ...hass.states["sensor.sp98"], state: "unavailable", attributes: {} };
+  assert.deepEqual(names(["SP98"]), []);
+});

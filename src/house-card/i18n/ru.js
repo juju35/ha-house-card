@@ -431,6 +431,7 @@ export default {
   ed_lists: "Списки дел",
   ed_wero: "Ссылка Wero",
   ed_city: "Город",
+  ed_fuels: "Топливо",
   ed_wifi: "Имя Wi-Fi",
   ed_wifi_password: "Пароль Wi-Fi",
   silent: "Датчик молчит",

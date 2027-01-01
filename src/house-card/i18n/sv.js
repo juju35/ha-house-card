@@ -431,6 +431,7 @@ export default {
   ed_lists: "Att göra-listor",
   ed_wero: "Wero-länk",
   ed_city: "Ort",
+  ed_fuels: "Drivmedel",
   ed_wifi: "Wi-Fi-namn",
   ed_wifi_password: "Wi-Fi-lösenord",
   silent: "Sensorn är tyst",
