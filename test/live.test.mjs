@@ -982,19 +982,15 @@ live("a phone on its side: the house at the left as high as the screen, what is 
   assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
 });
 
-live("an unfolded phone, almost a square: the bar of the browser changes nothing, a turn of the phone does", { ...PROJECTS, width: 720, height: 700, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
-  const seen = [];
-  for (const [width, height] of [[720, 700], [720, 770], [720, 700], [620, 800], [800, 620]]) {
+live("an unfolded phone, almost a square: the bar of the browser changes nothing, a turn of the phone does", { ...PROJECTS, width: 688, height: 700, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
+  await page.evaluate(() => addEventListener("resize", () => (window.told = `${innerWidth} ${innerHeight}`)));
+  for (const [width, height, lying] of [[720, 770, true], [720, 700, true], [620, 800, false], [800, 620, true]]) {
     await page.setViewportSize({ width, height });
-    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
-    seen.push(
-      await page.evaluate(async () => {
-        await new Promise((done) => setTimeout(done, 200));
-        return !!card()._lying;
-      }),
-    );
+    // WebKit tells a new size late: the card hears of it with the page
+    await page.waitForFunction((size) => window.told === size, `${width} ${height}`, { timeout: 8000 });
+    await page.evaluate(() => frame());
+    assert.equal(await page.evaluate(() => !!card()._lying), lying, `${width} x ${height}`);
   }
-  assert.deepEqual(seen, [true, true, true, false, true]);
 });
 
 live("an unfolded phone: the house beside the lists is as high as the screen, whatever its kind", { ...PROJECTS, width: 786, height: 675, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
