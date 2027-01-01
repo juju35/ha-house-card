@@ -28,7 +28,7 @@ export const hcDevicesFound = (hass, roomOf) => {
 /** The entities of the inventory of Network Panel the view reads. */
 export const hcNetworkIds = (inventory) => [inventory?.box, ...(inventory?.routers || []), ...(inventory?.switches || [])].filter(Boolean).flatMap((d) => Object.values(d.entities || {})).filter((id) => typeof id === "string");
 
-export const hcNetworkView = (hass, { devices, expected }, { rooms, t, feed }) => {
+export const hcNetworkView = (hass, { devices }, { rooms, t, feed, expected }) => {
   const found = feed?.inventory;
   const offline = (ids) => ids.length > 0 && ids.every((id) => hass.states[id]?.state === "unavailable");
   const alive = (id) => (id && hass.states[id] && !HC_MUTE.has(hass.states[id].state) ? hass.states[id] : null);

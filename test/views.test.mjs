@@ -180,3 +180,17 @@ test("on the way home: only when away, with a number", () => {
   const lost = update(makeHass({ projects: true }), { "sensor.robin_way_home": { state: "unknown" } });
   assert.equal(read(lost, { people }).people[0].eta, false);
 });
+
+test("the network: an access point often offline is grey, a box that answers without its line is always told", () => {
+  const h = makeHass({ projects: true, network: true });
+  const inventory = { box: { id: "box", name: "Box", kind: "box", entities: { clients: "sensor.box_clients", device_state: "sensor.box_state" } }, routers: [{ id: "ap", name: "Access point", kind: "ap", entities: { clients: "sensor.ap_clients" } }] };
+  h.states["sensor.ap_clients"] = { ...h.states["sensor.ap_clients"], state: "unavailable" };
+  const told = (expected_offline) => {
+    const v = view("network", h, { config: { expected_offline }, feed: { inventory } });
+    return [v.pill.level, v.rows.map((r) => [r.id, r.level]), v.says.bathroom.chip.level, v.says.bathroom.wash];
+  };
+  assert.deepEqual(told(), ["red", [["g-ap", "red"], ["g-box", "green"], ["d-night_lamp", "amber"]], "red", "red"]);
+  assert.deepEqual(told(["ap", "box", "night_lamp"]), ["green", [["g-box", "green"], ["g-ap", "grey"], ["d-night_lamp", "grey"]], "grey", null]);
+  h.states["sensor.box_state"] = { entity_id: "sensor.box_state", state: "disconnected", attributes: {} };
+  assert.equal(told(["ap", "box", "night_lamp"])[0], "red");
+});
