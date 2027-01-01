@@ -1,22 +1,25 @@
 // ── The view « Info »: what comes from outside the house ──
 // The weather, the school, the calendars, the parcels, the next buses and trains, the bins, the lists, and what is given to a
-// guest (Wero, the Wi-Fi). Each family is found by itself, but the last one. All it reads is written by others: through `hcEsc`
+// guest (Wero, the Wi-Fi); what is around the home is in info-around.js. Each family is found by itself, but the last one. All it reads is written by others: through `hcEsc`
 // where it is drawn (info-view.js).
 import { hcClean, hcDays, hcDayText, hcDuration, hcList, hcName, hcNumber, hcPlain, hcSoon, hcStateText, hcTime } from "./helpers.js";
 import { hcCollection, hcSignsFound } from "./signs.js";
 import { hcInstant } from "./views-home.js";
+import { hcAroundFound, hcAroundIds, hcLunch, hcNameDay, hcNearby, hcOutings, hiAlive } from "./info-around.js";
 
-const HI_GONE = new Set(["unavailable", "unknown", ""]);
 const HI_HOUR = 3600000;
 const HI_WEEK = 7;
 const HI_MOST = 4;
 /** The families, in their order: icon, colour and text. `cards`: those of the config. */
 export const HC_INFO = {
+  saint: { icon: "mdi:star-four-points-outline", level: "grey", text: "fam_saint" },
   weather: { icon: "mdi:weather-partly-cloudy", level: "amber", text: "ed_weather" },
   school: { icon: "mdi:school", level: "violet", text: "fam_school" },
   agenda: { icon: "mdi:calendar", level: "blue", text: "fam_agenda" },
+  outings: { icon: "mdi:ticket-confirmation-outline", level: "violet", text: "fam_outings" },
   parcels: { icon: "mdi:package-variant-closed", level: "cyan", text: "fam_parcels" },
   transport: { icon: "mdi:bus", level: "green", text: "fam_transport" },
+  nearby: { icon: "mdi:storefront-outline", level: "green", text: "fam_nearby" },
   bins: { icon: "mdi:trash-can", level: "amber", text: "ed_bins" },
   lists: { icon: "mdi:format-list-checks", level: "blue", text: "fam_lists" },
   share: { icon: "mdi:qrcode", level: "violet", text: "fam_share" },
@@ -88,13 +91,13 @@ export const hcInfoFound = (hass, config, collected) => {
     stops: kept("transport", stops, []),
     bins: kept("bins", bins, []),
     todos: kept("lists", todos, []),
+    ...hcAroundFound(hass, of, kept),
     own,
   };
-  const more = found.school || [found.diaries, found.parcels, found.stops, found.todos, kept("cards", hcList(own.cards), [])].some((l) => l.length) || kept("share", share, false);
-  return more ? { ...found, ids: [found.weather, ...found.alerts, found.school, ...found.diaries, ...found.parcels, ...found.stops, ...found.bins, ...found.todos].filter(Boolean) } : null;
+  const more = found.school || [found.places, found.chargers, found.fuels, found.films, found.outings, found.lunch, found.diaries, found.parcels, found.stops, found.todos, kept("cards", hcList(own.cards), [])].some((l) => l.length) || kept("share", share, false);
+  return more ? { ...found, ids: [found.weather, ...found.alerts, found.school, ...found.diaries, ...found.parcels, ...found.stops, ...found.bins, ...found.todos, ...hcAroundIds(found)].filter(Boolean) } : null;
 };
 
-const hiAlive = (hass, id) => (id && hass.states[id] && !HI_GONE.has(hass.states[id].state) ? hass.states[id] : null);
 const hiToday = (now, lang) => {
   const text = new Date(now).toLocaleDateString(lang, { weekday: "long", day: "numeric", month: "long" });
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -132,8 +135,9 @@ const hiWeather = (hass, { weather, alerts, city }, { m, t, lang, now, feed }) =
 
 // ── The school ──
 const HI_WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const hiSchool = (_, { school, holidays, own }, { t, lang, now, feed }) => {
-  if (!school || !feed?.events) return null;
+const hiSchool = (hass, { school, holidays, own, lunch }, { t, lang, now, feed }) => {
+  const meal = hcLunch(hass, { lunch }, { t, lang, now });
+  if (!school || !feed?.events) return meal && { pill: null, sub: `${meal.name} · ${meal.state}`, tiles: [meal], now: false };
   const events = feed.events.filter((e) => e.end > now && hcDays(e.at, now) < 180);
   const breaks = events.filter((e) => e.calendar === school).sort((a, b) => a.at - b.at);
   const tomorrow = new Date(now);
@@ -150,6 +154,7 @@ const hiSchool = (_, { school, holidays, own }, { t, lang, now, feed }) => {
   const next = breaks.find((e) => e.at <= now) || breaks[0];
   const state = next && (next.at <= now ? t("until", { t: new Date(next.end - 12 * HI_HOUR).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" }) }) : hcDayText(hcDays(next.at, now), lang));
   if (next) tiles.push({ id: "break", icon: "mdi:beach", level: "amber", name: hcClean(next.title), state, entity: school, card });
+  if (meal) tiles.push(meal);
   return { pill: { level: "violet", text }, sub: next ? `${hcClean(next.title)} · ${state}` : hcDayText(1, lang), tiles, now: false };
 };
 
@@ -268,7 +273,7 @@ const hiShare = (_, { own }, { t }) => {
   return tiles.length ? { pill: null, sub: tiles.map((x) => x.name).join(" · "), tiles, now: false } : null;
 };
 
-const HI_READERS = { weather: hiWeather, school: hiSchool, agenda: hiAgenda, parcels: hiParcels, transport: hiTransport, bins: hiBins, lists: hiLists, share: hiShare };
+const HI_READERS = { saint: hcNameDay, outings: hcOutings, nearby: hcNearby, weather: hiWeather, school: hiSchool, agenda: hiAgenda, parcels: hiParcels, transport: hiTransport, bins: hiBins, lists: hiLists, share: hiShare };
 
 /** The view, worded. A family with nothing to say is left out. */
 export const hcInfoRead = (hass, own, ctx) => {
@@ -282,7 +287,7 @@ export const hcInfoRead = (hass, own, ctx) => {
     if (!read) return [];
     // Without its own header: the family has one. What the config says of the card goes last
     const card = (c) => c && { ...c, illustration: false, show_title: false, ...hiObject(options[id]), type: c.type, ...(ctx.language ? { language: ctx.language } : {}) };
-    return [{ id, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, head: read.head ?? read.sub, unfolded: shown === "auto" ? read.now : shown, auto: shown === "auto", urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
+    return [{ id, line: read.line, icon: HC_INFO[id].icon, level: HC_INFO[id].level, title: ctx.t(HC_INFO[id].text), pill: read.pill, sub: read.sub, head: read.head ?? read.sub, unfolded: shown === "auto" ? read.now : shown, auto: shown === "auto", urgent: read.now, tiles: read.tiles.map((x) => ({ ...x, id: `${id}:${x.id}`, card: card(x.card) })) }];
   });
   const urgent = families.filter((f) => f.urgent && f.id !== "weather").slice(0, 2);
   const told = urgent.length ? urgent : families.filter((f) => f.sub).slice(0, 1);

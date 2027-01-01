@@ -10,7 +10,7 @@ const FLOORS = { top: 2, up: 1, ground: 0, under: -1 };
 const TEMPERATURES = { attic: 17, bedroom: 18.4, bathroom: 22.1, kids: 20.3, kitchen: 21.4, living: 21, garage: 12, laundry: 19, terrace: 9 };
 const HUMIDITIES = { bedroom: 52, bathroom: 64, kids: 48, kitchen: 47, living: 45 };
 
-export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, network = false, robot = null, finished = false, heard = false, sun = null, cleans = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
+export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut = {}, quiet = false, air = false, trouble = false, rich = false, projects = false, around = false, network = false, robot = null, finished = false, heard = false, sun = null, cleans = false, car = "charging", bins = true, alarm = "armed_home" } = {}) => {
   const states = {};
   const entities = {};
   const add = (area, s) => {
@@ -110,7 +110,7 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
     add("kids", st("light.kids_night_lamp", "unavailable", { friendly_name: "Kids Night lamp" }));
     entities["light.kids_night_lamp"].device_id = "night_lamp";
   }
-  if (projects) addProjects(add, entities, states, { car, bins, alarm });
+  if (projects) addProjects(add, entities, states, { car, bins, alarm, around });
   add(null, st("weather.home", weather, { friendly_name: "Home", temperature: weather === "snowy" ? -2 : 14 }));
   add(null, st("sensor.solar_power", "3900", { friendly_name: "Solar power", device_class: "power", unit_of_measurement: "W" }));
   add(null, st("person.alex", "home", { friendly_name: "Alex" }, 192));
@@ -129,7 +129,7 @@ export const makeHass = ({ weather = "sunny", lit = ["kitchen", "laundry"], shut
   };
 };
 // The other projects of the owner, and a car, the bins, the alarm: what they publish, cut to what the card reads
-const addProjects = (add, entities, states, { car, bins, alarm }) => {
+const addProjects = (add, entities, states, { car, bins, alarm, around }) => {
   const own = (platform, area, s, more = {}) => {
     add(area, s);
     Object.assign(entities[s.entity_id], { platform, ...more });
@@ -192,6 +192,25 @@ const addProjects = (add, entities, states, { car, bins, alarm }) => {
     { carrier_code: "ups", carrier_name: "UPS", tracking_number: "EX0002", description: "Light bulbs", status_code: 3 },
     { carrier_code: "ups", carrier_name: "UPS", tracking_number: "EX0003", description: "Books", status_code: 2, date_expected: at(2 * 1440).slice(0, 10) },
   ] }));
+  // What is open around the home, and what there is to do there
+  if (around) {
+    const near = (platform, key, id, state, attributes = {}, device = null) => {
+      own(platform, null, st(id, state, attributes));
+      Object.assign(entities[id], { translation_key: key, device_id: device });
+    };
+    near("shop_hours", "open", "binary_sensor.bakery", "on", { friendly_name: "Bakery", kind: "bakery", next_change: at(210) });
+    near("shop_hours", "open", "binary_sensor.grocery", "on", { friendly_name: "Grocery", kind: "supermarket", next_change: at(45) });
+    near("shop_hours", "open", "binary_sensor.optician", "off", { friendly_name: "Optician", kind: "health", next_change: at(18 * 60) });
+    near("pharmacies_france", "status", "sensor.pharmacies", "open", { friendly_name: "Home · 5 km", locations: [{ name: "Park Pharmacy", km: 0.6, status: "open", next_change: at(240) }] });
+    near("dechetteries_france", "status", "sensor.recycling_centre", "closed", { friendly_name: "Recycling centre", next_change: at(2 * 1440 - 300) });
+    near("carburants_france", "best_price", "sensor.best_e10", "1.807", { friendly_name: "Best price E10", fuel: "E10", brand: "Station North", distance: 3.2 });
+    near("cinema_showtimes", "next_movie", "sensor.rialto_next_movie", "The Balloon Trip", { friendly_name: "Rialto Next movie" }, "rialto");
+    near("cinema_showtimes", "next_time", "sensor.rialto_next_show", at(165), { friendly_name: "Rialto Next show" }, "rialto");
+    near("sorties_france", "outings", "calendar.outings", "off", { friendly_name: "Outings", message: "Concert in the park", start_time: at(1500), end_time: at(1620) });
+    near("sorties_france", "weekend", "sensor.outings_weekend", "9", { friendly_name: "Outings this weekend" });
+    near("school_canteen", "next", "sensor.next_lunch", "Vegetable lasagne", { friendly_name: "Next lunch", date: at(1440).slice(0, 10), upcoming: [] });
+    near("saint_of_the_day", "today", "sensor.saint_today", "St Peter and St Paul", { friendly_name: "Saint of the day", upcoming: [{ label: "St Martial" }] });
+  }
   const trip = (line, color, destination, minutes, delay = 0) => ({ line_id: line, line, color, text_color: "#ffffff", destination, departure: at(minutes), scheduled: at(minutes - delay), delay, realtime: true });
   own("public_transport", null, st("sensor.main_square_next_departure", at(4), { friendly_name: "Main square", mode: "bus", stop_name: "Main square", departures: [trip("C4", "#e5007d", "Station", 4), trip("11", "#3e9d44", "University", 9, 2), trip("C4", "#e5007d", "Station", 16)] }));
   own("local_todo", null, st("todo.shopping", "5", { friendly_name: "Shopping" }));
@@ -228,7 +247,7 @@ window.__connection = { subscribeMessage: async (told, { type }) => {
 const at = (minutes) => new Date(now + minutes * 60000).toISOString();
 const ANSWERS = {
   "family_panel/inventory": { children: [{ id: "charlie", name: "Charlie", school: { source: "pronote", entities: { to_sign: "sensor.charlie_to_sign", homework: "sensor.charlie_homework", lessons_tomorrow: "sensor.charlie_tomorrow" } }, family_link: { source: "family_link", entities: { remaining_time: "sensor.charlie_remaining" } } }], calendars: ["calendar.family"], meals: ["calendar.dinner"], chores: [] },
-  call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] }, "calendar.school_holidays": { events: [{ start: at(12 * 1440).slice(0, 10), end: at(60 * 1440).slice(0, 10), summary: "Summer holidays" }] }, "weather.home": { forecast: [{ datetime: at(0), temperature: 16, templow: 8, condition: "sunny" }, { datetime: at(200), condition: "rainy", precipitation: 1.2 }] } } },
+  call_service: { response: { "calendar.family": { events: [{ start: at(90), end: at(150), summary: "Swimming lesson" }] }, "calendar.outings": { events: [{ start: at(1500), end: at(1620), summary: "Concert in the park" }] }, "calendar.dinner": { events: [{ start: at(240), end: at(300), summary: "Vegetable lasagne" }] }, "calendar.school_holidays": { events: [{ start: at(12 * 1440).slice(0, 10), end: at(60 * 1440).slice(0, 10), summary: "Summer holidays" }] }, "weather.home": { forecast: [{ datetime: at(0), temperature: 16, templow: 8, condition: "sunny" }, { datetime: at(200), condition: "rainy", precipitation: 1.2 }] } } },
   "todo/item/list": { items: ["Tomatoes", "Milk", "Butter", "Coffee", "Bread"].map((summary) => ({ summary, status: "needs_action" })) },
 };
 ANSWERS["network_panel/inventory"] = { box: { id: "box", name: "Internet box", kind: "box", entities: { rate_down: "sensor.box_download", rate_up: "sensor.box_upload", clients: "sensor.box_clients" } }, routers: [{ id: "ap", name: "Access point", kind: "ap", entities: { clients: "sensor.ap_clients" } }], switches: [] };

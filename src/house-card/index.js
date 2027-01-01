@@ -17,6 +17,7 @@ import "./cameras.js";
 import "./camera-wall.js";
 import "./views-home.js";
 import "./views-network.js";
+import "./info-around.js";
 import "./info.js";
 import "./views.js";
 import "./robots.js";

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0 - 2027-01-01
+
+### Features
+- **Nearby**, in the Info view: the shops, the nearest open pharmacy and the recycling centre with the time they close or open, a free charging point, the cheapest fuels and the bathing bans reported, from Shop Hours, Pharmacies France, Déchetteries France, Charging Stations France, Carburants France and Baignades France. On a public holiday, hours nobody confirms are said so.
+- **Outings**: the next outings and the next film of each cinema, by their time, from Sorties France and Cinema Showtimes.
+- **The lunch of the school** among the tiles of the school, from School Canteen, and **the name day** on a line of its own, from Saint of the Day.
+- Each is found by itself, opens your installed card, and is moved, unfolded or hidden like the other families.
+
 ## 1.24.0 - 2027-01-01
 
 ### Features

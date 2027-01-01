@@ -692,7 +692,7 @@ export class HouseCard extends HTMLElement {
     const column = [this._el?.lists, this._el?.sheet].find((x) => x?.scrollTop > 0);
     if (!column && !(this.getBoundingClientRect().top < 0)) return draw();
     const top = column?.getBoundingClientRect().top ?? 0;
-    const seen = [...(column ?? this.shadowRoot).querySelectorAll(".views, .person, .action, .list, .row, .extra, .fam, .info-tile")].map((el) => [el, el.getBoundingClientRect()]);
+    const seen = [...(column ?? this.shadowRoot).querySelectorAll(".views, .person, .action, .list, .row, .extra, .fam, .info-tile, .feast")].map((el) => [el, el.getBoundingClientRect()]);
     const [el] = seen.find(([, box]) => box.height && box.top >= top) || [];
     const at = () => (el ? el.getBoundingClientRect().top : this.getBoundingClientRect().bottom);
     const before = at();
@@ -1440,7 +1440,7 @@ export class HouseCard extends HTMLElement {
         this._tile = null;
         this._render();
         // The focus goes back to what opened it
-        return [...this.shadowRoot.querySelectorAll(".info-tile")].find((el) => el.dataset.id === from)?.focus({ preventScroll: true });
+        return [...this.shadowRoot.querySelectorAll(".info-tile, .feast")].find((el) => el.dataset.id === from)?.focus({ preventScroll: true });
       }
       case "unfold":
         this._folds.set(id, !(this._folds.get(id) ?? (id === "history" && !!this._model.trend?.unfolded)));
