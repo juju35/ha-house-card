@@ -107,9 +107,9 @@ test("hidden, folded, in another order, with other cards and the options of a ca
   assert.deepEqual([family(view, "lists").unfolded, family(view, "parcels").unfolded], [true, false]);
   const { card } = family(view, "parcels").tiles[0];
   assert.deepEqual([card.type, card.max_events, card.illustration], ["custom:parcel-card", 2, false]);
-  assert.deepEqual(hcInfoOrder({ info: { order: ["share", "nothing"] } }).slice(0, 2), ["share", "weather"]);
+  assert.deepEqual(hcInfoOrder({ info: { order: ["share", "nothing"] } }).slice(0, 2), ["share", "saint"]);
   assert.deepEqual(["bins", "lists", "agenda"].map((id) => hcInfoShown({ info: config }, id)), ["hidden", true, "auto"]);
-  assert.deepEqual(hcInfoOrder({ info: "wrong" }).length, 9);
+  assert.deepEqual(hcInfoOrder({ info: "wrong" }).length, 12);
 });
 
 test("the Wi-Fi password never goes into the list, and what others write is escaped", () => {

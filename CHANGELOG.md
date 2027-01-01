@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
-
-### Features
-- **`default_view`**: the card opens on one of its views, `info` for instance, and a wall tablet comes back to it. A link to a room still opens the room, and the mini card follows it once unfolded. In YAML and in the visual editor (#50).
-
 ## 1.24.0 - 2027-01-01
 
 ### Features
+- **Nearby**, in the Info view: the shops, the nearest open pharmacy and the recycling centre with the time they close or open, a free charging point, the cheapest fuels and the bathing bans reported, from Shop Hours, Pharmacies France, Déchetteries France, Charging Stations France, Carburants France and Baignades France. On a public holiday, hours nobody confirms are said so.
+- **Outings**: the next outings and the next film of each cinema, by their time, from Sorties France and Cinema Showtimes.
+- **The lunch of the school** among the tiles of the school, from School Canteen, and **the name day** on a line of its own, from Saint of the Day.
+- Each is found by itself, opens your installed card, and is moved, unfolded or hidden like the other families.
+- **`default_view`**: the card opens on one of its views, `info` for instance, and a wall tablet comes back to it. A link to a room still opens the room, and the mini card follows it once unfolded. In YAML and in the visual editor (#50).
 - **`animations: false`**: stops everything that moves in one card, its animations and its transitions, and keeps its states and its buttons. In YAML and in the visual editor, for the full card and the mini card. Nothing changes without it, and the reduced motion setting of the system still stops them everywhere.
 
 ## 1.23.0 - 2027-01-01
