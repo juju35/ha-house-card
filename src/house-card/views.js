@@ -3,7 +3,7 @@
 // for the energy the flow of Energy Hub (feeds.js). A view gives its header, its list, and what each room says.
 import { hcInfoFound, hcInfoRead } from "./info.js";
 import { hcClean, hcClock, hcDays, hcDayText, hcDuration, hcName, hcNumber, hcPlain, hcSoon, hcStateText } from "./helpers.js";
-import { hcDevicesFound, hcNetworkView } from "./views-network.js";
+import { hcDevicesFound, hcExpected, hcNetworkView } from "./views-network.js";
 import { hcCamerasFound, hcFamilyView, hcSecurityView, hcToSign } from "./views-home.js";
 
 /** In the order of the bar; `bell`: opened by the bell of the header; `foot`: a line under the lists. `domain`: a project without entities. */
@@ -86,7 +86,7 @@ export const hcViewsFound = (hass, config, rooms, bins) => {
       comfort: () => hcComfortFound(hass, ids, rooms),
       security: () => ({ cameras: hcCamerasFound(hass, hcRoomOf, config.entities) }),
       family: () => ({}),
-      network: () => ({ devices: hcDevicesFound(hass, hcRoomOf) }),
+      network: () => ({ devices: hcDevicesFound(hass, hcRoomOf), expected: hcExpected(hass, config) }),
       energy: () => ({ saved: ids.find((id) => hass.entities[id].translation_key === "savings_today") ?? null }),
       rules: () => {
         const rules = ids.filter(has("rule_type"));

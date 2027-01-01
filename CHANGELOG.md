@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0 - 2027-01-01
+
+### Features
+- **Devices that are often offline**: `expected_offline` names those whose silence is normal, such as a plug put away or a Christmas garland. They raise no alert, neither in *To see to* nor in their room, and the Network view no longer counts them: it lists them last, in grey. In the visual editor, under **Advanced**.
+
 ## 1.22.1 - 2027-01-01
 
 ### Fixes

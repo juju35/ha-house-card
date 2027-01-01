@@ -96,6 +96,11 @@ test("a detector unavailable for an hour is said once a device; never one that i
   add(h, null, "binary_sensor.loose", "unavailable", { device_class: "moisture" }, { since: ago(120) });
   assert.deepEqual(mute().map((x) => [x.id, x.room]).sort(), [["binary_sensor.loose", undefined], ["binary_sensor.s", "kitchen"]]);
   assert.equal(read(h).m.rooms.find((r) => r.id === "kitchen").alert.short, "silent");
+  // Named by its device or by one of its entities, its silence is normal
+  for (const own of ["d", "binary_sensor.c"]) {
+    const { m } = read(h, { expected_offline: [own, "binary_sensor.loose"] });
+    assert.deepEqual([m.see.filter((x) => x.kind === "mute"), m.rooms.find((r) => r.id === "kitchen").alert?.short], [[], undefined]);
+  }
 });
 
 test("going to bed: the night lights and the children's rooms are left, the alarm offered when it needs no code", () => {
