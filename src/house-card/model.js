@@ -11,6 +11,7 @@ import { hcRoomPlace, hcRoomType } from "./room-types.js";
 import { hcSignsFound, hcSignsIds, hcSignsRead } from "./signs.js";
 import { hcMapped, hcRobotDrawn, hcWhereabouts } from "./robots.js";
 import { hcLimitsFound, hcViewsBrief, hcViewsFound } from "./views.js";
+import { hcExpected } from "./views-network.js";
 import { hcCleanedFound, hcCleans } from "./cleaning.js";
 import { hcHeard, hcHeardRole, hcRang, hcSoundKind } from "./heard.js";
 import { HA_WALLS_OF } from "../house-art/walls.js";
@@ -299,7 +300,7 @@ export const hcInventory = (hass, config) => {
   // Who hears and who sees: the camera of the same device, else one of the room
   const films = (id, room) => filmed.map(([camera]) => camera).find((camera) => cameras.has(camera) && entities[camera]?.device_id && entities[camera].device_id === entities[id]?.device_id) ?? list.find((r) => r.id === room)?.cameras[0] ?? null;
   const cleaned = new Map(list.flatMap((r) => r.robots).filter((id) => hcCleans(hass, id)).map((id) => [id, hcCleanedFound(hass, id)]));
-  return { rooms: list, sounds, bells, films, cleaned, faults, privacy, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), marks: new Map(), done: new Map(), where, limits, signs, views };
+  return { rooms: list, sounds, bells, films, cleaned, faults, privacy, people, loose, classed, watched, solar: !!solar, fixes, weather, levels: new Map(), marks: new Map(), done: new Map(), where, limits, signs, views, expected: hcExpected(hass, config) };
 };
 
 const HC_STRAY_ROLES = new Set(["lights", "shades", "awnings", "doors", "openings", "dangers", "climates", "fans", "humids", "players", "robots", "locks", "plugs", "cameras"]);
@@ -607,13 +608,13 @@ export const hcRead = (hass, inventory, config, { lang, t, now, family }) => {
     if (st.state === "on") see.push({ id, room: room?.id, level: "red", kind: st.attributes.device_class, icon: { moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-variant-alert" }[st.attributes.device_class] || "mdi:molecule-co", title: hcName(st, id), state: t(HC_DANGERS[st.attributes.device_class]), sub: room?.name || "" });
   };
   for (const [id, st] of live(inventory.loose)) danger(id, st, null);
-  // A detector that has not answered for an hour watches nothing: said once a device. Of the past nothing is known of it
+  // A detector that has not answered for an hour watches nothing: said once a device, unless its silence is expected. Of the past nothing is known of it
   const mute = (ids, room) => {
     const said = new Set();
     for (const [id, st] of inventory.past ? [] : seen(ids)) {
       const since = now - (Date.parse(st.last_changed) || now);
       const device = hass.entities?.[id]?.device_id ?? id;
-      if (st.state !== "unavailable" || said.has(device)) continue;
+      if (st.state !== "unavailable" || said.has(device) || inventory.expected.has(device)) continue;
       timed = true;
       if (since < HC_SILENT) continue;
       said.add(device);

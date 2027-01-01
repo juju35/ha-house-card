@@ -346,7 +346,7 @@ const HC_READERS = { info: hcInfoRead, comfort: hcComfortView, security: hcSecur
 export const hcViewRead = (view, hass, inventory, ctx) => {
   const own = inventory.views.found?.[view];
   if (!own) return null;
-  const { says, planned: _, ...read } = HC_READERS[view](hass, own, { ...ctx, rooms: inventory.rooms, loose: inventory.loose });
+  const { says, planned: _, ...read } = HC_READERS[view](hass, own, { ...ctx, rooms: inventory.rooms, loose: inventory.loose, expected: inventory.expected });
   return { id: view, ...read, says: Object.fromEntries(says) };
 };
 

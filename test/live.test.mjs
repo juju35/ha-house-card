@@ -982,6 +982,21 @@ live("a phone on its side: the house at the left as high as the screen, what is 
   assert.deepEqual(r, ["phone", true, true, true, true, true, true, true, true, true, true, true, true, false, true, false, true]);
 });
 
+live("an unfolded phone, almost a square: the bar of the browser changes nothing, a turn of the phone does", { ...PROJECTS, width: 720, height: 700, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
+  const seen = [];
+  for (const [width, height] of [[720, 700], [720, 770], [720, 700], [620, 800], [800, 620]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+    seen.push(
+      await page.evaluate(async () => {
+        await new Promise((done) => setTimeout(done, 200));
+        return !!card()._lying;
+      }),
+    );
+  }
+  assert.deepEqual(seen, [true, true, true, false, true]);
+});
+
 live("an unfolded phone: the house beside the lists is as high as the screen, whatever its kind", { ...PROJECTS, width: 786, height: 675, setup: `${FEEDS + VIEWS + PRESS + TOUCH} Object.defineProperty(window, "screen", { value: { width: 430, height: 932 } });` }, async (page) => {
   for (const style of ["juju35", "apartment", "country"]) {
     const r = await page.evaluate(async (house_style) => {
@@ -1651,6 +1666,31 @@ live("the network: its inventory asked in its view alone, the devices that do no
     return out;
   });
   assert.deepEqual(r, [0, 1, ["Internet box", "Access point", "Night lamp"], "Offline: 1", ["Internet box", "Access point"]]);
+});
+
+live("the network: a device often offline is told last, and neither counted nor said in its room", { hass: makeHass({ projects: true, network: true }), setup: FEEDS + VIEWS }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const room = () => [$('.cell[data-id="kids"] .said')?.textContent ?? "", $(".head .pill").textContent, rows()];
+    await view("network");
+    const out = [room()];
+    card().setConfig({ expected_offline: ["light.kids_night_lamp"] });
+    await frame();
+    await view("network");
+    await frame();
+    out.push(room());
+    const el = document.createElement("house-card-editor");
+    const sent = [];
+    el.addEventListener("config-changed", (ev) => sent.push(ev.detail.config.expected_offline ?? null));
+    el.setConfig({ type: "custom:house-card", expected_offline: ["light.kids_night_lamp"] });
+    el.hass = card().hass;
+    const data = el._data();
+    el._changed(data);
+    el._changed({ ...data, expected_offline: [...data.expected_offline, "other"] });
+    el._changed({ ...data, expected_offline: [] });
+    return [...out, data.expected_offline[0] === card().hass.entities["light.kids_night_lamp"].device_id, sent];
+  });
+  const list = ["Internet box", "Access point", "Night lamp"];
+  assert.deepEqual(r, [["Offline: 1", "Offline: 1", list], ["", "Nothing to see to", list], true, [["light.kids_night_lamp"], ["light.kids_night_lamp", "other"], null]]);
 });
 
 live("the editor: a device without a room gets one, the limits typed are written, the others stay", { setup: EDITOR }, async (page) => {

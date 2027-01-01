@@ -51,6 +51,8 @@ const HC_PHONE = 600;
 // screen lets it be, within these: its width in pixels at least, its share of the card at most, and by how much the bars of a browser change the height.
 const HC_SHORT_SIDE = 500;
 const HC_BESIDE = { least: 260, most: 0.42, bars: 0.25 };
+// The sides of a window that is almost a square: the bars of a browser turn it from wide to high and back as the page scrolls
+const HC_SQUARE = 1.15;
 // Rooms this high, in the units of the plan, have a name on two lines when it needs them
 const HC_TWO_LINES = 100;
 // A room of the house, or of the strip
@@ -479,7 +481,14 @@ export class HouseCard extends HTMLElement {
   // The short side of the screen, not of the window: the keyboard of a tablet makes the window as low as a phone
   _onSide(width) {
     const { width: w = 0, height: h = 0 } = globalThis.screen || {};
-    return width >= HC_BROAD && !this.preview && globalThis.innerWidth > globalThis.innerHeight && Math.min(w, h) < HC_SHORT_SIDE && !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+    return width >= HC_BROAD && !this.preview && this._turned() && Math.min(w, h) < HC_SHORT_SIDE && !!globalThis.matchMedia?.("(pointer: coarse)").matches;
+  }
+
+  // Wider than high. Almost a square, it stays as it was first told for this width
+  _turned() {
+    const { innerWidth: w, innerHeight: h } = globalThis;
+    if (this._facing?.w !== w || Math.max(w / h, h / w) > HC_SQUARE) this._facing = { w, on: w > h };
+    return this._facing.on;
   }
 
   // The rooms in a strip in place of the house: on a phone held upright, over the list of a view
@@ -1247,8 +1256,8 @@ export class HouseCard extends HTMLElement {
   }
 
   // A phone on its side: the house as wide as the height of the screen lets it be, under the bar of Home Assistant. Measured when the
-  // plan or the screen changes, not at each drawing, and never for the bars of the browser, that come and go with a scroll. A screen higher than that, a phone unfolded, has its floors higher: what is left, in the units of the
-  // plan, is returned.
+  // plan or the screen changes, not at each drawing, and never for the bars of the browser, that come and go with a scroll. A screen higher
+  // than that, a phone unfolded, has its floors higher: what is left, in the units of the plan, is returned.
   _beside(measured = false) {
     const { plan, yards } = this._lying ? this._plan("phone", this._short) : {};
     const key = plan ? `${innerWidth} ${this.clientWidth} ${plan.key}` : "";
@@ -1260,7 +1269,9 @@ export class HouseCard extends HTMLElement {
     const under = top >= 0 && top < innerHeight / 2 ? top : 56;
     const shape = plan ? 1 / plan.ratio + yards.reduce((sum, { w, h }) => sum + h / w, 0) : 1;
     const wide = plan ? Math.round(Math.min(this.clientWidth * HC_BESIDE.most, Math.max(HC_BESIDE.least, (this._sideTall - under) / shape))) : 0;
-    this._spare = plan ? Math.max(0, Math.floor(((this._sideTall - under) / wide - shape) * plan.w)) : 0;
+    const spare = plan ? Math.max(0, Math.floor(((this._sideTall - under) / wide - shape) * plan.w)) : 0;
+    // A pixel more or less is a rounding: not worth another drawing
+    if (!same || Math.abs(spare - this._spare) > 2) this._spare = spare;
     for (const [name, value] of [["--beside", plan ? `${wide}px` : ""], ["--under", plan ? `${Math.round(under)}px` : ""]]) if (this.style.getPropertyValue(name) !== value) this.style.setProperty(name, value);
     return this._spare;
   }

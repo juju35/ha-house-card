@@ -11,9 +11,10 @@ import { HC_STYLES_OF } from "./families.js";
 import { hcUsualLimits } from "./model.js";
 import { HC_SEASONS } from "./seasons.js";
 import { HC_VIEWS } from "./views.js";
+import { hcExpected } from "./views-network.js";
 
 const HC_LANGUAGES = { en: "English", fr: "Français", de: "Deutsch", es: "Español", sr: "Српски", "sr-Latn": "Srpski (latinica)", it: "Italiano", nl: "Nederlands", pt: "Português (Portugal)", pl: "Polski", ro: "Română", da: "Dansk", sv: "Svenska", bg: "Български", ru: "Русский", uk: "Українська", hu: "Magyar", sk: "Slovenčina", cs: "Čeština", sl: "Slovenščina", lv: "Latviešu", el: "Ελληνικά" };
-const HC_HELPED = new Set(["hide", "open_after", "solar", "use_cards", "car", "tablet", ...HC_CAMERA_HELPED]);
+const HC_HELPED = new Set(["hide", "expected_offline", "open_after", "solar", "use_cards", "car", "tablet", ...HC_CAMERA_HELPED]);
 // The limits of the form: a measure, its two fields and their unit. The noise has one, the serious level follows it
 const HC_LIMITED = {
   co2: ["CO₂", ["warn", "alert"], "ppm"], pm25: ["PM2.5", ["warn", "alert"], "µg/m³"], pm10: ["PM10", ["warn", "alert"], "µg/m³"], voc: ["VOC", ["warn", "alert"], "µg/m³"],
@@ -54,6 +55,7 @@ export class HouseCardEditor extends HTMLElement {
       ...(bins ? { bins: hcList(bins) } : {}),
       ...(alarm ? { alarm } : {}),
       ...Object.fromEntries([...HC_LIMIT_FIELDS].map(([name, { kind, i }]) => [name, hcPair(kind, thresholds?.[kind])[i] ?? undefined]).filter(([, v]) => Number.isFinite(v))),
+      expected_offline: [...hcExpected(this._hass, this._config)],
       hide: Object.keys(entities).filter((id) => hcHidden(entities[id])),
       cameras: hcCameraShown(config.cameras),
       camera_wall: hcCameraShown(config.cameras, config.camera_wall),
@@ -94,6 +96,7 @@ export class HouseCardEditor extends HTMLElement {
         { name: "bins", selector: { entity: { multiple: true, filter: { domain: ["sensor", "calendar"] } } } },
         { name: "car", selector: { entity: { filter: { domain: ["device_tracker", "sensor", "binary_sensor"] } } } },
         { name: "hide", selector: { entity: { multiple: true } } },
+        { name: "expected_offline", selector: { device: { multiple: true } } },
         hcSelect("language", [{ value: "", label: t("language_auto") }, ...Object.entries(HC_LANGUAGES).map(([value, label]) => ({ value, label }))]),
       ),
     ];
@@ -144,6 +147,8 @@ export class HouseCardEditor extends HTMLElement {
     const others = Object.entries(this._config.entities || {}).filter(([, v]) => !hcHidden(v));
     config.entities = { ...Object.fromEntries(others.filter(([id]) => !hide.includes(id))), ...Object.fromEntries(hide.map((id) => [id, hcHidden(this._config.entities?.[id]) ? this._config.entities[id] : "hidden"])) };
     if (!Object.keys(config.entities).length) delete config.entities;
+    // A device written by one of its entities stays so
+    if (config.expected_offline) config.expected_offline = config.expected_offline.map((id) => hcList(this._config.expected_offline).find((x) => this._hass.entities?.[x]?.device_id === id) ?? id);
     if (config.people) config.people = config.people.map((id) => hcList(this._config.people).find((p) => p?.entity === id) ?? id);
     // What YAML says and the form cannot show stays: a sign left out (`false`), a car by its entities
     for (const k of ["car", "bins", "alarm"]) if (config[k] == null && (this._config[k] === false || (k === "car" && typeof this._config.car === "object"))) config[k] = this._config[k];

@@ -48,7 +48,7 @@ Your home **cut in half** on the dashboard, a floor and a room per area: lamps t
 - **Every room at a glance**: its temperature, what is wrong with it, the person who is there, the vacuum at work, the music.
 - **To see to**: a water leak, smoke, gas or carbon monoxide first, then the jammed locks, the robots in trouble, the rooms to air (CO₂, fine particles, VOC, air quality), the alerts of Smart Comfort, and the doors and windows open for more than ten minutes, the fridge included.
 - **What is heard**: a baby who cries or a pane that breaks, told by a camera or a detector, and someone at the door, each drawn in its room, with a button to see the camera.
-- **A detector that no longer answers**: a leak, smoke, gas or carbon monoxide detector silent for an hour is to see to: it watches nothing.
+- **A detector that no longer answers**: a leak, smoke, gas or carbon monoxide detector silent for an hour is to see to: it watches nothing. `expected_offline` names the devices whose silence is normal.
 - **To empty**: a washing machine, a dryer or a dishwasher that has finished stays in the list until its door is opened, or until you mark it as emptied.
 - **Running now**: the robots, the wet-dry vacuums, the media players and the appliances, with the time a machine ends, and a button to send a robot home or pause a player.
 - **The house seen from another side**: a [view](#the-views) for each of these projects you have: Comfort, Security, Energy, Family, Rules, Network, Upkeep and the notifications. The rooms say something else, the list too, and a button opens the project.
@@ -212,6 +212,7 @@ Both cards take the same options: those of the mini card are for the card it unf
 | `info` | | What the [Info view](#the-info-view) shows |
 | `rooms` | | What to correct for a room, by area ID: see [Correct what the card guesses](#correct-what-the-card-guesses) |
 | `entities` | | What to correct for an entity |
+| `expected_offline` | | The devices that are often offline, a list of device IDs, or of entities that stand for their device: no alert when they do not answer, and the [Network view](#the-views) lists them last without counting them. A smoke or leak detector named here is no longer reported when it stops answering |
 | `actions` | | Your own buttons. **YAML only** |
 
 ### Thresholds
