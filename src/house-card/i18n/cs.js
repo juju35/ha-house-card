@@ -99,6 +99,7 @@ export default {
   suggested: "Navrhované projekty: {n}",
   more_for_house: "Více pro tento dům",
   ed_views: "Zobrazené pohledy",
+  ed_default_view: "Zobrazit při otevření",
   ed_alarm: "Alarm",
   ed_bins: "Svoz odpadu",
   ed_car: "Auto",

@@ -32,6 +32,7 @@ export class HouseMiniCard extends HouseCard {
     this._open = null;
     this._wayBack.drop();
     this._view = null;
+    this._landing = open;
     this._leaving = false;
     this._replay?.play(false);
     this._replay = null;

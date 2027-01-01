@@ -99,6 +99,7 @@ export default {
   suggested: "Javasolt projektek: {n}",
   more_for_house: "Még több ehhez a házhoz",
   ed_views: "Megjelenített nézetek",
+  ed_default_view: "Nézet megnyitáskor",
   ed_alarm: "Riasztó",
   ed_bins: "Hulladékszállítás",
   ed_car: "Autó",

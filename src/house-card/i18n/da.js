@@ -99,6 +99,7 @@ export default {
   suggested: "Foreslåede projekter: {n}",
   more_for_house: "Mere til dette hus",
   ed_views: "Viste visninger",
+  ed_default_view: "Visning ved åbning",
   ed_alarm: "Alarm",
   ed_bins: "Affaldshentning",
   ed_car: "Bil",

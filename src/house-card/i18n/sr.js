@@ -99,6 +99,7 @@ export default {
   suggested: "Предложени пројекти: {n}",
   more_for_house: "Још за ову кућу",
   ed_views: "Приказани погледи",
+  ed_default_view: "Приказ при отварању",
   ed_alarm: "Аларм",
   ed_bins: "Одвоз отпада",
   ed_car: "Аутомобил",

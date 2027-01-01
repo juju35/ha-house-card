@@ -99,6 +99,7 @@ export default {
   suggested: "Proiecte sugerate: {n}",
   more_for_house: "Mai mult pentru această casă",
   ed_views: "Vederi afișate",
+  ed_default_view: "Vederea la deschidere",
   ed_alarm: "Alarmă",
   ed_bins: "Colectarea deșeurilor",
   ed_car: "Mașină",

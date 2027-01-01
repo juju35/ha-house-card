@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **`default_view`**: the card opens on one of its views, `info` for instance, and a wall tablet comes back to it. A link to a room still opens the room, and the mini card follows it once unfolded. In YAML and in the visual editor (#50).
+
 ## 1.24.0 - 2027-01-01
 
 ### Features

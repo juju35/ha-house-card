@@ -100,6 +100,7 @@ export default {
   suggested: "Suggested projects: {n}",
   more_for_house: "More for this house",
   ed_views: "Views shown",
+  ed_default_view: "View it opens on",
   ed_alarm: "Alarm",
   ed_bins: "Waste collection",
   ed_car: "Car",

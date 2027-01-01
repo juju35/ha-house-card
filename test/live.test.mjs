@@ -1650,6 +1650,51 @@ live("a wall tablet: the whole screen, back to the house after a minute, dimmed 
   assert.deepEqual(r, [true, true, true, false, true, false]);
 });
 
+live("default_view: the card opens on it, a tablet left alone comes back to it, the house stays a press away (#50)", { ...PROJECTS, width: 1240, height: 800, config: { default_view: "info", tablet: true } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const shown = () => $('[data-act="view"][aria-pressed="true"]')?.dataset.id;
+    const out = [shown()];
+    $('[data-act="view"][data-id="home"]').click();
+    set({ "light.kids_night_lamp": { state: "off" } });
+    await frame();
+    out.push(shown());
+    card()._tablet._rest();
+    out.push(shown());
+    $('.room[data-id="living"]').click();
+    card()._tablet._rest();
+    out.push($(".sheet").hidden, shown());
+    // Left and back on the page: as it opens
+    $('[data-act="view"][data-id="comfort"]').click();
+    const el = card();
+    const at = el.parentNode;
+    el.remove();
+    at.append(el);
+    await frame();
+    out.push(shown());
+    return out;
+  });
+  assert.deepEqual(r, ["info", "home", "info", true, "info", "info"]);
+});
+
+for (const default_view of ["network", "nothing", "constructor", "house"])
+  live(`default_view: ${default_view}, without its project the house shows`, { ...PROJECTS, config: { default_view } }, async (page) => {
+    assert.deepEqual(await page.evaluate(() => [card()._view ?? null, card()._landing]), [null, false]);
+  });
+
+live("default_view: the mini card follows it once unfolded", { ...PROJECTS, tag: "house-mini-card", config: { default_view: "comfort" } }, async (page) => {
+  const r = await page.evaluate(async () => {
+    const out = [card()._view ?? null];
+    $(".fold").click();
+    await frame();
+    out.push(card()._view);
+    $(".fold").click();
+    await frame();
+    out.push(card()._view);
+    return out;
+  });
+  assert.deepEqual(r, [null, "comfort", null]);
+});
+
 live("the network: its inventory asked in its view alone, the devices that do not answer in their room", { hass: makeHass({ projects: true, network: true }), setup: FEEDS + VIEWS }, async (page) => {
   const r = await page.evaluate(async () => {
     const asked = () => window.asked.filter((x) => x === "network_panel/inventory").length;
